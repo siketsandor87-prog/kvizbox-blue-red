@@ -1691,3 +1691,125 @@ html, body {
 }
 .hud-speak-btn:hover { filter: brightness(1.1); }
 .hud-speak-btn:active { transform: scale(0.95); }
+
+/* ==================== SZILVESZTER / PARTY MULTIPLAYER UI ==================== */
+.lobby-team-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.team-pick-btn {
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-family: var(--font-main);
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  transition: transform 0.12s, box-shadow 0.15s;
+}
+.team-pick-btn.team-red { background: linear-gradient(180deg, #ff5252, #b81515); }
+.team-pick-btn.team-blue { background: linear-gradient(180deg, #32c5ff, #0b63b8); }
+.team-pick-btn.active { border-color: #ffdf5e; box-shadow: 0 0 12px rgba(255, 223, 94, 0.8); transform: scale(1.03); }
+
+.player-chip.team-red { border-color: #ff5252; background: rgba(255, 65, 65, 0.22); }
+.player-chip.team-blue { border-color: #32c5ff; background: rgba(40, 180, 255, 0.22); }
+
+.hud-extra {
+  background: rgba(255, 215, 0, 0.2);
+  border-color: rgba(255, 223, 94, 0.75);
+  color: #fff3b0;
+}
+
+.bonus-round-banner {
+  text-align: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #1c0b00;
+  background: linear-gradient(90deg, #ffdf5e, #ff9f1c, #ffdf5e);
+  border: 2px solid #fff7c2;
+  box-shadow: 0 0 18px rgba(255, 200, 0, 0.75);
+  animation: pulseBonus 1s infinite alternate;
+  align-self: center;
+}
+@keyframes pulseBonus {
+  from { transform: scale(1); }
+  to { transform: scale(1.04); }
+}
+
+/* Visual swap twist: reverse left/right visual order on screen while keeping PIROS/KÉK colors crystal clear */
+.swap-twist .q-two-media,
+.swap-twist .q-one-bottom {
+  direction: rtl;
+}
+.swap-twist .q-two-media > *,
+.swap-twist .q-one-bottom > * {
+  direction: ltr;
+}
+
+.joker-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.joker-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  font-family: var(--font-main);
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.15s, opacity 0.15s;
+}
+.joker-shield { background: linear-gradient(180deg, #00d2ff, #0072ff); }
+.joker-double { background: linear-gradient(180deg, #ff7eb3, #c026d3); }
+.joker-btn.active {
+  border-color: #ffdf5e;
+  box-shadow: 0 0 16px #ffdf5e;
+  transform: scale(1.06);
+}
+.joker-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.party-reveal-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 35;
+  max-width: 92%;
+  padding: 9px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(28, 7, 46, 0.96), rgba(92, 12, 74, 0.96));
+  border: 2.5px solid #ffdf5e;
+  color: #fff;
+  font-size: clamp(0.82rem, 2vw, 1.05rem);
+  font-weight: 900;
+  text-align: center;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.75), 0 0 18px rgba(255, 79, 216, 0.55);
+}
+
+.gameover-team-banner {
+  padding: 8px 18px;
+  border-radius: 12px;
+  font-size: clamp(0.95rem, 2.4vw, 1.25rem);
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 6px;
+  border: 2px solid #ffdf5e;
+  box-shadow: 0 0 18px rgba(255, 223, 94, 0.5);
+}
+.gameover-team-banner.win-red { background: linear-gradient(90deg, #d91e18, #ff5252); }
+.gameover-team-banner.win-blue { background: linear-gradient(90deg, #0b63b8, #32c5ff); }
+.gameover-team-banner.win-tie { background: linear-gradient(90deg, #8e44ad, #f39c12); }

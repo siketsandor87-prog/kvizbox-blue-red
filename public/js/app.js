@@ -151,6 +151,7 @@
     screenHud: document.getElementById('screen-hud'),
     hudRound: document.getElementById('hud-round'),
     hudCategory: document.getElementById('hud-category'),
+    hudExtra: document.getElementById('hud-extra'),
     btnReadAloud: document.getElementById('btn-read-aloud'),
     hudAlive: document.getElementById('hud-alive'),
     hudScore: document.getElementById('hud-score'),
@@ -195,7 +196,18 @@
     lobbyUrl: document.getElementById('lobby-url'),
     lobbyPlayerCount: document.getElementById('lobby-player-count'),
     lobbyPlayers: document.getElementById('lobby-players'),
+    lobbyTeamPicker: document.getElementById('lobby-team-picker'),
+    btnJoinTeamRed: document.getElementById('btn-join-team-red'),
+    btnJoinTeamBlue: document.getElementById('btn-join-team-blue'),
     lobbySettingsCol: document.getElementById('lobby-settings-col'),
+    settingGameMode: document.getElementById('setting-game-mode'),
+    settingTotalRounds: document.getElementById('setting-total-rounds'),
+    rowTotalRounds: document.getElementById('row-total-rounds'),
+    rowAllowStop: document.getElementById('row-allow-stop'),
+    settingPartyTwist: document.getElementById('setting-party-twist'),
+    settingBonusRounds: document.getElementById('setting-bonus-rounds'),
+    settingJokers: document.getElementById('setting-jokers'),
+    settingTvHost: document.getElementById('setting-tv-host'),
     settingTime: document.getElementById('setting-time'),
     settingAllowStop: document.getElementById('setting-allow-stop'),
     settingCatFreq: document.getElementById('setting-cat-freq'),
@@ -236,6 +248,14 @@
 
     resultOverlay: document.getElementById('result-overlay'),
     mpAnsweredPill: document.getElementById('mp-answered-pill'),
+    bonusRoundBanner: document.getElementById('bonus-round-banner'),
+    jokerBar: document.getElementById('joker-bar'),
+    btnJokerShield: document.getElementById('btn-joker-shield'),
+    btnJokerDouble: document.getElementById('btn-joker-double'),
+    jokerShieldCnt: document.getElementById('joker-shield-cnt'),
+    jokerDoubleCnt: document.getElementById('joker-double-cnt'),
+    partyRevealBanner: document.getElementById('party-reveal-banner'),
+    gameoverTeamBanner: document.getElementById('gameover-team-banner'),
 
     decAlarm: document.getElementById('dec-alarm'),
     decCurrentVal: document.getElementById('dec-current-val'),
@@ -1199,9 +1219,19 @@
     }
   }
 
+  function hideMpPartyOverlays() {
+    if (els.hudExtra) els.hudExtra.classList.add('hidden');
+    if (els.bonusRoundBanner) els.bonusRoundBanner.classList.add('hidden');
+    if (els.jokerBar) els.jokerBar.classList.add('hidden');
+    if (els.partyRevealBanner) els.partyRevealBanner.classList.add('hidden');
+    if (els.gameoverTeamBanner) els.gameoverTeamBanner.classList.add('hidden');
+    screens.question.classList.remove('swap-twist');
+  }
+
   function renderQuestionUI(q, timeLeft, chosen, revealedCorrect) {
     els.resultOverlay.classList.add('hidden');
     els.mpAnsweredPill.classList.add('hidden');
+    if (mode !== 'multiplayer') hideMpPartyOverlays();
 
     if (q.type === 'two_images') {
       els.qLayoutTwo.classList.remove('hidden');
@@ -1365,12 +1395,33 @@
     const me = state.players.find(p => p.id === mp.myId);
     const isHost = !!me?.isHost;
     const amActive = me?.status === 'active';
+    const gMode = state.settings?.gameMode || 'classic';
 
     // Update HUD
-    els.hudRound.textContent = `${state.roundNumber || 1}. kérdés`;
-    els.hudScore.textContent = `${me?.score || 0} PONT`;
-    els.hudAlive.textContent = `👥 ${state.activeCount}/${state.players.length} talpon`;
+    els.hudRound.textContent = state.totalRounds
+      ? `${state.roundNumber || 1}/${state.totalRounds}. kérdés`
+      : `${state.roundNumber || 1}. kérdés`;
+    els.hudScore.textContent = me?.status === 'tv_host' ? '📺 TV MÓD' : `${me?.score || 0} PONT`;
+
+    const realPlayersCount = state.players.filter(p => p.status !== 'tv_host').length;
+    els.hudAlive.textContent = (gMode === 'points' || gMode === 'teams')
+      ? `👥 ${realPlayersCount} játékos`
+      : `👥 ${state.activeCount}/${realPlayersCount} talpon`;
     els.hudAlive.classList.remove('hidden');
+
+    // HUD Extra pill: Team scores / Lives / Fire Streak
+    if (gMode === 'teams' && state.teamScores) {
+      els.hudExtra.textContent = `🔴 ${state.teamScores.red} : ${state.teamScores.blue} 🔵`;
+      els.hudExtra.classList.remove('hidden');
+    } else if (gMode === 'lives' && me && me.status !== 'tv_host') {
+      els.hudExtra.textContent = '❤️'.repeat(Math.max(0, me.lives || 0)) || '💔';
+      els.hudExtra.classList.remove('hidden');
+    } else if (me && (me.streak || 0) >= 2 && me.status === 'active') {
+      els.hudExtra.textContent = `🔥 ${me.streak}× sorozat`;
+      els.hudExtra.classList.remove('hidden');
+    } else {
+      els.hudExtra.classList.add('hidden');
+    }
 
     if (state.question?.categoryName) {
       els.hudCategory.textContent = state.question.categoryName;
@@ -1379,9 +1430,11 @@
       els.hudCategory.classList.add('hidden');
     }
 
-    // Spectator banner
+    // Spectator / TV Host banner
     if (['category_pick', 'question', 'reveal', 'decision'].includes(state.phase) && me && !amActive) {
-      if (me.status === 'stopped') {
+      if (me.status === 'tv_host') {
+        els.spectatorBanner.textContent = `📺 TV / KIVETÍTŐ MÓD • A játékosok telefonról válaszolnak!`;
+      } else if (me.status === 'stopped') {
         els.spectatorBanner.textContent = `🍺 Megálltál ${me.score} ponttal! Néző mód – még ${state.activeCount} játékos versenyben.`;
       } else {
         els.spectatorBanner.textContent = `❌ Kiestél! Néző mód – még ${state.activeCount} játékos versenyben.`;
@@ -1398,23 +1451,46 @@
 
     // ---- PHASE: LOBBY ----
     if (state.phase === 'lobby') {
+      hideMpPartyOverlays();
       showScreen('lobby');
       updateArcadeButtons(false);
       els.lobbyCode.textContent = state.code;
       els.lobbyPlayerCount.textContent = state.players.length;
-      els.lobbyPlayers.innerHTML = state.players.map(p => `
-        <li class="player-chip ${p.id === mp.myId ? 'is-me' : ''}">
-          ${p.isHost ? '👑' : '🎮'} ${escapeHtml(p.name)}
-        </li>
-      `).join('');
+
+      const isTeams = gMode === 'teams';
+      els.lobbyTeamPicker.classList.toggle('hidden', !isTeams);
+      if (isTeams && me) {
+        els.btnJoinTeamRed.classList.toggle('active', me.team !== 'blue');
+        els.btnJoinTeamBlue.classList.toggle('active', me.team === 'blue');
+      }
+
+      els.lobbyPlayers.innerHTML = state.players.map(p => {
+        const teamCls = isTeams ? (p.team === 'blue' ? 'team-blue' : 'team-red') : '';
+        const teamDot = isTeams ? (p.team === 'blue' ? '🔵 ' : '🔴 ') : '';
+        return `
+          <li class="player-chip ${p.id === mp.myId ? 'is-me' : ''} ${teamCls}">
+            ${teamDot}${p.isHost ? '👑' : '🎮'} ${escapeHtml(p.name)}
+          </li>
+        `;
+      }).join('');
 
       // Sync settings
+      els.settingGameMode.value = gMode;
+      els.settingTotalRounds.value = String(state.settings.totalRounds || 15);
+      els.settingPartyTwist.value = state.settings.partyTwist || 'off';
+      els.settingBonusRounds.checked = Boolean(state.settings.bonusRounds);
+      els.settingJokers.checked = Boolean(state.settings.jokersEnabled);
+      els.settingTvHost.checked = Boolean(state.settings.tvHostMode);
       els.settingTime.value = String(state.settings.answerTime);
       els.settingAllowStop.checked = state.settings.allowStop;
       els.settingCatFreq.value = String(state.settings.categoryPickEvery ?? 1);
-      els.settingTime.disabled = !isHost;
-      els.settingAllowStop.disabled = !isHost;
-      els.settingCatFreq.disabled = !isHost;
+
+      els.rowTotalRounds.classList.toggle('hidden', !(gMode === 'points' || gMode === 'teams'));
+      els.rowAllowStop.classList.toggle('hidden', gMode !== 'classic');
+
+      [els.settingGameMode, els.settingTotalRounds, els.settingPartyTwist, els.settingBonusRounds,
+       els.settingJokers, els.settingTvHost, els.settingTime, els.settingAllowStop, els.settingCatFreq]
+        .forEach(el => { el.disabled = !isHost; });
 
       els.btnStartMp.classList.toggle('hidden', !isHost);
       els.lobbyWaitMsg.classList.toggle('hidden', isHost);
@@ -1422,6 +1498,7 @@
 
     // ---- PHASE: READY ----
     else if (state.phase === 'ready') {
+      hideMpPartyOverlays();
       showScreen('ready');
       updateArcadeButtons(false);
       els.readyCountdown.textContent = state.timeLeft;
@@ -1432,6 +1509,10 @@
 
     // ---- PHASE: CATEGORY PICK ----
     else if (state.phase === 'category_pick') {
+      els.bonusRoundBanner.classList.add('hidden');
+      els.jokerBar.classList.add('hidden');
+      els.partyRevealBanner.classList.add('hidden');
+      screens.question.classList.remove('swap-twist');
       showScreen('category');
       updateArcadeButtons(false);
       const isMyPick = state.picker?.id === mp.myId;
@@ -1467,13 +1548,50 @@
     // ---- PHASE: QUESTION ----
     else if (state.phase === 'question') {
       showScreen('question');
+      els.partyRevealBanner.classList.add('hidden');
+
+      // Bonus round banner & swap twist
+      const bType = state.bonusType;
+      if (bType === 'double') {
+        els.bonusRoundBanner.textContent = '💰 2× DUPLA PONTOS BÓNUSZKÖR!';
+        els.bonusRoundBanner.classList.remove('hidden');
+      } else if (bType === 'blitz') {
+        els.bonusRoundBanner.textContent = '⚡ VILLÁMKÖR! CSAK 5 MÁSODPERC!';
+        els.bonusRoundBanner.classList.remove('hidden');
+      } else if (bType === 'swap') {
+        els.bonusRoundBanner.textContent = '🤪 CSAPDA KÖR! FORDÍTOTT OLDALAK – FIGYELD A SZÍNT!';
+        els.bonusRoundBanner.classList.remove('hidden');
+      } else {
+        els.bonusRoundBanner.classList.add('hidden');
+      }
+      screens.question.classList.toggle('swap-twist', bType === 'swap');
+
       const canAnswer = amActive && !me.hasAnswered;
       renderQuestionUI(state.question, state.timeLeft, mp.myChoice, null);
       updateArcadeButtons(canAnswer, 'PIROS', 'KÉK');
 
+      // Jokers bar (only for active players when enabled)
+      if (state.settings?.jokersEnabled && amActive && me?.jokers) {
+        els.jokerBar.classList.remove('hidden');
+        const sh = me.jokers.shield || 0;
+        const db = me.jokers.double || 0;
+        els.jokerShieldCnt.textContent = sh;
+        els.jokerDoubleCnt.textContent = db;
+        els.btnJokerShield.classList.toggle('active', me.activeJoker === 'shield');
+        els.btnJokerDouble.classList.toggle('active', me.activeJoker === 'double');
+        els.btnJokerShield.disabled = !canAnswer || Boolean(me.activeJoker) || sh <= 0;
+        els.btnJokerDouble.disabled = !canAnswer || Boolean(me.activeJoker) || db <= 0;
+      } else {
+        els.jokerBar.classList.add('hidden');
+      }
+
       if (amActive && me.hasAnswered) {
         const answeredCount = state.players.filter(p => p.status === 'active' && p.hasAnswered).length;
         els.mpAnsweredPill.textContent = `Válasz rögzítve! (${answeredCount}/${state.activeCount} válaszolt)`;
+        els.mpAnsweredPill.classList.remove('hidden');
+      } else if (me?.status === 'tv_host') {
+        const answeredCount = state.players.filter(p => p.status === 'active' && p.hasAnswered).length;
+        els.mpAnsweredPill.textContent = `📺 Válaszoltak: ${answeredCount} / ${state.activeCount}`;
         els.mpAnsweredPill.classList.remove('hidden');
       }
       if (!phaseChanged && timeChanged) {
@@ -1485,12 +1603,31 @@
     else if (state.phase === 'reveal') {
       showScreen('question');
       updateArcadeButtons(false);
+      els.jokerBar.classList.add('hidden');
+      screens.question.classList.toggle('swap-twist', state.bonusType === 'swap');
       renderQuestionUI(state.question, 0, mp.myChoice, state.revealData?.correct);
+
+      // Show Think & Drink / Party Challenge banner if present
+      if (state.revealData?.partyMessage) {
+        els.partyRevealBanner.textContent = state.revealData.partyMessage;
+        els.partyRevealBanner.classList.remove('hidden');
+      } else if (me?.lastResult === 'shielded') {
+        els.partyRevealBanner.textContent = '🛡️ A PAJZSOD MEGVÉDETT A HIBÁTÓL!';
+        els.partyRevealBanner.classList.remove('hidden');
+      } else if (me?.lastResult === 'correct' && (me.lastPointsDelta || 0) > 0) {
+        els.partyRevealBanner.textContent = `✅ +${me.lastPointsDelta} PONT!${me.streak >= 2 ? ` 🔥 ${me.streak}× sorozat!` : ''}`;
+        els.partyRevealBanner.classList.remove('hidden');
+      } else {
+        els.partyRevealBanner.classList.add('hidden');
+      }
 
       if (phaseChanged && me) {
         if (me.lastResult === 'correct') {
           showResultOverlay(true);
           window.kvizSound.correct();
+        } else if (me.lastResult === 'shielded') {
+          showResultOverlay(true);
+          window.kvizSound.cashOut();
         } else if (me.lastResult === 'wrong' || me.lastResult === 'timeout') {
           showResultOverlay(false);
           window.kvizSound.wrong();
@@ -1533,13 +1670,32 @@
 
     // ---- PHASE: GAME OVER ----
     else if (state.phase === 'gameover') {
+      hideMpPartyOverlays();
       showScreen('gameover');
       updateArcadeButtons(false);
       const lb = state.leaderboard || [];
       const winner = lb[0];
 
+      if (gMode === 'teams' && state.teamScores) {
+        const r = state.teamScores.red;
+        const b = state.teamScores.blue;
+        els.gameoverTeamBanner.classList.remove('hidden', 'win-red', 'win-blue', 'win-tie');
+        if (r > b) {
+          els.gameoverTeamBanner.textContent = `🔴 A PIROS CSAPAT NYERT! (${r} – ${b} PONT)`;
+          els.gameoverTeamBanner.classList.add('win-red');
+        } else if (b > r) {
+          els.gameoverTeamBanner.textContent = `🔵 A KÉK CSAPAT NYERT! (${b} – ${r} PONT)`;
+          els.gameoverTeamBanner.classList.add('win-blue');
+        } else {
+          els.gameoverTeamBanner.textContent = `🤝 DÖNTETLEN CSAPAT-PÁRBAJ! (${r} – ${b} PONT)`;
+          els.gameoverTeamBanner.classList.add('win-tie');
+        }
+      }
+
       if (winner) {
-        els.gameoverTitle.textContent = `🏆 ${winner.name.toUpperCase()} NYERT!`;
+        els.gameoverTitle.textContent = gMode === 'teams'
+          ? `🌟 MVP: ${winner.name.toUpperCase()}`
+          : `🏆 ${winner.name.toUpperCase()} NYERT!`;
         els.gameoverTitle.classList.add('win-style');
         els.gameoverSubtitle.textContent = winner.score > 0
           ? `${winner.score} PONT • ${winner.currentStep} helyes válasz`
@@ -1553,13 +1709,19 @@
       const medals = ['🥇', '🥈', '🥉'];
       els.gameoverLeaderboard.innerHTML = lb.map((p, idx) => {
         const rankStr = medals[idx] || `${idx + 1}.`;
-        let stLabel = 'Versenyben';
-        if (p.status === 'stopped') stLabel = '🍺 Megállt';
-        else if (p.status === 'eliminated') stLabel = `❌ ${p.eliminatedAt || p.currentStep + 1}. kérdésnél kiesett`;
+        const teamDot = gMode === 'teams' ? (p.team === 'blue' ? '🔵 ' : '🔴 ') : '';
+        let stLabel = `${p.currentStep} helyes`;
+        if (gMode === 'classic') {
+          if (p.status === 'stopped') stLabel = '🍺 Megállt';
+          else if (p.status === 'eliminated') stLabel = `❌ ${p.eliminatedAt || p.currentStep + 1}. kérdésnél kiesett`;
+          else stLabel = 'Versenyben';
+        } else if (gMode === 'lives') {
+          stLabel = p.lives > 0 ? '❤️'.repeat(p.lives) : `❌ ${p.eliminatedAt}. körnél kiesett`;
+        }
         return `
           <div class="lb-row ${idx === 0 ? 'rank-1' : ''}">
             <div class="lb-rank">${rankStr}</div>
-            <div>${escapeHtml(p.name)} ${p.id === mp.myId ? '(Te)' : ''}</div>
+            <div>${teamDot}${escapeHtml(p.name)} ${p.id === mp.myId ? '(Te)' : ''}</div>
             <div class="lb-status">${stLabel}</div>
             <div class="lb-score">${p.score} PT</div>
           </div>
@@ -1692,15 +1854,39 @@
   const emitSettings = () => {
     if (socket && mode === 'multiplayer') {
       socket.emit('room:settings', {
+        gameMode: els.settingGameMode.value,
+        totalRounds: Number(els.settingTotalRounds.value),
+        partyTwist: els.settingPartyTwist.value,
+        bonusRounds: els.settingBonusRounds.checked,
+        jokersEnabled: els.settingJokers.checked,
+        tvHostMode: els.settingTvHost.checked,
         answerTime: Number(els.settingTime.value),
         allowStop: els.settingAllowStop.checked,
         categoryPickEvery: Number(els.settingCatFreq.value)
       });
     }
   };
-  els.settingTime.addEventListener('change', emitSettings);
-  els.settingAllowStop.addEventListener('change', emitSettings);
-  els.settingCatFreq.addEventListener('change', emitSettings);
+  [els.settingGameMode, els.settingTotalRounds, els.settingPartyTwist, els.settingBonusRounds,
+   els.settingJokers, els.settingTvHost, els.settingTime, els.settingAllowStop, els.settingCatFreq]
+    .forEach(el => el.addEventListener('change', emitSettings));
+
+  els.btnJoinTeamRed.addEventListener('click', () => {
+    window.kvizSound.buttonClick('red');
+    socket?.emit('room:set_team', { team: 'red' });
+  });
+  els.btnJoinTeamBlue.addEventListener('click', () => {
+    window.kvizSound.buttonClick('blue');
+    socket?.emit('room:set_team', { team: 'blue' });
+  });
+
+  els.btnJokerShield.addEventListener('click', () => {
+    window.kvizSound.buttonClick('blue');
+    socket?.emit('game:use_joker', { joker: 'shield' });
+  });
+  els.btnJokerDouble.addEventListener('click', () => {
+    window.kvizSound.buttonClick('red');
+    socket?.emit('game:use_joker', { joker: 'double' });
+  });
 
   els.btnStartMp.addEventListener('click', () => {
     window.kvizSound.ensureContext();

@@ -47,6 +47,12 @@
       "name": "Film, Zene & Kultúra",
       "icon": "🎬",
       "color": "#e84393"
+    },
+    {
+      "id": "szilveszter",
+      "name": "Szilveszter & Buli",
+      "icon": "🎉",
+      "color": "#ff4fd8"
     }
   ],
   "questions": [
@@ -27004,6 +27010,606 @@
       "redText": "76",
       "blueText": "88",
       "correct": "blue"
+    },
+    {
+      "id": "q_3200",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik állat húsát NEM szabad enni a magyar újévi babona szerint, mert elkaparja a szerencsét?",
+      "redText": "Sertés (malac)",
+      "blueText": "Baromfi (csirke, pulyka)",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3201",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik étel hoz a magyar néphagyomány szerint sok pénzt és gazdagságot újév napján?",
+      "redText": "Lencse",
+      "blueText": "Káposzta",
+      "correct": "red"
+    },
+    {
+      "id": "q_3202",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Miért szerencsés malachúst enni újévkor a néphit szerint?",
+      "redText": "Mert a malac gyorsan fut",
+      "blueText": "Mert a malac előretúrja a szerencsét",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3203",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Hány szőlőszemet kell megenni éjfélkor Spanyolországban a 12 harangütésre?",
+      "redText": "12 szemet",
+      "blueText": "24 szemet",
+      "correct": "red"
+    },
+    {
+      "id": "q_3204",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik országban szokás régi tányérokat törni a barátok ajtaja előtt szilveszterkor a jó szerencséért?",
+      "redText": "Görögországban",
+      "blueText": "Dániában",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3205",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik szigetországban köszöntik a világon az elsők között az új évet?",
+      "redText": "Kiribati (Csendes-óceán)",
+      "blueText": "Japán",
+      "correct": "red"
+    },
+    {
+      "id": "q_3206",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik nagyvárosban ereszkedik le éjfélkor a híres kristálygömb (Times Square Ball)?",
+      "redText": "Londonban",
+      "blueText": "New Yorkban",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3207",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik város ikonikus kikötőjében (Operaház felett) rendezik a világ egyik leghíresebb korai tűzijátékát?",
+      "redText": "Sydney-ben",
+      "blueText": "Tokióban",
+      "correct": "red"
+    },
+    {
+      "id": "q_3208",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Honnan származik a „Szilveszter” elnevezés december 31-ére?",
+      "redText": "Egy ókori római istenről",
+      "blueText": "I. Szilveszter pápáról",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3209",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik évben halt meg I. Szilveszter pápa december 31-én?",
+      "redText": "335-ben",
+      "blueText": "1000-ben",
+      "correct": "red"
+    },
+    {
+      "id": "q_3210",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik francia régióból származhat csak hivatalosan a valódi „Champagne” pezsgő?",
+      "redText": "Bordeaux borvidékről",
+      "blueText": "Champagne borvidékről",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3211",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Körülbelül mekkora nyomás van egy bontatlan pezsgősüvegben?",
+      "redText": "5–6 bar (több mint egy autógumiban)",
+      "blueText": "1 bar",
+      "correct": "red"
+    },
+    {
+      "id": "q_3212",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik hagyományos skót dalt éneklik világszerte éjfélkor szilveszterkor?",
+      "redText": "Greensleeves",
+      "blueText": "Auld Lang Syne",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3213",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik klasszikus koncertet közvetítik minden év január 1-jén világszerte a televíziók?",
+      "redText": "Bécsi Filharmonikusok Újévi Koncertje",
+      "blueText": "Párizsi Opera Gála",
+      "correct": "red"
+    },
+    {
+      "id": "q_3214",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik keringő zárja hagyományosan a Bécsi Újévi Koncertet a Radetzky-induló előtt?",
+      "redText": "Diótörő",
+      "blueText": "Kék Duna keringő",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3215",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik magyar népszokás szerint mit NEM szabad csinálni újév napján, hogy ne vidd ki a szerencsét a házból?",
+      "redText": "Szemetezni / kivinni a szemetet",
+      "blueText": "Koccintani",
+      "correct": "red"
+    },
+    {
+      "id": "q_3216",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Mit jelent a „BUÉK” rövidítés Magyarországon?",
+      "redText": "Békés Ünnepeket és Egészséget!",
+      "blueText": "Boldog Új Évet Kívánok!",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3217",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik színű fehérneműt viselnek babonából sokan Olaszországban szilveszterkor a szerelemért és szerencséért?",
+      "redText": "Pirosat",
+      "blueText": "Zöldet",
+      "correct": "red"
+    },
+    {
+      "id": "q_3218",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik magyar zenekar slágere a szilveszteri bulik elmaradhatatlan „8 óra munka” című dala?",
+      "redText": "Omega",
+      "blueText": "Beatrice",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3219",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik magyar együttes énekli a „Csavard fel a szőnyeget” című örökzöld bulislágert?",
+      "redText": "Hungária",
+      "blueText": "Neoton Família",
+      "correct": "red"
+    },
+    {
+      "id": "q_3220",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik magyar együttes slágere a „Santa Maria” és a „Holnap hajnalig”?",
+      "redText": "Edda Művek",
+      "blueText": "Neoton Família",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3221",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik együttes világhírű szilveszteri dala a „Happy New Year”?",
+      "redText": "ABBA",
+      "blueText": "Queen",
+      "correct": "red"
+    },
+    {
+      "id": "q_3222",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik rockzenekar slágere a „We Will Rock You” és a „Don’t Stop Me Now”?",
+      "redText": "AC/DC",
+      "blueText": "Queen",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3223",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Ki énekli a „Gangnam Style” című világhírű bulislágert?",
+      "redText": "PSY",
+      "blueText": "Pitbull",
+      "correct": "red"
+    },
+    {
+      "id": "q_3224",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik legendás magyar filmből származik a szállóige: „Az élet nem habostorta!”?",
+      "redText": "Indul a bakterház",
+      "blueText": "A tanú",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3225",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik kultikus magyar rajzfilmből való a mondat: „Mehetünk, Grabowski!”?",
+      "redText": "Macskafogó",
+      "blueText": "Szaffi",
+      "correct": "red"
+    },
+    {
+      "id": "q_3226",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik híres szilveszteri tévéjelenetben hangzik el a „Süsü” helyett a klasszikus „Same procedure as every year”?",
+      "redText": "Mr. Bean",
+      "blueText": "Vacsora egy személyre (Dinner for One)",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3227",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik évben jelent meg a legendás „Back to the Future” (Vissza a jövőbe) első része?",
+      "redText": "1985-ben",
+      "blueText": "1991-ben",
+      "correct": "red"
+    },
+    {
+      "id": "q_3228",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik ital készül hagyományosan fehérborból és szódavízből 2:1 arányban („Nagyfröccs”)?",
+      "redText": "1 dl bor + 2 dl szóda",
+      "blueText": "2 dl bor + 1 dl szóda",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3229",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Hogyan hívják a magyar fröccsöt, amely 1 dl borból és 2 dl szódából áll?",
+      "redText": "Hosszúlépés",
+      "blueText": "Kisfröccs",
+      "correct": "red"
+    },
+    {
+      "id": "q_3230",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Hogyan hívják a 3 dl bor + 2 dl szóda arányú fröccsöt?",
+      "redText": "Krúdy-fröccs",
+      "blueText": "Házmester",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3231",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik fröccs áll 9 dl borból és 1 dl szódából („hogy a szóda meg ne rontsa”)?",
+      "redText": "Krúdy-fröccs",
+      "blueText": "Sportfröccs",
+      "correct": "red"
+    },
+    {
+      "id": "q_3232",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik koktél fő alapanyaga a fehér rum, menta, lime, cukor és szóda?",
+      "redText": "Pina Colada",
+      "blueText": "Mojito",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3233",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik koktél készül tequilából, narancsléből és grenadine szirupból?",
+      "redText": "Tequila Sunrise",
+      "blueText": "Margarita",
+      "correct": "red"
+    },
+    {
+      "id": "q_3234",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik országból származik a tűzijáték (puskaporos rakéták) feltalálása?",
+      "redText": "Olaszországból",
+      "blueText": "Kínából",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3235",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik fém adja a tűzijátékok élénk ZÖLD színét?",
+      "redText": "Bárium",
+      "blueText": "Nátrium",
+      "correct": "red"
+    },
+    {
+      "id": "q_3236",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik elem adja a tűzijátékok ragyogó SÁRGA-ARANYSÁRGA színét?",
+      "redText": "Réz",
+      "blueText": "Nátrium",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3237",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik fémvegyület adja a tűzijátékok KÉK színét?",
+      "redText": "Réz",
+      "blueText": "Vas",
+      "correct": "red"
+    },
+    {
+      "id": "q_3238",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Hány másodperc van pontosan egy egész évben (nem szökőévben)?",
+      "redText": "12 450 000 másodperc",
+      "blueText": "31 536 000 másodperc",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3239",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik római istenről nevezték el január hónapot (akinek két arca volt: egy a múltba, egy a jövőbe néz)?",
+      "redText": "Janus",
+      "blueText": "Jupiter",
+      "correct": "red"
+    },
+    {
+      "id": "q_3240",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik naptár szerint ünnepeljük január 1-jén az újévet a világ nagy részén?",
+      "redText": "Holdnaptár",
+      "blueText": "Gergely-naptár",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3241",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik állat szerepel a kínai horoszkóp 12 állata között az alábbiak közül?",
+      "redText": "Sárkány",
+      "blueText": "Medve",
+      "correct": "red"
+    },
+    {
+      "id": "q_3242",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik év volt az utolsó szökőév a 2020-as években 2026 előtt?",
+      "redText": "2022",
+      "blueText": "2024",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3243",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Mi a leggyakoribb újévi fogadalom világszerte a felmérések szerint?",
+      "redText": "Több sport / egészségesebb életmód",
+      "blueText": "Új nyelv tanulása",
+      "correct": "red"
+    },
+    {
+      "id": "q_3244",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik országban szokás 7 hullámot átugrani a tengerben szilveszter éjszakáján fehér ruhában?",
+      "redText": "Ausztráliában",
+      "blueText": "Brazíliában",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3245",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik európai országban népszerű szilveszteri játék az ólom- vagy viaszöntés (Bleigießen)?",
+      "redText": "Németországban és Ausztriában",
+      "blueText": "Spanyolországban",
+      "correct": "red"
+    },
+    {
+      "id": "q_3246",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Hogyan hívják a szilveszteri bulik klasszikus, fújható papírsípját?",
+      "redText": "Kürt",
+      "blueText": "Papírtrombita / nyelves síp",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3247",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik híres magyar humorista tette legendássá a szilveszteri kabarékat a „Hofi” műsorokkal?",
+      "redText": "Hofi Géza",
+      "blueText": "Kabaré Karinthy",
+      "correct": "red"
+    },
+    {
+      "id": "q_3248",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik budapesti téren szoktak a legtöbben koccintani az utcai szilveszteren?",
+      "redText": "Hősök tere (csak ott)",
+      "blueText": "Vörösmarty tér / Oktogon / Nyugati",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3249",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik ételt szokták Magyarországon éjfél után, hajnalban enni a buliban?",
+      "redText": "Főtt virslit mustárral és tormával",
+      "blueText": "Halászlevet",
+      "correct": "red"
+    },
+    {
+      "id": "q_3250",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik italból készül az igazi forralt bor alapja?",
+      "redText": "Sör fűszerekkel",
+      "blueText": "Vörös- vagy fehérbor fűszerekkel",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3251",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik fűszer NEM való a klasszikus forralt borba?",
+      "redText": "Köménymag",
+      "blueText": "Fahéj és szegfűszeg",
+      "correct": "red"
+    },
+    {
+      "id": "q_3252",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik évben léptünk át a 21. századba és a 3. évezredbe hivatalosan?",
+      "redText": "2000. január 1-jén",
+      "blueText": "2001. január 1-jén",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3253",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik a világon a legtöbbet énekelt dal a Guinness Rekordok Könyve szerint?",
+      "redText": "Happy Birthday to You",
+      "blueText": "Jingle Bells",
+      "correct": "red"
+    },
+    {
+      "id": "q_3254",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Hány lapos egy klasszikus magyar kártyapakli?",
+      "redText": "52 lapos",
+      "blueText": "32 lapos",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3255",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Hány lapos egy szabványos francia kártyapakli (dzsókerek nélkül)?",
+      "redText": "52 lapos",
+      "blueText": "48 lapos",
+      "correct": "red"
+    },
+    {
+      "id": "q_3256",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik társasjátékban kell ingatlanokat venni és szállodákat építeni?",
+      "redText": "Activity",
+      "blueText": "Monopoly (Gazdálkodj okosan)",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3257",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Melyik népszerű bulijátékban kell szavakat körülírni, elmutogatni vagy lerajzolni?",
+      "redText": "Activity",
+      "blueText": "Sakk",
+      "correct": "red"
+    },
+    {
+      "id": "q_3258",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 3,
+      "question": "Melyik évben indult el a világon az első SMS üzenet („Merry Christmas”)?",
+      "redText": "1999-ben",
+      "blueText": "1992-ben",
+      "correct": "blue"
+    },
+    {
+      "id": "q_3259",
+      "category": "szilveszter",
+      "type": "text_only",
+      "difficulty": 2,
+      "question": "Mit kívánunk egymásnak éjfélkor, amikor koccintunk?",
+      "redText": "Boldog Új Évet (BUÉK)!",
+      "blueText": "Jó éjszakát!",
+      "correct": "red"
     }
   ]
 }

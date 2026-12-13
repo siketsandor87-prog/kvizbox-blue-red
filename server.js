@@ -431,8 +431,46 @@ app.get('/api/leaderboard', (req, res) => {
   });
 });
 
-// ==================== MULTIPLAYER ENGINE ====================
+// ==================== MULTIPLAYER ENGINE (PARTY & SZILVESZTER EDITION) ====================
 const rooms = new Map();
+
+const PARTY_DRINK_CHALLENGES = [
+  (info) => info.wrongNames.length
+    ? `🍻 THINK & DRINK: ${info.wrongNames.slice(0, 3).join(', ')} – 1 korty a hibás válaszért!`
+    : `🥂 MINDENKI ELTALÁLTA! Közös koccintás – 1 korty mindenkinek!`,
+  (info) => info.fastestWinner
+    ? `👑 ${info.fastestWinner} volt a leggyorsabb! Kijelölhet valakit 1 kortyra!`
+    : `🍻 Senki nem találta el! Közös vigasz-korty mindenkinek!`,
+  (info) => info.slowestName
+    ? `🐢 ${info.slowestName} volt a leglassabb ebben a körben – 1 korty!`
+    : `🥂 Koccintás a következő körre!`,
+  (info) => info.wrongNames.length
+    ? `🥂 A hibázók (${info.wrongNames.slice(0, 3).join(', ')}) koccintsanak a jobb oldali szomszédjukkal!`
+    : `🔥 Hibátlan társaság! Mindenki emelje a poharát!`
+];
+
+const PARTY_FUN_CHALLENGES = [
+  (info) => info.wrongNames.length
+    ? `🎤 BULI-KIHÍVÁS: ${info.wrongNames[0]}, mondj egy 1 mondatos szilveszteri fogadalmat!`
+    : `🎉 HIBÁTLAN KÖR! Mindenki pacsizzon a mellette ülővel!`,
+  (info) => info.fastestWinner
+    ? `⚡ VILLÁMKÉZ: ${info.fastestWinner} volt a leggyorsabb! Jár neki egy nagy taps! 👏`
+    : `😅 Senki nem találta el – közös nevetés és irány a következő kérdés!`,
+  (info) => info.slowestName
+    ? `🐢 ${info.slowestName} volt a legmegfontoltabb! Mondj egy vicces jókívánságot az új évre!`
+    : `🎉 Mindenki csúcsformában van!`,
+  (info) => info.wrongNames.length
+    ? `🕺 ${info.wrongNames[0]}, mutass egy 3 másodperces győzelmi (vagy vigasz-) táncot!`
+    : `🌟 Zseniális csapat! Jöhet a következő kör!`
+];
+
+function buildPartyMessage(room, wrongNames, fastestWinner, slowestName) {
+  const twist = room.settings.partyTwist || 'off';
+  if (twist === 'off') return null;
+  const list = twist === 'drinks' ? PARTY_DRINK_CHALLENGES : PARTY_FUN_CHALLENGES;
+  const fn = list[(room.roundNumber - 1) % list.length];
+  return fn({ wrongNames, fastestWinner, slowestName });
+}
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -460,6 +498,16 @@ function getCategoryMap() {
   return m;
 }
 
+function computeTeamScores(room) {
+  const scores = { red: 0, blue: 0 };
+  for (const p of room.players.values()) {
+    if (p.status === 'tv_host') continue;
+    if (p.team === 'blue') scores.blue += (p.score || 0);
+    else scores.red += (p.score || 0);
+  }
+  return scores;
+}
+
 function sanitizeRoomForClient(room) {
   const catMap = getCategoryMap();
   const players = [...room.players.values()].map(p => ({
@@ -467,7 +515,13 @@ function sanitizeRoomForClient(room) {
     name: p.name,
     isHost: p.isHost,
     status: p.status,
+    team: p.team || 'red',
+    lives: p.lives ?? 3,
+    streak: p.streak || 0,
+    jokers: p.jokers || { shield: 0, double: 0 },
+    activeJoker: p.activeJoker || null,
     score: p.score,
+    lastPointsDelta: p.lastPointsDelta || 0,
     currentStep: p.currentStep,
     hasAnswered: p.answered !== null,
     hasDecided: p.decision !== null,
@@ -499,10 +553,13 @@ function sanitizeRoomForClient(room) {
     code: room.code,
     phase: room.phase,
     roundNumber: room.roundNumber,
+    totalRounds: (room.settings.gameMode === 'points' || room.settings.gameMode === 'teams') ? (room.settings.totalRounds || 15) : null,
+    bonusType: room.bonusType || null,
     timeLeft: room.timeLeft,
     maxTime: room.maxTime,
     settings: room.settings,
     players,
+    teamScores: room.settings.gameMode === 'teams' ? computeTeamScores(room) : null,
     activeCount: players.filter(p => p.status === 'active').length,
     stoppedCount: players.filter(p => p.status === 'stopped').length,
     eliminatedCount: players.filter(p => p.status === 'eliminated').length,
@@ -523,21 +580,23 @@ function emitRoomState(room) {
 }
 
 function computeLeaderboard(room) {
-  const list = [...room.players.values()].map(p => ({
-    id: p.id,
-    name: p.name,
-    status: p.status,
-    score: p.score,
-    currentStep: p.currentStep,
-    totalAnswerTimeMs: p.totalAnswerTimeMs,
-    eliminatedAt: p.eliminatedAt || null
-  }));
+  const list = [...room.players.values()]
+    .filter(p => p.status !== 'tv_host')
+    .map(p => ({
+      id: p.id,
+      name: p.name,
+      status: p.status,
+      team: p.team || 'red',
+      lives: p.lives ?? 3,
+      streak: p.streak || 0,
+      score: p.score,
+      currentStep: p.currentStep,
+      totalAnswerTimeMs: p.totalAnswerTimeMs,
+      eliminatedAt: p.eliminatedAt || null
+    }));
   list.sort((a, b) => {
-    // Primary: locked/active score descending
     if (b.score !== a.score) return b.score - a.score;
-    // Secondary: how many questions they survived (furthest reached)
     if (b.currentStep !== a.currentStep) return b.currentStep - a.currentStep;
-    // Tertiary: faster total answer time
     return a.totalAnswerTimeMs - b.totalAnswerTimeMs;
   });
   return list;
@@ -626,10 +685,18 @@ function startReadyPhase(room) {
   room.currentCategoryId = null;
   room.currentQuestion = null;
   room.revealData = null;
+  room.bonusType = null;
 
   for (const p of room.players.values()) {
-    p.status = 'active';
+    const isTvHost = Boolean(p.isHost && room.settings.tvHostMode && room.players.size > 1);
+    p.status = isTvHost ? 'tv_host' : 'active';
     p.score = 0;
+    p.lives = 3;
+    p.streak = 0;
+    p.jokers = room.settings.jokersEnabled ? { shield: 1, double: 1 } : { shield: 0, double: 0 };
+    p.activeJoker = null;
+    p.lastPointsDelta = 0;
+    p.lastAnswerMs = null;
     p.currentStep = 0;
     p.answered = null;
     p.decision = null;
@@ -661,12 +728,29 @@ function startNextRound(room) {
     return;
   }
 
+  const gMode = room.settings.gameMode || 'classic';
+  if ((gMode === 'points' || gMode === 'teams') && room.roundNumber >= (room.settings.totalRounds || 15)) {
+    finishGame(room);
+    return;
+  }
+
   room.roundNumber++;
   room.revealData = null;
+  room.bonusType = null;
+
+  // Random Bonus Round every 3rd round if enabled
+  if (room.settings.bonusRounds && room.roundNumber >= 3 && room.roundNumber % 3 === 0) {
+    const types = ['double', 'blitz', 'swap'];
+    room.bonusType = types[Math.floor(Math.random() * types.length)];
+  }
+
   for (const p of room.players.values()) {
     p.answered = null;
     p.decision = null;
     p.lastResult = null;
+    p.activeJoker = null;
+    p.lastPointsDelta = 0;
+    p.lastAnswerMs = null;
   }
 
   const pickEvery = Number(room.settings.categoryPickEvery ?? 1);
@@ -728,8 +812,10 @@ function startQuestionPhase(room, question) {
   room.categoryOptions = null;
   room.phase = 'question';
   room.questionStartedAt = Date.now();
-  room.timeLeft = room.settings.answerTime;
-  room.maxTime = room.settings.answerTime;
+  const baseTime = room.settings.answerTime || 10;
+  const roundTime = room.bonusType === 'blitz' ? 5 : baseTime;
+  room.timeLeft = roundTime;
+  room.maxTime = roundTime;
   emitRoomState(room);
 
   room.timer = setInterval(() => {
@@ -747,39 +833,109 @@ function revealRound(room) {
   clearRoomTimers(room);
   room.phase = 'reveal';
   const correct = room.currentQuestion.correct;
+  const gMode = room.settings.gameMode || 'classic';
+  const maxMs = Math.max(1000, (room.maxTime || 10) * 1000);
+
   let redCount = 0;
   let blueCount = 0;
+  const wrongNames = [];
+  let fastestWinner = null;
+  let fastestMs = Infinity;
+  let slowestName = null;
+  let slowestMs = -1;
 
   for (const p of room.players.values()) {
     if (p.status !== 'active') continue;
     if (p.answered === 'red') redCount++;
     if (p.answered === 'blue') blueCount++;
 
+    const ansMs = p.lastAnswerMs !== null ? p.lastAnswerMs : maxMs;
+    if (ansMs > slowestMs) {
+      slowestMs = ansMs;
+      slowestName = p.name;
+    }
+
+    const isDoubleRound = room.bonusType === 'double';
+    const hasDoubleJoker = p.activeJoker === 'double';
+    const hasShieldJoker = p.activeJoker === 'shield';
+    const multiplier = (isDoubleRound ? 2 : 1) * (hasDoubleJoker ? 2 : 1);
+
     if (p.answered === correct) {
       p.currentStep++;
-      p.score = getLadderValue(p.currentStep);
+      p.streak = (p.streak || 0) + 1;
       p.lastResult = 'correct';
+
+      if (ansMs < fastestMs) {
+        fastestMs = ansMs;
+        fastestWinner = p.name;
+      }
+
+      if (gMode === 'classic') {
+        const ladderVal = getLadderValue(p.currentStep);
+        const prevVal = p.score || 0;
+        const gain = Math.max(50, ladderVal - prevVal) * multiplier;
+        p.score = prevVal + gain;
+        p.lastPointsDelta = gain;
+      } else {
+        // Points / Lives / Teams: base 100 + speed bonus (0..100) + streak bonus (25 per streak >= 2)
+        const speedRatio = Math.max(0, Math.min(1, 1 - (ansMs / maxMs)));
+        const speedBonus = Math.round(speedRatio * 100);
+        const streakBonus = p.streak >= 2 ? Math.min(100, (p.streak - 1) * 25) : 0;
+        const gained = (100 + speedBonus + streakBonus) * multiplier;
+        p.score = (p.score || 0) + gained;
+        p.lastPointsDelta = gained;
+      }
     } else {
-      p.status = 'eliminated';
-      p.score = 0;
-      p.eliminatedAt = room.roundNumber;
-      p.lastResult = p.answered === null ? 'timeout' : 'wrong';
+      p.streak = 0;
+      if (hasShieldJoker) {
+        // Shield protects from elimination / life loss!
+        p.lastResult = 'shielded';
+        p.lastPointsDelta = 0;
+      } else {
+        wrongNames.push(p.name);
+        p.lastResult = p.answered === null ? 'timeout' : 'wrong';
+        p.lastPointsDelta = 0;
+
+        if (gMode === 'classic') {
+          p.status = 'eliminated';
+          p.score = 0;
+          p.eliminatedAt = room.roundNumber;
+        } else if (gMode === 'lives') {
+          p.lives = Math.max(0, (p.lives ?? 3) - 1);
+          if (p.lives <= 0) {
+            p.status = 'eliminated';
+            p.eliminatedAt = room.roundNumber;
+          }
+        }
+        // In 'points' and 'teams' modes, nobody is eliminated!
+      }
     }
   }
 
-  room.revealData = { correct, redCount, blueCount };
+  const partyMessage = buildPartyMessage(room, wrongNames, fastestWinner, slowestName);
+  room.revealData = {
+    correct,
+    redCount,
+    blueCount,
+    fastestWinner,
+    partyMessage,
+    bonusType: room.bonusType
+  };
   emitRoomState(room);
 
+  const revealDelay = partyMessage ? 4500 : 3000;
   room.timeout = setTimeout(() => {
     const remaining = getActivePlayers(room);
     if (remaining.length === 0) {
       finishGame(room);
-    } else if (room.settings.allowStop && room.roundNumber >= room.settings.allowStopFrom) {
+    } else if ((gMode === 'points' || gMode === 'teams') && room.roundNumber >= (room.settings.totalRounds || 15)) {
+      finishGame(room);
+    } else if (gMode === 'classic' && room.settings.allowStop && room.roundNumber >= room.settings.allowStopFrom) {
       startDecisionPhase(room);
     } else {
       startNextRound(room);
     }
-  }, 3000);
+  }, revealDelay);
 }
 
 function startDecisionPhase(room) {
@@ -843,12 +999,18 @@ io.on('connection', (socket) => {
       timeLeft: 0,
       maxTime: 0,
       settings: {
+        gameMode: 'points', // 'classic' | 'points' | 'lives' | 'teams'
+        totalRounds: 15,
         answerTime: 10,
         decisionTime: 7,
         categoryPickTime: 10,
         allowStop: true,
         allowStopFrom: 3,
-        categoryPickEvery: 1
+        categoryPickEvery: 1,
+        partyTwist: 'off', // 'off' | 'drinks' | 'party'
+        bonusRounds: true,
+        jokersEnabled: true,
+        tvHostMode: false
       },
       players: new Map(),
       usedQuestionIds: new Set(),
@@ -857,6 +1019,7 @@ io.on('connection', (socket) => {
       categoryOptions: null,
       currentQuestion: null,
       revealData: null,
+      bonusType: null,
       timer: null,
       timeout: null
     };
@@ -866,7 +1029,14 @@ io.on('connection', (socket) => {
       name: cleanName,
       isHost: true,
       status: 'active',
+      team: 'red',
+      lives: 3,
+      streak: 0,
+      jokers: { shield: 1, double: 1 },
+      activeJoker: null,
       score: 0,
+      lastPointsDelta: 0,
+      lastAnswerMs: null,
       currentStep: 0,
       answered: null,
       decision: null,
@@ -892,12 +1062,23 @@ io.on('connection', (socket) => {
     }
 
     const isLate = room.phase !== 'lobby';
+    const redCnt = [...room.players.values()].filter(p => p.team === 'red').length;
+    const blueCnt = [...room.players.values()].filter(p => p.team === 'blue').length;
+    const autoTeam = redCnt <= blueCnt ? 'red' : 'blue';
+
     room.players.set(socket.id, {
       id: socket.id,
       name: cleanName,
       isHost: false,
       status: isLate ? 'eliminated' : 'active',
+      team: autoTeam,
+      lives: 3,
+      streak: 0,
+      jokers: { shield: 1, double: 1 },
+      activeJoker: null,
       score: 0,
+      lastPointsDelta: 0,
+      lastAnswerMs: null,
       currentStep: 0,
       answered: null,
       decision: null,
@@ -912,12 +1093,28 @@ io.on('connection', (socket) => {
     emitRoomState(room);
   });
 
+  socket.on('room:set_team', ({ team } = {}) => {
+    const room = rooms.get(currentRoomCode);
+    if (!room || room.phase !== 'lobby') return;
+    if (team !== 'red' && team !== 'blue') return;
+    const player = room.players.get(socket.id);
+    if (!player) return;
+    player.team = team;
+    emitRoomState(room);
+  });
+
   socket.on('room:settings', (patch = {}) => {
     const room = rooms.get(currentRoomCode);
     if (!room || room.phase !== 'lobby') return;
     const player = room.players.get(socket.id);
     if (!player?.isHost) return;
 
+    if (['classic', 'points', 'lives', 'teams'].includes(patch.gameMode)) {
+      room.settings.gameMode = patch.gameMode;
+    }
+    if ([10, 15, 20].includes(Number(patch.totalRounds))) {
+      room.settings.totalRounds = Number(patch.totalRounds);
+    }
     if ([8, 10, 12, 15].includes(Number(patch.answerTime))) {
       room.settings.answerTime = Number(patch.answerTime);
     }
@@ -926,6 +1123,18 @@ io.on('connection', (socket) => {
     }
     if ([0, 1, 2, 3, 4].includes(Number(patch.categoryPickEvery))) {
       room.settings.categoryPickEvery = Number(patch.categoryPickEvery);
+    }
+    if (['off', 'drinks', 'party'].includes(patch.partyTwist)) {
+      room.settings.partyTwist = patch.partyTwist;
+    }
+    if (typeof patch.bonusRounds === 'boolean') {
+      room.settings.bonusRounds = patch.bonusRounds;
+    }
+    if (typeof patch.jokersEnabled === 'boolean') {
+      room.settings.jokersEnabled = patch.jokersEnabled;
+    }
+    if (typeof patch.tvHostMode === 'boolean') {
+      room.settings.tvHostMode = patch.tvHostMode;
     }
     emitRoomState(room);
   });
@@ -976,6 +1185,20 @@ io.on('connection', (socket) => {
     startQuestionPhase(room, q);
   });
 
+  socket.on('game:use_joker', ({ joker } = {}) => {
+    const room = rooms.get(currentRoomCode);
+    if (!room || room.phase !== 'question') return;
+    if (!room.settings.jokersEnabled) return;
+    if (joker !== 'shield' && joker !== 'double') return;
+    const player = room.players.get(socket.id);
+    if (!player || player.status !== 'active' || player.activeJoker) return;
+    if (!player.jokers || (player.jokers[joker] || 0) <= 0) return;
+
+    player.jokers[joker]--;
+    player.activeJoker = joker;
+    emitRoomState(room);
+  });
+
   socket.on('game:answer', ({ choice } = {}) => {
     const room = rooms.get(currentRoomCode);
     if (!room || room.phase !== 'question') return;
@@ -983,8 +1206,10 @@ io.on('connection', (socket) => {
     const player = room.players.get(socket.id);
     if (!player || player.status !== 'active' || player.answered !== null) return;
 
+    const elapsed = Math.max(0, Date.now() - room.questionStartedAt);
     player.answered = choice;
-    player.totalAnswerTimeMs += Math.max(0, Date.now() - room.questionStartedAt);
+    player.lastAnswerMs = elapsed;
+    player.totalAnswerTimeMs += elapsed;
 
     // Check if all active players have answered
     const active = getActivePlayers(room);
