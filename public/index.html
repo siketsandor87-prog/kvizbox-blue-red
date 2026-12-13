@@ -309,6 +309,29 @@
       white-space: nowrap;
     }
 
+    .gc-like-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(6, 9, 23, 0.72);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      z-index: 2;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+    .gc-like-btn:hover { transform: scale(1.06); border-color: #f43f5e; color: #fff; }
+    .gc-like-btn.liked { background: rgba(244, 63, 94, 0.25); border-color: #f43f5e; color: #fda4af; }
+    .gc-stats { font-size: 0.68rem; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
     .hub-footer {
       text-align: center;
       margin-top: 36px;
@@ -409,9 +432,9 @@
         <div class="brand-title">PARTYBOX</div>
         <p class="brand-sub">Válassz játékot a társaságnak — közvetlenül telefonról, telepítés nélkül!</p>
         <div class="hero-pills">
-          <span class="pill pill-lime">🎮 33 JÁTÉK EGY HELYEN</span>
-          <span class="pill pill-pink">👥 AKÁR 20–50+ FŐ EGYSZERRE</span>
-          <span class="pill pill-cyan">📱 QR-KÓDOS CSATLAKOZÁS</span>
+          <span class="pill pill-lime">🎮 40 JÁTÉK EGY HELYEN</span>
+          <span class="pill pill-pink">🔥 NÉPSZERŰSÉGI SORREND</span>
+          <span class="pill pill-cyan">🤖 1 JÁTÉKOS PRÓBA MINDENHOL</span>
         </div>
       </div>
     </header>
@@ -448,10 +471,10 @@
 
     <!-- FILTER TABS -->
     <nav class="filter-bar" aria-label="Játék szűrő">
-      <button class="filter-btn active" data-filter="all">✨ Összes (33)</button>
-      <button class="filter-btn" data-filter="crowd">🔥 Nagy társaság (20–50 fő)</button>
+      <button class="filter-btn active" data-filter="all">🔥 Összes népszerűség szerint (40)</button>
+      <button class="filter-btn" data-filter="crowd">👥 Nagy társaság (20–50 fő)</button>
       <button class="filter-btn" data-filter="party">🎉 Buli &amp; Csapat</button>
-      <button class="filter-btn" data-filter="cards">🃏 Kártya &amp; Taktika</button>
+      <button class="filter-btn" data-filter="cards">🃏 Kártya &amp; Stratégia</button>
     </nav>
 
     <!-- GAMES GRID -->
@@ -1000,7 +1023,112 @@
           </div>
         </div>
         <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–30+ fő</span><span class="gc-badge">Zene &amp; Film</span></div>
+          <div class="gc-badges"><span class="gc-badge">2–30+ fő</span><span class="gc-badge">Zene &amp; Film</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <!-- 34. MONOPOLY -->
+      <a href="/monopoly.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
+        <div class="gc-top">
+          <div class="gc-icon">🎩</div>
+          <div>
+            <div class="gc-title">MONOPOLY (INGATLANBÁRÓ)</div>
+            <p class="gc-desc">24 magyar mező, telkek vásárlása, házak &amp; szállodák építése, bérleti díjak, Szerencsekártyák és Börtön!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Táblajáték</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <!-- 35. CATAN -->
+      <a href="/catan.html" class="game-card" data-cat="cards" style="--accent:#eab308;">
+        <div class="gc-top">
+          <div class="gc-icon">🏝️</div>
+          <div>
+            <div class="gc-title">CATAN TELEPESEI</div>
+            <p class="gc-desc">19 nyersanyagmező, 🪵🧱🌾🐑⛰️ termelés, utak, falvak, városok, Rabló és 3:1 banki csere 10 GP-ig!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Stratégia</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <!-- 36. TICKET TO RIDE -->
+      <a href="/ttr.html" class="game-card" data-cat="cards" style="--accent:#ef4444;">
+        <div class="gc-top">
+          <div class="gc-icon">🚂</div>
+          <div>
+            <div class="gc-title">TICKET TO RIDE EURÓPA</div>
+            <p class="gc-desc">Gyűjts színes vonatkártyákat, foglalj el európai vasútvonalakat és teljesítsd a titkos céljegyeidet!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–5 fő</span><span class="gc-badge">Vasút</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <!-- 37. RIZIKÓ -->
+      <a href="/risk.html" class="game-card" data-cat="cards" style="--accent:#f97316;">
+        <div class="gc-top">
+          <div class="gc-icon">🌍</div>
+          <div>
+            <div class="gc-title">RIZIKÓ (VILÁGHÓDÍTÁS)</div>
+            <p class="gc-desc">18 terület, 6 kontinensbónusz, hadseregek toborzása és kockás hódító csaták a világuralomért!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Hódítás</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <!-- 38. BANG! -->
+      <a href="/bang.html" class="game-card" data-cat="cards party" style="--accent:#dc2626;">
+        <div class="gc-top">
+          <div class="gc-icon">🤠</div>
+          <div>
+            <div class="gc-title">BANG! (VADNYUGAT)</div>
+            <p class="gc-desc">Seriff, Bandita, Renegát, Helyettes! Lőj BANG!-gel, védd ki Nem talált!-tal, gyógyulj Sörrel vagy Gatlinggal!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–7 fő</span><span class="gc-badge">Szerepes</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <!-- 39. KING OF TOKYO -->
+      <a href="/tokyo.html" class="game-card" data-cat="cards party" style="--accent:#a855f7;">
+        <div class="gc-top">
+          <div class="gc-icon">🦖</div>
+          <div>
+            <div class="gc-title">KING OF TOKYO</div>
+            <p class="gc-desc">Óriásszörnyek csatája! 6 kocka, 3 dobás, Tokió elfoglalása és ⚡ Szuperképességek 20 GP-ig!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Szörnycsata</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <!-- 40. TORPEDÓ PRO -->
+      <a href="/battleship.html" class="game-card" data-cat="cards" style="--accent:#0ea5e9;">
+        <div class="gc-top">
+          <div class="gc-icon">⚓</div>
+          <div>
+            <div class="gc-title">TORPEDÓ PRO</div>
+            <p class="gc-desc">10×10-es tengeri flottacsata 5 hadihajóval, 📡 Radar 3×3 szkenneléssel és 💣 Szőnyegbombázással!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–2 fő</span><span class="gc-badge">Flotta</span></div>
           <span class="gc-play">INDÍTÁS →</span>
         </div>
       </a>
@@ -1073,6 +1201,79 @@
       };
 
       refreshHubAuth();
+
+      // ==================== POPULARITY SORTING & LIKES ====================
+      const grid = document.getElementById('games-grid');
+      const cardList = [...document.querySelectorAll('.game-card')];
+      const likedKey = 'partybox_liked_games';
+      let likedSet = new Set();
+      try { likedSet = new Set(JSON.parse(localStorage.getItem(likedKey) || '[]')); } catch {}
+
+      function getCardId(card) {
+        const href = card.getAttribute('href') || '';
+        const m = href.match(/\/([a-z0-9_-]+)\.html$/i);
+        return m ? m[1].toLowerCase() : '';
+      }
+
+      let statsMap = {};
+      function applyStatsAndSort() {
+        cardList.forEach((card, origIdx) => {
+          const id = getCardId(card);
+          if (!card.dataset.origIdx) card.dataset.origIdx = String(origIdx);
+          const s = statsMap[id] || { opens: 0, likes: 0, playSeconds: 0, score: 0 };
+          card.dataset.popScore = String(s.score || 0);
+
+          let likeBtn = card.querySelector('.gc-like-btn');
+          if (!likeBtn) {
+            likeBtn = document.createElement('button');
+            likeBtn.type = 'button';
+            likeBtn.className = 'gc-like-btn';
+            likeBtn.addEventListener('click', async e => {
+              e.preventDefault();
+              e.stopPropagation();
+              const already = likedSet.has(id);
+              const delta = already ? -1 : 1;
+              if (already) likedSet.delete(id); else likedSet.add(id);
+              localStorage.setItem(likedKey, JSON.stringify([...likedSet]));
+              try {
+                const r = await fetch('/api/games/like', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ gameId: id, delta })
+                });
+                const d = await r.json();
+                if (d?.stat) statsMap[id] = d.stat;
+              } catch {}
+              applyStatsAndSort();
+            });
+            card.appendChild(likeBtn);
+          }
+          const isLiked = likedSet.has(id);
+          likeBtn.classList.toggle('liked', isLiked);
+          likeBtn.innerHTML = `${isLiked ? '❤️' : '🤍'} <span>${s.likes || 0}</span>`;
+
+          let statsEl = card.querySelector('.gc-stats');
+          if (!statsEl) {
+            statsEl = document.createElement('div');
+            statsEl.className = 'gc-stats';
+            const titleEl = card.querySelector('.gc-title');
+            if (titleEl) titleEl.insertAdjacentElement('afterend', statsEl);
+          }
+          const mins = Math.round((s.playSeconds || 0) / 60);
+          statsEl.textContent = (s.opens || mins) ? `👁️ ${s.opens || 0} • ⏱️ ${mins} perc` : '';
+        });
+
+        const sorted = [...cardList].sort((a, b) => {
+          const diff = Number(b.dataset.popScore || 0) - Number(a.dataset.popScore || 0);
+          return diff !== 0 ? diff : Number(a.dataset.origIdx) - Number(b.dataset.origIdx);
+        });
+        sorted.forEach(c => grid.appendChild(c));
+      }
+
+      fetch('/api/games/stats')
+        .then(r => r.json())
+        .then(d => { if (d?.stats) statsMap = d.stats; applyStatsAndSort(); })
+        .catch(() => applyStatsAndSort());
     })();
   </script>
 </body>

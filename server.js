@@ -1440,6 +1440,112 @@ const attachTacticalGames = require('./tactical-games-server');
 attachTacticalGames(io);
 const attachClassicGames = require('./classic-games-server');
 attachClassicGames(io);
+const attachBoardGames = require('./board-games-server');
+attachBoardGames(io);
+const attachCombatGames = require('./combat-games-server');
+attachCombatGames(io);
+
+// ==================== GAME POPULARITY & ANALYTICS API ====================
+const GAME_STATS_PATH = path.join(__dirname, 'data', 'game_stats.json');
+let gameStats = {};
+try {
+  if (fs.existsSync(GAME_STATS_PATH)) {
+    gameStats = JSON.parse(fs.readFileSync(GAME_STATS_PATH, 'utf8')) || {};
+  }
+} catch { gameStats = {}; }
+
+function getOrCreateStat(gameId) {
+  const id = String(gameId || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+  if (!id) return null;
+  if (!gameStats[id]) gameStats[id] = { opens: 0, likes: 0, playSeconds: 0 };
+  return { id, stat: gameStats[id] };
+}
+
+function calcPopularity(s) {
+  return (s.opens || 0) * 2 + (s.likes || 0) * 10 + Math.floor((s.playSeconds || 0) / 30);
+}
+
+function saveGameStatsFile() {
+  try {
+    fs.writeFileSync(GAME_STATS_PATH, JSON.stringify(gameStats, null, 2), 'utf8');
+  } catch { /* ignore */ }
+}
+
+async function initPostgresGameStats() {
+  if (!pgPool) return;
+  try {
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS game_stats (
+        game_id TEXT PRIMARY KEY,
+        opens INTEGER NOT NULL DEFAULT 0,
+        likes INTEGER NOT NULL DEFAULT 0,
+        play_seconds INTEGER NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    const res = await pgPool.query('SELECT * FROM game_stats');
+    for (const row of res.rows) {
+      gameStats[row.game_id] = {
+        opens: Number(row.opens) || 0,
+        likes: Number(row.likes) || 0,
+        playSeconds: Number(row.play_seconds) || 0
+      };
+    }
+  } catch (e) {
+    console.error('PostgreSQL game_stats init error:', e.message);
+  }
+}
+initPostgresGameStats();
+
+async function persistGameStat(id, stat) {
+  saveGameStatsFile();
+  if (!pgPool) return;
+  try {
+    await pgPool.query(`
+      INSERT INTO game_stats (game_id, opens, likes, play_seconds, updated_at)
+      VALUES ($1, $2, $3, $4, NOW())
+      ON CONFLICT (game_id) DO UPDATE SET
+        opens = EXCLUDED.opens,
+        likes = EXCLUDED.likes,
+        play_seconds = EXCLUDED.play_seconds,
+        updated_at = NOW()
+    `, [id, stat.opens || 0, stat.likes || 0, stat.playSeconds || 0]);
+  } catch { /* ignore */ }
+}
+
+app.get('/api/games/stats', (req, res) => {
+  const out = {};
+  Object.entries(gameStats).forEach(([id, s]) => {
+    out[id] = { ...s, score: calcPopularity(s) };
+  });
+  res.json({ ok: true, stats: out });
+});
+
+app.post('/api/games/open', (req, res) => {
+  const rec = getOrCreateStat(req.body?.gameId);
+  if (!rec) return res.status(400).json({ ok: false });
+  rec.stat.opens = (rec.stat.opens || 0) + 1;
+  persistGameStat(rec.id, rec.stat);
+  res.json({ ok: true, stat: { ...rec.stat, score: calcPopularity(rec.stat) } });
+});
+
+app.post('/api/games/time', (req, res) => {
+  const rec = getOrCreateStat(req.body?.gameId);
+  const secs = Math.max(0, Math.min(600, Math.floor(Number(req.body?.seconds) || 0)));
+  if (!rec || secs <= 0) return res.json({ ok: true });
+  rec.stat.playSeconds = (rec.stat.playSeconds || 0) + secs;
+  persistGameStat(rec.id, rec.stat);
+  res.json({ ok: true, stat: { ...rec.stat, score: calcPopularity(rec.stat) } });
+});
+
+app.post('/api/games/like', (req, res) => {
+  const rec = getOrCreateStat(req.body?.gameId);
+  if (!rec) return res.status(400).json({ ok: false });
+  const delta = Number(req.body?.delta) < 0 ? -1 : 1;
+  rec.stat.likes = Math.max(0, (rec.stat.likes || 0) + delta);
+  persistGameStat(rec.id, rec.stat);
+  res.json({ ok: true, stat: { ...rec.stat, score: calcPopularity(rec.stat) } });
+});
 
 server.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLanIp();

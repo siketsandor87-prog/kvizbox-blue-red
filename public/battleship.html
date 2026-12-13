@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>⚓ TORPEDÓ PRO – Tengeri Flottacsata</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .bs-boards { display:grid; grid-template-columns:1fr 1fr; gap:14px; width:100%; max-width:740px; }
+    @media (max-width:640px) { .bs-boards { grid-template-columns:1fr; } }
+    .bs-grid { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; width:100%; aspect-ratio:1/1; background:#07192d; padding:5px; border-radius:12px; border:2px solid #0ea5e9; }
+    .bs-cell { border-radius:4px; background:#0c2d4d; display:flex; align-items:center; justify-content:center; font-size:0.75rem; cursor:pointer; user-select:none; }
+    .bs-cell.ship { background:#475569; border:1px solid #94a3b8; }
+    .bs-cell.hit { background:#dc2626; }
+    .bs-cell.miss { background:#1e3a5f; opacity:0.65; }
+    .bs-wep { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+    .bs-wep button.active { border:2px solid #facc15; box-shadow:0 0 12px #facc15; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">⚓ TORPEDÓ <span class="pg-gold">PRO</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>⚓ TORPEDÓ PRO (FLOTTACSATA)</h1><p>10×10-es tengeri hadviselés 5 hadihajóval, 📡 Radar-szkenneléssel (3×3) és 💣 Szőnyegbombázással (3 mező egyszerre)!</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Admirális..." />
+        <button id="btn-create" class="pg-btn pg-btn-blue">👑 ÚJ FLOTTA SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-gold">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <h3>⚓ KAPITÁNYOK (<span id="lb-cnt">0</span> / 2)</h3>
+        <ul id="lb-players" class="pg-chips"></ul>
+        <button id="btn-shuffle-fleet" class="pg-btn pg-btn-gold">🔀 SAJÁT FLOTTA ÚJRARENDEZÉSE</button>
+        <div id="lb-preview" class="bs-grid" style="max-width:260px;"></div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">⚓ CSATA INDÍTÁSA</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a 2. kapitányra / indításra...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:900;width:100%;"></div>
+
+        <div id="wep-bar" class="bs-wep hidden">
+          <button id="w-normal" class="pg-btn pg-btn-blue active" style="padding:7px 12px;font-size:0.8rem;">🎯 Ágyú</button>
+          <button id="w-radar" class="pg-btn pg-btn-gold" style="padding:7px 12px;font-size:0.8rem;">📡 Radar 3×3 (1)</button>
+          <button id="w-salvo" class="pg-btn pg-btn-red" style="padding:7px 12px;font-size:0.8rem;">💣 Szőnyeg 3× (1)</button>
+        </div>
+
+        <div class="bs-boards">
+          <div>
+            <div class="pg-lbl" style="margin-bottom:4px;text-align:center;">🎯 ELLENFÉL TENGERTÉRKÉPE (<span id="opp-name"></span>)</div>
+            <div id="opp-grid" class="bs-grid"></div>
+          </div>
+          <div>
+            <div class="pg-lbl" style="margin-bottom:4px;text-align:center;">🛡️ SAJÁT FLOTTÁD</div>
+            <div id="my-grid" class="bs-grid"></div>
+          </div>
+        </div>
+
+        <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ CSATA</button>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/battleship'), $ = id => document.getElementById(id);
+    let myId = null, weapon = 'normal', netUrl = location.origin;
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/battleship.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    function setWeapon(w) {
+      weapon = w;
+      ['normal', 'radar', 'salvo'].forEach(k => $('w-' + k).classList.toggle('active', k === w));
+    }
+    $('w-normal').onclick = () => setWeapon('normal');
+    $('w-radar').onclick = () => setWeapon('radar');
+    $('w-salvo').onclick = () => setWeapon('salvo');
+
+    function drawMyGrid(el, grid, hits) {
+      let html = '';
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          const st = hits?.[`${r}-${c}`];
+          const cls = st === 'hit' ? 'bs-cell hit' : st === 'miss' ? 'bs-cell miss' : grid[r][c] > 0 ? 'bs-cell ship' : 'bs-cell';
+          html += `<div class="${cls}">${st === 'hit' ? '💥' : st === 'miss' ? '•' : ''}</div>`;
+        }
+      }
+      el.innerHTML = html;
+    }
+
+    socket.on('bs:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost), myTurn = st.turnId === myId;
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '⚓ '}${esc(p.name)}</li>`).join('');
+        if (st.myGrid) drawMyGrid($('lb-preview'), st.myGrid, {});
+        $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
+      }
+      show('game');
+      $('g-msg').textContent = st.lastMsg;
+      $('opp-name').textContent = st.oppName;
+      $('wep-bar').classList.toggle('hidden', !(st.phase === 'playing' && myTurn));
+      $('w-radar').disabled = st.radarLeft <= 0; $('w-radar').textContent = `📡 Radar 3×3 (${st.radarLeft})`;
+      $('w-salvo').disabled = st.salvoLeft <= 0; $('w-salvo').textContent = `💣 Szőnyeg 3× (${st.salvoLeft})`;
+      if (weapon === 'radar' && st.radarLeft <= 0) setWeapon('normal');
+      if (weapon === 'salvo' && st.salvoLeft <= 0) setWeapon('normal');
+      $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
+
+      drawMyGrid($('my-grid'), st.myGrid, st.myHitsReceived);
+
+      let ohtml = '';
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          const s = st.oppShots?.[`${r}-${c}`];
+          const cls = s === 'hit' ? 'bs-cell hit' : s === 'miss' ? 'bs-cell miss' : 'bs-cell';
+          ohtml += `<div class="${cls}" data-r="${r}" data-c="${c}">${s === 'hit' ? '💥' : s === 'miss' ? '🌊' : ''}</div>`;
+        }
+      }
+      $('opp-grid').innerHTML = ohtml;
+      if (st.phase === 'playing' && myTurn) {
+        $('opp-grid').querySelectorAll('.bs-cell').forEach(el => el.onclick = () => {
+          window.kvizSound?.buttonClick('red');
+          socket.emit('bs:fire', { r: Number(el.dataset.r), c: Number(el.dataset.c), weapon });
+        });
+      }
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('bs:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('bs:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-shuffle-fleet').onclick = () => socket.emit('bs:shuffle_fleet');
+    $('btn-start').onclick = () => socket.emit('bs:start');
+    $('btn-again').onclick = () => socket.emit('bs:start');
+    $('btn-leave').onclick = () => { socket.emit('bs:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

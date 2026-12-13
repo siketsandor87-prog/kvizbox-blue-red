@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🌍 RIZIKÓ / RISK – Világhódító Stratégia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .rk-map { width:100%; max-width:780px; background:radial-gradient(circle at 50% 45%,#0f2942,#060917); border-radius:18px; border:1.5px solid rgba(255,255,255,0.16); padding:8px; }
+    .rk-svg { width:100%; height:auto; display:block; }
+    .rk-node { stroke:#fff; stroke-width:2.5; cursor:pointer; transition:r 0.15s, filter 0.15s; }
+    .rk-node.selected { stroke:#fef08a; stroke-width:5; filter:drop-shadow(0 0 10px #facc15); }
+    .rk-lbl { fill:#fff; font-size:10px; font-weight:800; text-anchor:middle; pointer-events:none; paint-order:stroke; stroke:#000; stroke-width:2.5px; }
+    .rk-army { fill:#fff; font-size:14px; font-weight:900; text-anchor:middle; pointer-events:none; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">🌍 <span class="pg-gold">RIZIKÓ / RISK</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>🌍 RIZIKÓ (VILÁGHÓDÍTÁS)</h1><p>18 terület, 6 kontinensbónusz, hadseregek toborzása és kockás hódító csaták a világuralomért! (2–6 fő)</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Napóleon..." />
+        <button id="btn-create" class="pg-btn pg-btn-red">👑 ÚJ RIZIKÓ SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;"><h3>👥 HADVEZÉREK (<span id="lb-cnt">0</span> / 6) – min. 2 fő</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-red">⚔️ VILÁGHÓDÍTÁS INDÍTÁSA</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div id="players-bar" class="pg-chips" style="justify-content:center;width:100%;"></div>
+        <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:900;width:100%;"></div>
+
+        <div class="rk-map">
+          <svg id="rk-svg" class="rk-svg" viewBox="0 0 800 420"></svg>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button id="btn-end" class="pg-btn pg-btn-blue hidden">➡️ KÖR BEFEJEZÉSE</button>
+          <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ VILÁG</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/risk'), $ = id => document.getElementById(id);
+    let myId = null, selFrom = null, netUrl = location.origin;
+    const POS = {
+      na1: [95, 90], na2: [145, 175], na3: [260, 65],
+      sa1: [220, 285], sa2: [200, 365],
+      eu1: [365, 130], eu2: [435, 145], eu3: [495, 115],
+      af1: [375, 240], af2: [460, 245], af3: [445, 345],
+      as1: [590, 95], as2: [545, 200], as3: [705, 105], as4: [650, 210],
+      au1: [665, 305], au2: [645, 375], au3: [735, 365]
+    };
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/risk.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    socket.on('rk:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost), myTurn = st.turnId === myId;
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}" style="border-color:${p.color}">${p.isHost ? '👑 ' : '⚔️ '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
+      }
+      show('game');
+      $('g-msg').textContent = st.lastMsg;
+      $('players-bar').innerHTML = st.players.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}" style="border-color:${p.color}">${p.id === st.turnId ? '▶️ ' : ''}${esc(p.name)}: ${p.terrs} terület</span>`).join('');
+      $('btn-end').classList.toggle('hidden', !(st.phase === 'playing' && (myTurn || isHost)));
+      $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
+
+      let svg = '';
+      const drawn = new Set();
+      Object.values(st.map).forEach(t => {
+        const [x1, y1] = POS[t.id];
+        t.nb.forEach(nbId => {
+          const key = [t.id, nbId].sort().join('-');
+          if (!drawn.has(key) && POS[nbId]) {
+            drawn.add(key);
+            const [x2, y2] = POS[nbId];
+            svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,0.22)" stroke-width="2" />`;
+          }
+        });
+      });
+      Object.values(st.map).forEach(t => {
+        const [x, y] = POS[t.id];
+        svg += `<circle class="rk-node ${selFrom === t.id ? 'selected' : ''}" data-id="${t.id}" cx="${x}" cy="${y}" r="22" fill="${t.color}" />`;
+        svg += `<text x="${x}" y="${y + 5}" class="rk-army">${t.armies}</text>`;
+        svg += `<text x="${x}" y="${y + 34}" class="rk-lbl">${esc(t.name)}</text>`;
+      });
+      $('rk-svg').innerHTML = svg;
+
+      if (st.phase === 'playing' && myTurn) {
+        $('rk-svg').querySelectorAll('.rk-node').forEach(el => el.onclick = () => {
+          const id = el.dataset.id, t = st.map[id];
+          if (st.subPhase === 'deploy') {
+            if (t.ownerId === myId) { window.kvizSound?.buttonClick('blue'); socket.emit('rk:deploy', { terrId: id }); }
+          } else {
+            if (t.ownerId === myId) {
+              selFrom = id;
+              $('rk-svg').querySelectorAll('.rk-node').forEach(x => x.classList.toggle('selected', x.dataset.id === selFrom));
+            } else if (selFrom && st.map[selFrom]?.nb.includes(id)) {
+              window.kvizSound?.buttonClick('red');
+              socket.emit('rk:attack', { fromId: selFrom, toId: id });
+            }
+          }
+        });
+      }
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('rk:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('rk:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-start').onclick = () => { selFrom = null; socket.emit('rk:start'); };
+    $('btn-again').onclick = () => { selFrom = null; socket.emit('rk:start'); };
+    $('btn-end').onclick = () => { selFrom = null; socket.emit('rk:end_turn'); };
+    $('btn-leave').onclick = () => { socket.emit('rk:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

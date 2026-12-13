@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎩 MONOPOLY – Magyar Ingatlanbáró</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .mn-board { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:100%; max-width:740px; }
+    @media (max-width:520px) { .mn-board { grid-template-columns:repeat(3,1fr); } }
+    .mn-tile {
+      position:relative; border-radius:12px; padding:8px 6px 6px; background:rgba(15,23,42,0.88);
+      border:2px solid rgba(255,255,255,0.14); text-align:center; min-height:78px;
+      display:flex; flex-direction:column; justify-content:space-between;
+    }
+    .mn-bar { height:6px; border-radius:4px; margin-bottom:4px; }
+    .mn-name { font-size:0.7rem; font-weight:900; line-height:1.15; }
+    .mn-price { font-size:0.65rem; opacity:0.8; color:#fde047; font-weight:800; }
+    .mn-tokens { display:flex; gap:3px; justify-content:center; flex-wrap:wrap; margin-top:4px; }
+    .mn-tok { width:14px; height:14px; border-radius:50%; border:2px solid #fff; display:inline-block; }
+    .mn-build-btn { margin-top:3px; font-size:0.62rem; padding:2px 5px; border-radius:6px; border:none; background:#22c55e; color:#000; font-weight:900; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">🎩 <span class="pg-gold">MONOPOLY</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>🎩 MONOPOLY – MAGYAR INGATLANBÁRÓ</h1><p>24 magyar mező, telkek vásárlása, házak &amp; szállodák építése, bérleti díjak, Szerencsekártyák és Börtön! (2–6 fő)</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Bence..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ MONOPOLY SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;"><h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span> / 6) – min. 2 fő</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🎩 INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div id="players-bar" class="pg-chips" style="justify-content:center;width:100%;"></div>
+        <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:900;width:100%;"></div>
+
+        <div id="turn-ctrls" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button id="btn-roll" class="pg-btn pg-btn-gold hidden">🎲 DOBÁS!</button>
+          <button id="btn-buy" class="pg-btn pg-btn-green hidden">🏠 MEGVÉTEL</button>
+          <button id="btn-end" class="pg-btn pg-btn-blue hidden">➡️ KÖR VÉGE</button>
+          <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ JÁTÉK</button>
+        </div>
+
+        <div id="board" class="mn-board"></div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/monopoly'), $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin;
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/monopoly.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    socket.on('mn:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost), myTurn = st.turnId === myId;
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}" style="border-color:${p.color}">${p.isHost ? '👑 ' : '🎩 '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
+      }
+      show('game');
+      $('g-msg').textContent = st.lastMsg;
+      $('players-bar').innerHTML = st.players.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}" style="border-color:${p.color};opacity:${p.bankrupt ? 0.4 : 1};">${p.id === st.turnId ? '▶️ ' : ''}${esc(p.name)}: 💰${p.money}M${p.jail ? ' ⛓️' : ''}</span>`).join('');
+
+      const myTile = me ? st.tiles[me.pos] : null;
+      const canBuy = st.phase === 'playing' && myTurn && st.hasRolled && myTile && (myTile.type === 'prop' || myTile.type === 'rail') && !myTile.ownerId && me.money >= myTile.price;
+      $('btn-roll').classList.toggle('hidden', !(st.phase === 'playing' && !st.hasRolled && (myTurn || isHost)));
+      $('btn-buy').classList.toggle('hidden', !canBuy);
+      if (canBuy) $('btn-buy').textContent = `🏠 MEGVÉTEL (${myTile.price}M)`;
+      $('btn-end').classList.toggle('hidden', !(st.phase === 'playing' && st.hasRolled && (myTurn || isHost)));
+      $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
+
+      $('board').innerHTML = st.tiles.map(t => {
+        const here = st.players.filter(p => !p.bankrupt && p.pos === t.id);
+        const hStr = t.houses === 3 ? '🏨' : '🏠'.repeat(t.houses || 0);
+        const canBuild = st.phase === 'playing' && myTurn && t.type === 'prop' && t.ownerId === myId && (t.houses || 0) < 3 && me && me.money >= t.houseCost;
+        return `
+          <div class="mn-tile" style="${t.ownerColor ? `border-color:${t.ownerColor};box-shadow:inset 0 0 12px ${t.ownerColor}33;` : ''}">
+            ${t.group ? `<div class="mn-bar" style="background:${t.group}"></div>` : ''}
+            <div class="mn-name">${esc(t.name)}</div>
+            <div class="mn-price">${t.price ? `${t.price}M • Bér: ${t.rent}M` : ''} ${hStr}</div>
+            ${canBuild ? `<button class="mn-build-btn" data-id="${t.id}">+Ház (${t.houseCost}M)</button>` : ''}
+            <div class="mn-tokens">${here.map(p => `<span class="mn-tok" style="background:${p.color}" title="${esc(p.name)}"></span>`).join('')}</div>
+          </div>`;
+      }).join('');
+      $('board').querySelectorAll('.mn-build-btn').forEach(b => b.onclick = () => { window.kvizSound?.victory(); socket.emit('mn:build', { tileId: Number(b.dataset.id) }); });
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('mn:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('mn:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-start').onclick = () => socket.emit('mn:start');
+    $('btn-again').onclick = () => socket.emit('mn:start');
+    $('btn-roll').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('mn:roll'); };
+    $('btn-buy').onclick = () => { window.kvizSound?.victory(); socket.emit('mn:buy'); };
+    $('btn-end').onclick = () => socket.emit('mn:end_turn');
+    $('btn-leave').onclick = () => { socket.emit('mn:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>
