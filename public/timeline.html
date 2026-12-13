@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎵 SLÁGER-IDŐVONAL – Tippeld meg az Évet!</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .tl-year { font-size:2.6rem; font-weight:900; color:#fde047; text-align:center; }
+    .tl-slider { width:100%; max-width:440px; accent-color:#facc15; height:28px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">🎵 SLÁGER-<span class="pg-gold">IDŐVONAL</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>🎵 SLÁGER-IDŐVONAL</h1><p>Híres magyar és világslágerek, ikonikus filmek — tippeld meg a pontos évszámot a csúszkán! Telitalálat +10 pont, ±1 év +7 pont!</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Marci..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ IDŐVONAL SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;"><h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span>) – akár 30+ fő!</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🎵 INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <span id="g-round" class="pg-lbl">1 / 10</span>
+        <div id="g-ev" class="pg-prompt-box" style="font-size:1.15rem;"></div>
+
+        <div id="guess-box" class="hidden" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <div id="yr-disp" class="tl-year">2000</div>
+          <input id="yr-slider" class="tl-slider" type="range" min="1965" max="2025" value="2000" />
+          <button id="btn-guess" class="pg-btn pg-btn-gold" style="width:100%;max-width:300px;">📅 TIPP RÖGZÍTÉSE!</button>
+        </div>
+
+        <div id="wait-note" class="pg-wait hidden"></div>
+        <div id="res-msg" class="pg-wait hidden" style="color:#86efac;font-weight:900;font-size:1.05rem;"></div>
+
+        <button id="btn-force" class="pg-btn pg-btn-gold hidden">⏭️ TOVÁBB (HOST)</button>
+        <button id="btn-again" class="pg-btn pg-btn-green hidden">🔄 ÚJ JÁTÉK</button>
+        <div id="scores" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/timeline'), $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin, lastPhase = null;
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/timeline.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    $('yr-slider').oninput = () => { $('yr-disp').textContent = $('yr-slider').value; };
+    socket.on('tl:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost);
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🎵 '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost); $('wait-msg').classList.toggle('hidden', isHost); return;
+      }
+      show('game');
+      $('g-round').textContent = `${st.round} / ${st.maxRounds}`;
+      $('g-ev').textContent = st.phase === 'gameover' ? '🏁 VÉGE A JÁTÉKNAK!' : (st.event?.title || '');
+      $('guess-box').classList.toggle('hidden', !(st.phase === 'guess' && !me?.hasGuessed));
+      if (st.phase === 'guess' && me?.hasGuessed) {
+        $('wait-note').textContent = `✅ Tipped rögzítve! (${st.players.filter(p => p.hasGuessed).length}/${st.players.length})`;
+        $('wait-note').classList.remove('hidden');
+      } else $('wait-note').classList.add('hidden');
+      $('res-msg').classList.toggle('hidden', !st.lastMsg); $('res-msg').textContent = st.lastMsg;
+      if (st.phase === 'reveal' && lastPhase !== 'reveal') window.kvizSound?.victory();
+      $('btn-force').classList.toggle('hidden', !(isHost && (st.phase === 'guess' || st.phase === 'reveal')));
+      $('btn-force').textContent = st.phase === 'guess' ? '⏭️ EREDMÉNY MOST (HOST)' : '➡️ KÖVETKEZŐ SLÁGER / FILM';
+      $('btn-again').classList.toggle('hidden', !(isHost && st.phase === 'gameover'));
+      const top = [...st.players].sort((a, b) => b.score - a.score);
+      $('scores').innerHTML = `<div class="pg-chips" style="justify-content:center;">${top.map((p, i) => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${i === 0 ? '👑 ' : ''}${esc(p.name)}: ${p.score} pt${p.lastGuess ? ` (${p.lastGuess}, +${p.lastPts})` : ''}</span>`).join('')}</div>`;
+      lastPhase = st.phase;
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('tl:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('tl:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-start').onclick = () => socket.emit('tl:start');
+    $('btn-again').onclick = () => socket.emit('tl:start');
+    $('btn-guess').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('tl:guess', { year: Number($('yr-slider').value) }); };
+    $('btn-force').onclick = () => socket.emit('tl:force_next');
+    $('btn-leave').onclick = () => { socket.emit('tl:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🕵️‍♂️ FEDŐNEVEK – Csapat Szó-Asszociáció</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .cn-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; width:100%; max-width:680px; }
+    .cn-card { padding:12px 4px; border-radius:10px; background:rgba(30,41,59,0.9); border:2px solid rgba(255,255,255,0.16); color:#fff; font-weight:900; font-size:0.72rem; text-align:center; cursor:pointer; user-select:none; }
+    .cn-card.c-red { background:#dc2626; border-color:#fca5a5; }
+    .cn-card.c-blue { background:#2563eb; border-color:#93c5fd; }
+    .cn-card.c-neutral { background:#64748b; border-color:#cbd5e1; color:#f8fafc; }
+    .cn-card.c-assassin { background:#09090b; border-color:#f43f5e; color:#f43f5e; }
+    .cn-card.spy-tint { opacity:0.65; }
+    .cn-card.revealed { opacity:1; box-shadow:inset 0 0 0 2px #fff; text-decoration:line-through; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">🕵️‍♂️ <span class="pg-gold">FEDŐNEVEK</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>🕵️‍♂️ FEDŐNEVEK (CODENAMES)</h1><p>25 szó az asztalon! A Kémfőnök 1 szóval és 1 számmal segít a csapatának megtalálni a saját ügynökeit — csak a fekete Bérgyilkost kerüljétek el!</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Ádám..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ FEDŐNEVEK SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;">
+        <h3 style="margin-bottom:8px;">🕵️‍♂️ CSAPATOK &amp; KÉMFŐNÖKÖK</h3>
+        <button id="btn-shuffle" class="pg-btn pg-btn-gold hidden" style="width:100%;margin-bottom:10px;padding:8px;">🎲 CSAPATOK VÉLETLEN SORSOLÁSA (HOST)</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="padding:10px;border-radius:14px;background:rgba(15,23,42,0.75);border:2px solid #ef4444;">
+            <h4 style="color:#f87171;margin-bottom:6px;">🔴 PIROS</h4>
+            <div id="list-red" class="pg-chips" style="margin-bottom:8px;"></div>
+            <button id="join-red" class="pg-btn pg-btn-red" style="padding:6px;font-size:0.75rem;width:100%;">Belépés Pirosba</button>
+            <button id="spy-red" class="pg-btn pg-btn-dark" style="padding:6px;font-size:0.72rem;width:100%;margin-top:4px;">🕵️ Kémfőnök leszek</button>
+          </div>
+          <div style="padding:10px;border-radius:14px;background:rgba(15,23,42,0.75);border:2px solid #3b82f6;">
+            <h4 style="color:#60a5fa;margin-bottom:6px;">🔵 KÉK</h4>
+            <div id="list-blue" class="pg-chips" style="margin-bottom:8px;"></div>
+            <button id="join-blue" class="pg-btn pg-btn-blue" style="padding:6px;font-size:0.75rem;width:100%;">Belépés Kékbe</button>
+            <button id="spy-blue" class="pg-btn pg-btn-dark" style="padding:6px;font-size:0.72rem;width:100%;margin-top:4px;">🕵️ Kémfőnök leszek</button>
+          </div>
+        </div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🕵️‍♂️ INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div style="display:flex;gap:16px;font-weight:900;">
+          <span style="color:#f87171;">🔴 Maradt: <span id="r-left">9</span></span>
+          <span style="color:#60a5fa;">🔵 Maradt: <span id="b-left">8</span></span>
+        </div>
+        <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:900;"></div>
+
+        <div id="clue-form" class="hidden" style="display:flex;gap:6px;width:100%;max-width:440px;">
+          <input id="in-clue" class="pg-input" maxlength="22" placeholder="1 szavas utalás..." />
+          <input id="in-cnt" class="pg-input" type="number" min="1" max="9" value="2" style="width:70px;text-align:center;" />
+          <button id="btn-clue" class="pg-btn pg-btn-gold">AD</button>
+        </div>
+
+        <div id="board" class="cn-grid"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button id="btn-end" class="pg-btn pg-btn-dark hidden">⏭️ KÖR ÁTADÁSA</button>
+          <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ TÁBLA</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/codenames'), $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin;
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/codenames.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    socket.on('cn:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost);
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code;
+        $('list-red').innerHTML = st.players.filter(p => p.team === 'red').map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isSpymaster ? '🕵️ ' : ''}${esc(p.name)}</span>`).join('');
+        $('list-blue').innerHTML = st.players.filter(p => p.team === 'blue').map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isSpymaster ? '🕵️ ' : ''}${esc(p.name)}</span>`).join('');
+        $('btn-shuffle').classList.toggle('hidden', !isHost); $('btn-start').classList.toggle('hidden', !isHost); $('wait-msg').classList.toggle('hidden', isHost); return;
+      }
+      show('game');
+      $('r-left').textContent = st.redLeft; $('b-left').textContent = st.blueLeft;
+      $('g-msg').textContent = st.lastMsg;
+      const canClue = st.phase === 'playing' && !st.clue && ((me?.isSpymaster && me?.team === st.turn) || isHost);
+      $('clue-form').classList.toggle('hidden', !canClue);
+      const canGuess = st.phase === 'playing' && st.clue && me && !me.isSpymaster && me.team === st.turn;
+      $('btn-end').classList.toggle('hidden', !(st.phase === 'playing' && (canGuess || isHost)));
+      $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
+      $('board').innerHTML = st.board.map((c, i) => {
+        const cls = ['cn-card', c.color !== 'hidden' ? 'c-' + c.color : '', c.revealed ? 'revealed' : (c.color !== 'hidden' ? 'spy-tint' : '')].join(' ');
+        return `<div class="${cls}" data-i="${i}">${esc(c.word)}</div>`;
+      }).join('');
+      if (canGuess) {
+        $('board').querySelectorAll('.cn-card:not(.revealed)').forEach(el => el.onclick = () => {
+          window.kvizSound?.buttonClick('blue'); socket.emit('cn:guess', { idx: Number(el.dataset.i) });
+        });
+      }
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('cn:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('cn:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('join-red').onclick = () => socket.emit('cn:switch', { team: 'red', isSpymaster: false });
+    $('join-blue').onclick = () => socket.emit('cn:switch', { team: 'blue', isSpymaster: false });
+    $('spy-red').onclick = () => socket.emit('cn:switch', { team: 'red', isSpymaster: true });
+    $('spy-blue').onclick = () => socket.emit('cn:switch', { team: 'blue', isSpymaster: true });
+    $('btn-shuffle').onclick = () => socket.emit('cn:shuffle_teams');
+    $('btn-start').onclick = () => socket.emit('cn:start');
+    $('btn-again').onclick = () => socket.emit('cn:start');
+    $('btn-clue').onclick = () => { const w = $('in-clue').value.trim(); if (!w) return; socket.emit('cn:clue', { word: w, count: Number($('in-cnt').value) }); $('in-clue').value = ''; };
+    $('btn-end').onclick = () => socket.emit('cn:end_turn');
+    $('btn-leave').onclick = () => { socket.emit('cn:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

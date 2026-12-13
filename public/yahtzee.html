@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎲 KOCKAPÓKER / YAHTZEE – Szilveszteri Bajnokság</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .yz-dice { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:8px 0; }
+    .yz-die { width:54px; height:54px; border-radius:12px; background:#f8fafc; color:#0f172a; font-size:1.6rem; font-weight:900; border:3px solid #94a3b8; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+    .yz-die.held { background:#fef08a; border-color:#eab308; transform:translateY(-4px); box-shadow:0 0 14px rgba(250,204,21,0.65); }
+    .yz-cats { display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%; max-width:520px; }
+    .yz-cat { display:flex; justify-content:space-between; padding:8px 10px; border-radius:10px; background:rgba(15,23,42,0.8); border:1.5px solid rgba(255,255,255,0.16); color:#fff; font-weight:800; font-size:0.78rem; cursor:pointer; }
+    .yz-cat:hover:not(:disabled) { border-color:#facc15; background:rgba(250,204,21,0.16); }
+    .yz-cat:disabled { opacity:0.55; cursor:default; border-color:#22c55e; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">🎲 <span class="pg-gold">KOCKAPÓKER</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>🎲 KOCKAPÓKER / YAHTZEE</h1><p>5 kocka, 3 dobás, Full, Sor, Kockapóker (50 pt)! Mindenki a saját tempójában dob, élő közös ranglistával — 1-től 30 főig!</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Zsuzsi..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ KOCKAPÓKER SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;"><h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span>) – akár 30 fő!</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🎲 BAJNOKSÁG INDÍTÁSA</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div id="yz-status" class="pg-wait" style="color:#fde047;font-weight:900;">Kattints a DOBÁS gombra! (Sárga kocka = megtartva)</div>
+        <div id="yz-dice" class="yz-dice"></div>
+        <button id="btn-roll" class="pg-btn pg-btn-gold" style="width:100%;max-width:300px;">🎲 DOBÁS (3 maradt)</button>
+        <div id="yz-cats" class="yz-cats"></div>
+        <button id="btn-restart" class="pg-btn pg-btn-dark hidden">🔄 ÚJ BAJNOKSÁG (HOST)</button>
+        <div style="width:100%;margin-top:6px;"><div class="pg-lbl" style="margin-bottom:4px;">🏆 ÉLŐ RANGLISTA:</div><div id="scores" class="pg-chips" style="justify-content:center;"></div></div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/yahtzee'), $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin, dice = [1,2,3,4,5], held = [false,false,false,false,false], rollsLeft = 3, sheet = {};
+    const CATS = [
+      ['1', '1-esek', d => d.filter(x => x === 1).reduce((a,b) => a+b, 0)],
+      ['2', '2-esek', d => d.filter(x => x === 2).reduce((a,b) => a+b, 0)],
+      ['3', '3-asok', d => d.filter(x => x === 3).reduce((a,b) => a+b, 0)],
+      ['4', '4-esek', d => d.filter(x => x === 4).reduce((a,b) => a+b, 0)],
+      ['5', '5-ösök', d => d.filter(x => x === 5).reduce((a,b) => a+b, 0)],
+      ['6', '6-osok', d => d.filter(x => x === 6).reduce((a,b) => a+b, 0)],
+      ['3k', '3 egyforma', d => hasN(d, 3) ? sum(d) : 0],
+      ['4k', '4 egyforma', d => hasN(d, 4) ? sum(d) : 0],
+      ['fh', 'Full House (25)', d => isFH(d) ? 25 : 0],
+      ['ss', 'Kis sor (30)', d => isSS(d) ? 30 : 0],
+      ['ls', 'Nagy sor (40)', d => isLS(d) ? 40 : 0],
+      ['yz', 'KOCKAPÓKER (50)', d => hasN(d, 5) ? 50 : 0],
+      ['ch', 'Esély (összeg)', d => sum(d)]
+    ];
+    const sum = d => d.reduce((a,b) => a+b, 0);
+    const counts = d => { const c = {}; d.forEach(x => c[x] = (c[x]||0)+1); return Object.values(c); };
+    const hasN = (d, n) => counts(d).some(v => v >= n);
+    const isFH = d => { const v = counts(d).sort(); return v.length === 2 && v[0] === 2 && v[1] === 3; };
+    const isSS = d => { const s = [...new Set(d)].sort().join(''); return s.includes('1234') || s.includes('2345') || s.includes('3456'); };
+    const isLS = d => { const s = [...new Set(d)].sort().join(''); return s === '12345' || s === '23456'; };
+
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/yahtzee.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    function resetBoard() {
+      sheet = {}; rollsLeft = 3; held = [false,false,false,false,false]; dice = [1,2,3,4,5];
+      renderLocal();
+    }
+
+    function renderLocal() {
+      const filled = Object.keys(sheet).length;
+      const total = Object.values(sheet).reduce((a,b) => a+b, 0);
+      $('yz-status').textContent = filled >= 13 ? `🏁 KÉSZ VAGY! Végső pontszámod: ${total} pt!` : `Összpont: ${total} pt • Beírva: ${filled}/13`;
+      $('btn-roll').disabled = rollsLeft <= 0 || filled >= 13;
+      $('btn-roll').textContent = `🎲 DOBÁS (${rollsLeft} maradt)`;
+      $('yz-dice').innerHTML = dice.map((v, i) => `<button class="yz-die ${held[i] ? 'held' : ''}" data-i="${i}">${v}</button>`).join('');
+      $('yz-dice').querySelectorAll('button').forEach(b => b.onclick = () => {
+        if (rollsLeft === 3) return;
+        const i = Number(b.dataset.i); held[i] = !held[i]; renderLocal();
+      });
+      $('yz-cats').innerHTML = CATS.map(([k, lbl, fn]) => {
+        const done = sheet[k] !== undefined;
+        const preview = done ? sheet[k] : (rollsLeft < 3 ? fn(dice) : '–');
+        return `<button class="yz-cat" data-k="${k}" ${done || rollsLeft === 3 ? 'disabled' : ''}><span>${lbl}</span><span>${preview}</span></button>`;
+      }).join('');
+      $('yz-cats').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => {
+        const cat = CATS.find(x => x[0] === b.dataset.k);
+        sheet[cat[0]] = cat[2](dice);
+        rollsLeft = 3; held = [false,false,false,false,false];
+        window.kvizSound?.victory();
+        renderLocal();
+        const t = Object.values(sheet).reduce((a,b) => a+b, 0);
+        socket.emit('yz:update', { total: t, filled: Object.keys(sheet).length });
+      });
+    }
+
+    socket.on('yz:reset', () => resetBoard());
+    socket.on('yz:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost);
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🎲 '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost); $('wait-msg').classList.toggle('hidden', isHost); return;
+      }
+      show('game');
+      $('btn-restart').classList.toggle('hidden', !isHost);
+      $('scores').innerHTML = st.players.map((p, i) => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${i === 0 ? '👑 ' : ''}${esc(p.name)}: ${p.total} pt (${p.filled}/13)</span>`).join('');
+    });
+
+    $('btn-roll').onclick = () => {
+      if (rollsLeft <= 0) return;
+      dice = dice.map((v, i) => held[i] ? v : Math.floor(Math.random() * 6) + 1);
+      rollsLeft--;
+      window.kvizSound?.buttonClick('blue');
+      renderLocal();
+    };
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('yz:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('yz:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-start').onclick = () => socket.emit('yz:start');
+    $('btn-restart').onclick = () => socket.emit('yz:start');
+    $('btn-leave').onclick = () => { socket.emit('yz:leave'); show('home'); };
+    resetBoard();
+  })();
+  </script>
+</body>
+</html>

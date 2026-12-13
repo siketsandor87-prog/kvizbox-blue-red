@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>⚖️ VESZÉLYES LICIT – High Society Árverés</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">⚖️ VESZÉLYES <span class="pg-gold">LICIT</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>⚖️ VESZÉLYES LICIT (HIGH SOCIETY)</h1><p>100M Ft-tal indulsz! Licitálj titokban luxuscikkekre — DE VIGYÁZZ: a játék végén aki a LEGKEVESEBB pénzzel marad, automatikusan KIESIK!</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Richárd..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ ÁRVERÉS SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;"><h3>👥 LICITÁLÓK (<span id="lb-cnt">0</span>) – min. 2 fő</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🔨 ÁRVERÉS INDÍTÁSA</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <span id="g-round" class="pg-lbl">1 / 8. tárgy</span>
+        <div id="g-item" class="pg-prompt-box" style="font-size:1.25rem;"></div>
+        <div id="my-money" class="pg-wait" style="color:#fde047;font-weight:900;"></div>
+
+        <div id="bid-box" class="hidden" style="display:flex;gap:8px;width:100%;max-width:360px;">
+          <input id="in-bid" class="pg-input" type="number" min="0" max="100" value="10" placeholder="Licit (M Ft)" />
+          <button id="btn-bid" class="pg-btn pg-btn-gold">🔨 LICIT!</button>
+        </div>
+        <div id="wait-note" class="pg-wait hidden"></div>
+        <div id="res-msg" class="pg-wait hidden" style="color:#86efac;font-weight:900;"></div>
+
+        <button id="btn-force" class="pg-btn pg-btn-gold hidden">⏭️ TOVÁBB (HOST)</button>
+        <button id="btn-again" class="pg-btn pg-btn-green hidden">🔄 ÚJ ÁRVERÉS</button>
+        <div id="scores" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/auction'), $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin, lastPhase = null;
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/auction.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    socket.on('au:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost);
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '💎 '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
+      }
+      show('game');
+      $('g-round').textContent = `${st.round} / ${st.maxRounds}. tárgy`;
+      $('g-item').textContent = st.phase === 'gameover' ? '🏁 VÉGE AZ ÁRVERÉSNEK!' : `${st.item?.name} (+${st.item?.pts} presztízs)`;
+      $('my-money').textContent = me ? `💰 Saját tőkéd: ${me.money}M Ft • ⭐ Presztízs: ${me.pts}` : '';
+      if (me) $('in-bid').max = me.money;
+      $('bid-box').classList.toggle('hidden', !(st.phase === 'bid' && !me?.hasBid));
+      if (st.phase === 'bid' && me?.hasBid) { $('wait-note').textContent = `✅ Licit leadva! (${st.players.filter(p => p.hasBid).length}/${st.players.length})`; $('wait-note').classList.remove('hidden'); }
+      else $('wait-note').classList.add('hidden');
+      $('res-msg').classList.toggle('hidden', !st.lastMsg); $('res-msg').textContent = st.lastMsg;
+      if (st.phase === 'gameover' && lastPhase !== 'gameover') window.kvizSound?.victory();
+      $('btn-force').classList.toggle('hidden', !(isHost && (st.phase === 'bid' || st.phase === 'reveal')));
+      $('btn-force').textContent = st.phase === 'bid' ? '🔨 LEÜTÉS MOST (HOST)' : '➡️ KÖVETKEZŐ TÁRGY';
+      $('btn-again').classList.toggle('hidden', !(isHost && st.phase === 'gameover'));
+      $('scores').innerHTML = `<div class="pg-chips" style="justify-content:center;">${st.players.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}" style="opacity:${p.eliminated ? 0.45 : 1};">${p.eliminated ? '💀 ' : ''}${esc(p.name)}: ⭐${p.pts} • 💰${p.money}M${p.lastBid !== null ? ` (Licit: ${p.lastBid}M)` : ''}</span>`).join('')}</div>`;
+      lastPhase = st.phase;
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('au:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('au:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-start').onclick = () => socket.emit('au:start');
+    $('btn-again').onclick = () => socket.emit('au:start');
+    $('btn-bid').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('au:bid', { amount: Number($('in-bid').value) }); };
+    $('btn-force').onclick = () => socket.emit('au:force_next');
+    $('btn-leave').onclick = () => { socket.emit('au:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

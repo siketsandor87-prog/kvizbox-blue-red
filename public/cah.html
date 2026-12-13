@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>⚫ FEKETE LAPOK – Cards Against Humanity</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .cah-black { width:100%; background:#09090b; color:#fff; border:2px solid #f4f4f5; border-radius:18px; padding:22px 18px; font-size:1.15rem; font-weight:900; text-align:center; box-shadow:0 12px 28px rgba(0,0,0,0.6); }
+    .cah-white { text-align:left; background:#f8fafc; color:#0f172a; border:2px solid #cbd5e1; border-radius:14px; padding:12px 14px; font-weight:800; font-size:0.9rem; cursor:pointer; }
+    .cah-white:hover { background:#fef08a; border-color:#eab308; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">⚫ FEKETE <span class="pg-gold">LAPOK</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>⚫ FEKETE LAPOK</h1><p>A legendás mondatkiegészítős kártyajáték! Válaszd ki a legütősebb fehér kártyát a kezedből — a kör Bírája választja ki a nyertest!</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Dani..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ SZOBA LÉTREHOZÁSA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-grid-2">
+        <div class="pg-card"><h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span>) – min. 3 fő</h3><ul id="lb-players" class="pg-chips"></ul></div>
+        <div class="pg-card"><h3>⚙️ BEÁLLÍTÁSOK</h3><label class="pg-setting"><span>🌶️ 18+ Pikáns fehér lapok:</span><input id="set-adult" type="checkbox" /></label></div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">⚫ INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <span id="g-round" class="pg-lbl">1. kör</span>
+        <div id="g-black" class="cah-black"></div>
+        <div id="g-note" class="pg-wait"></div>
+        <div id="hand-box" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="judge-box" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="win-msg" class="pg-wait hidden" style="color:#86efac;font-weight:900;font-size:1.05rem;"></div>
+        <button id="btn-force" class="pg-btn pg-btn-gold hidden">⏭️ TOVÁBB (HOST)</button>
+        <div id="scores" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/cah'), $ = id => document.getElementById(id);
+    let myId = null, myHand = [], netUrl = location.origin, lastPhase = null;
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/cah.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    socket.on('cah:hand', ({ hand }) => { myHand = hand || []; });
+    socket.on('cah:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost), isJudge = st.judgeId === myId;
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '⚫ '}${esc(p.name)}</li>`).join('');
+        $('set-adult').checked = Boolean(st.settings.adult); $('set-adult').disabled = !isHost;
+        $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 3;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 3); return;
+      }
+      show('game'); $('g-round').textContent = `${st.round}. kör • Bíró: ${st.judgeName}`;
+      $('g-black').textContent = st.blackCard;
+      const pickedCnt = st.players.filter(p => p.id !== st.judgeId && p.hasPicked).length;
+      const totalPickers = Math.max(1, st.players.length - 1);
+      $('hand-box').classList.toggle('hidden', !(st.phase === 'pick' && !isJudge && !me?.hasPicked));
+      if (st.phase === 'pick' && !isJudge && !me?.hasPicked) {
+        $('g-note').textContent = '🃏 Válassz 1 fehér kártyát a kezedből!';
+        $('hand-box').innerHTML = myHand.map((t, i) => `<button class="cah-white" data-i="${i}">${esc(t)}</button>`).join('');
+        $('hand-box').querySelectorAll('button').forEach(b => b.onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('cah:pick', { idx: Number(b.dataset.i) }); });
+      } else if (st.phase === 'pick') {
+        $('g-note').textContent = isJudge ? `⚖️ Te vagy a Bíró! Várakozás a lapokra (${pickedCnt}/${totalPickers})...` : `✅ Lap lerakva! (${pickedCnt}/${totalPickers})`;
+      } else if (st.phase === 'judge') {
+        $('g-note').textContent = isJudge ? '⚖️ Válaszd ki a legviccesebb választ!' : `⚖️ ${st.judgeName} épp a nyertes poént választja ki...`;
+      } else {
+        $('g-note').textContent = '';
+      }
+      $('judge-box').classList.toggle('hidden', st.phase !== 'judge');
+      if (st.phase === 'judge') {
+        $('judge-box').innerHTML = st.submissions.map(s => `<button class="cah-white" data-id="${s.id}" ${!(isJudge || isHost) ? 'disabled' : ''}>„${esc(s.text)}”</button>`).join('');
+        if (isJudge || isHost) $('judge-box').querySelectorAll('button').forEach(b => b.onclick = () => { window.kvizSound?.victory(); socket.emit('cah:judge_pick', { targetId: b.dataset.id }); });
+      }
+      $('win-msg').classList.toggle('hidden', st.phase !== 'reveal'); $('win-msg').textContent = st.winnerMsg;
+      if (st.phase === 'reveal' && lastPhase !== 'reveal') window.kvizSound?.victory();
+      $('btn-force').classList.toggle('hidden', !(isHost && (st.phase === 'pick' || st.phase === 'reveal')));
+      $('btn-force').textContent = st.phase === 'pick' ? '⏭️ BÍRÁLAT INDÍTÁSA (HOST)' : '➡️ KÖVETKEZŐ FEKETE LAP';
+      const top = [...st.players].sort((a, b) => b.score - a.score);
+      $('scores').innerHTML = `<div class="pg-chips" style="justify-content:center;">${top.map((p, i) => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${i === 0 ? '👑 ' : ''}${esc(p.name)}: ${p.score} pt</span>`).join('')}</div>`;
+      lastPhase = st.phase;
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('cah:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('cah:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('set-adult').onchange = () => socket.emit('cah:settings', { adult: $('set-adult').checked });
+    $('btn-start').onclick = () => socket.emit('cah:start');
+    $('btn-force').onclick = () => socket.emit('cah:force_next');
+    $('btn-leave').onclick = () => { socket.emit('cah:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>
