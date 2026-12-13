@@ -181,10 +181,19 @@
 
           <div id="lb-my-banner" class="lb-my-banner hidden"></div>
 
+          <!-- Admin Login Panel (hidden by default) -->
+          <div id="lb-admin-panel" class="lb-admin-panel hidden">
+            <input id="admin-user-input" type="text" placeholder="Admin név" autocomplete="off" />
+            <input id="admin-pass-input" type="password" placeholder="Jelszó" autocomplete="off" />
+            <button id="btn-admin-login" class="menu-btn menu-btn-gold" type="button">Belépés</button>
+            <span id="admin-login-err" class="admin-err hidden"></span>
+          </div>
+
           <div id="global-leaderboard-list" class="global-lb-list"></div>
 
           <div class="lobby-footer" style="margin-top: auto;">
             <button id="btn-lb-back" class="menu-btn menu-btn-dark">← VISSZA</button>
+            <button id="btn-lb-admin" class="menu-btn menu-btn-dark" type="button" title="Admin szerkesztés">⚙️ ADMIN</button>
             <button id="btn-lb-refresh" class="menu-btn menu-btn-blue">🔄 FRISSÍTÉS</button>
           </div>
         </section>

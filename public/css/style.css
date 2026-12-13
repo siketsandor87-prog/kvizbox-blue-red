@@ -1822,3 +1822,49 @@ html, body {
   box-shadow: 0 5px 16px rgba(181, 23, 158, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.4);
 }
 .menu-btn-activity:hover { filter: brightness(1.08); }
+
+/* ==================== ADMIN LEADERBOARD EDITING ==================== */
+.lb-admin-panel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: rgba(255, 223, 94, 0.14);
+  border: 1.5px solid rgba(255, 223, 94, 0.65);
+}
+.lb-admin-panel input {
+  flex: 1 1 110px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(12, 4, 22, 0.9);
+  color: #fff;
+  font-family: var(--font-main);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.admin-err {
+  width: 100%;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #ff8585;
+}
+.glb-admin-actions {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+}
+.glb-adm-btn {
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.glb-adm-btn:hover { background: rgba(255, 223, 94, 0.35); }
+.glb-adm-del:hover { background: rgba(255, 65, 65, 0.55); }

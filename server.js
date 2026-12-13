@@ -431,6 +431,105 @@ app.get('/api/leaderboard', (req, res) => {
   });
 });
 
+// ==================== ADMIN LEADERBOARD MANAGEMENT ====================
+const ADMIN_USER_HASH = process.env.ADMIN_USER
+  ? crypto.createHash('sha256').update('kvizbox_adm_u_v1:' + process.env.ADMIN_USER.trim()).digest('hex')
+  : 'bb0f254de01abc4694c387924814888edaa58f578f8556347e75811c37191b9d';
+const ADMIN_PASS_HASH = process.env.ADMIN_PASS
+  ? crypto.createHash('sha256').update('kvizbox_adm_p_v1:' + process.env.ADMIN_PASS).digest('hex')
+  : 'cdcdd4e16d1b8fe5e07837190e63234a4a92775f398f37db9ab5ca38db189140';
+
+function safeHexEqual(a, b) {
+  try {
+    const ba = Buffer.from(String(a), 'hex');
+    const bb = Buffer.from(String(b), 'hex');
+    return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+  } catch {
+    return false;
+  }
+}
+
+function signAdminToken() {
+  const data = { role: 'admin', exp: Date.now() + 24 * 60 * 60 * 1000 };
+  const b64 = Buffer.from(JSON.stringify(data), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET + '_adm').update(b64).digest('base64url');
+  return `${b64}.${sig}`;
+}
+
+function verifyAdminReq(req) {
+  const tok = String(req.headers['x-admin-token'] || '').trim();
+  if (!tok || !tok.includes('.')) return false;
+  const [b64, sig] = tok.split('.');
+  const expected = crypto.createHmac('sha256', SESSION_SECRET + '_adm').update(b64).digest('base64url');
+  try {
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
+    const data = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8'));
+    return data.role === 'admin' && (!data.exp || Date.now() <= data.exp);
+  } catch {
+    return false;
+  }
+}
+
+app.post('/api/admin/login', (req, res) => {
+  const u = String(req.body?.username || '').trim();
+  const p = String(req.body?.password || '');
+  const uHash = crypto.createHash('sha256').update('kvizbox_adm_u_v1:' + u).digest('hex');
+  const pHash = crypto.createHash('sha256').update('kvizbox_adm_p_v1:' + p).digest('hex');
+  if (!safeHexEqual(uHash, ADMIN_USER_HASH) || !safeHexEqual(pHash, ADMIN_PASS_HASH)) {
+    return res.status(401).json({ ok: false, error: 'Hibás felhasználónév vagy jelszó!' });
+  }
+  res.json({ ok: true, adminToken: signAdminToken() });
+});
+
+app.put('/api/admin/leaderboard/:sub', async (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
+  const sub = String(req.params.sub || '').trim();
+  const user = leaderboardStore.users[sub];
+  if (!user) return res.status(404).json({ ok: false, error: 'Nem található ilyen játékos!' });
+
+  const newName = String(req.body?.name ?? user.name).trim().slice(0, 28) || user.name;
+  const newScore = Math.max(0, Math.min(999999, Math.floor(Number(req.body?.bestScore ?? user.bestScore) || 0)));
+  const newRound = Math.max(0, Math.min(999, Math.floor(Number(req.body?.bestRound ?? user.bestRound) || 0)));
+  const newGames = Math.max(0, Math.min(99999, Math.floor(Number(req.body?.gamesPlayed ?? user.gamesPlayed) || 0)));
+
+  user.name = newName;
+  user.bestScore = newScore;
+  user.bestRound = newRound;
+  user.gamesPlayed = newGames;
+  user.updatedAt = new Date().toISOString();
+  saveLeaderboardStore();
+
+  if (pgPool) {
+    try {
+      await pgPool.query(
+        `UPDATE leaderboard_users SET name = $2, best_score = $3, best_round = $4, games_played = $5, updated_at = $6 WHERE sub = $1`,
+        [sub, user.name, user.bestScore, user.bestRound, user.gamesPlayed, user.updatedAt]
+      );
+    } catch (e) {
+      console.error('Admin PG update error:', e.message);
+    }
+  }
+  res.json({ ok: true, user: publicUser(user) });
+});
+
+app.delete('/api/admin/leaderboard/:sub', async (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
+  const sub = String(req.params.sub || '').trim();
+  if (!leaderboardStore.users[sub]) return res.status(404).json({ ok: false, error: 'Nem található ilyen játékos!' });
+
+  delete leaderboardStore.users[sub];
+  saveLeaderboardStore();
+
+  if (pgPool) {
+    try {
+      await pgPool.query('DELETE FROM leaderboard_users WHERE sub = $1', [sub]);
+    } catch (e) {
+      console.error('Admin PG delete error:', e.message);
+    }
+  }
+  res.json({ ok: true });
+});
+
 // ==================== MULTIPLAYER ENGINE (PARTY & SZILVESZTER EDITION) ====================
 const rooms = new Map();
 

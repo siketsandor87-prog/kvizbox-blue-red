@@ -172,6 +172,12 @@
     globalLeaderboardList: document.getElementById('global-leaderboard-list'),
     btnLbBack: document.getElementById('btn-lb-back'),
     btnLbRefresh: document.getElementById('btn-lb-refresh'),
+    btnLbAdmin: document.getElementById('btn-lb-admin'),
+    lbAdminPanel: document.getElementById('lb-admin-panel'),
+    adminUserInput: document.getElementById('admin-user-input'),
+    adminPassInput: document.getElementById('admin-pass-input'),
+    btnAdminLogin: document.getElementById('btn-admin-login'),
+    adminLoginErr: document.getElementById('admin-login-err'),
     gameoverRecordBadge: document.getElementById('gameover-record-badge'),
     btnGameoverLb: document.getElementById('btn-gameover-lb'),
 
@@ -458,6 +464,7 @@
   // ==================== GOOGLE AUTH & LEADERBOARD ====================
   const auth = {
     token: localStorage.getItem('kvizbox_auth_token') || null,
+    adminToken: sessionStorage.getItem('kvizbox_admin_token') || null,
     user: null,
     rank: null,
     googleClientId: null,
@@ -680,22 +687,86 @@
       }
 
       const medals = ['🥇', '🥈', '🥉'];
+      const isAdmin = Boolean(auth.adminToken);
+      els.btnLbAdmin.textContent = isAdmin ? '🔓 ADMIN AKTÍV' : '⚙️ ADMIN';
+
       els.globalLeaderboardList.innerHTML = data.leaderboard.map((u, idx) => {
         const rankLabel = medals[idx] || `${u.rank}.`;
         const isMe = auth.user && u.sub === auth.user.sub;
         const avatarHtml = u.picture
           ? `<img class="glb-avatar" src="${escapeHtml(u.picture)}" alt="" referrerpolicy="no-referrer" />`
           : `<div class="glb-avatar"></div>`;
+        const admHtml = isAdmin
+          ? `<span class="glb-admin-actions"><button class="glb-adm-btn glb-adm-edit" data-sub="${escapeHtml(u.sub)}" title="Szerkesztés">✏️</button><button class="glb-adm-btn glb-adm-del" data-sub="${escapeHtml(u.sub)}" title="Törlés">🗑️</button></span>`
+          : '';
         return `
           <div class="glb-row ${idx === 0 ? 'rank-1' : ''} ${isMe ? 'is-me' : ''}">
             <div class="glb-rank">${rankLabel}</div>
             ${avatarHtml}
             <div class="glb-name">${escapeHtml(u.name)}${isMe ? ' (Te)' : ''}</div>
             <div class="glb-meta">${u.bestRound || 0}. kör • ${u.gamesPlayed || 0} játék</div>
-            <div class="glb-score">${u.bestScore} PT</div>
+            <div class="glb-score">${u.bestScore} PT${admHtml}</div>
           </div>
         `;
       }).join('');
+
+      if (isAdmin) {
+        const bySub = new Map(data.leaderboard.map(u => [u.sub, u]));
+        els.globalLeaderboardList.querySelectorAll('.glb-adm-edit').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const u = bySub.get(btn.dataset.sub);
+            if (!u) return;
+            const newScoreStr = window.prompt(`Új pontszám (${u.name}):`, String(u.bestScore));
+            if (newScoreStr === null) return;
+            const newRoundStr = window.prompt(`Legjobb elért kör (${u.name}):`, String(u.bestRound || 0));
+            if (newRoundStr === null) return;
+            const newName = window.prompt(`Név (${u.name}):`, u.name);
+            if (newName === null) return;
+
+            const newScore = Math.max(0, Math.floor(Number(newScoreStr) || 0));
+            const newRound = Math.max(0, Math.floor(Number(newRoundStr) || 0));
+            const r = await fetch(`/api/admin/leaderboard/${encodeURIComponent(u.sub)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'x-admin-token': auth.adminToken },
+              body: JSON.stringify({ name: newName.trim() || u.name, bestScore: newScore, bestRound: newRound })
+            });
+            if (r.status === 403) {
+              auth.adminToken = null;
+              sessionStorage.removeItem('kvizbox_admin_token');
+              window.alert('Lejárt az admin belépés, lépj be újra!');
+            } else if (r.ok) {
+              if (auth.user && auth.user.sub === u.sub) {
+                solo.bestScore = newScore;
+                localStorage.setItem('kvizbox_solo_best', String(newScore));
+                localStorage.setItem('kvizbox_solo_best_round', String(newRound));
+                els.soloBestLabel.textContent = newScore;
+                auth.user.bestScore = newScore;
+                auth.user.bestRound = newRound;
+                auth.user.name = newName.trim() || u.name;
+                renderAuthUI();
+              }
+            }
+            openGlobalLeaderboard(auth.prevScreenBeforeLb);
+          });
+        });
+
+        els.globalLeaderboardList.querySelectorAll('.glb-adm-del').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const u = bySub.get(btn.dataset.sub);
+            if (!u) return;
+            if (!window.confirm(`Biztosan törlöd ${u.name} (${u.bestScore} PT) rekordját a ranglistáról?`)) return;
+            const r = await fetch(`/api/admin/leaderboard/${encodeURIComponent(u.sub)}`, {
+              method: 'DELETE',
+              headers: { 'x-admin-token': auth.adminToken }
+            });
+            if (r.status === 403) {
+              auth.adminToken = null;
+              sessionStorage.removeItem('kvizbox_admin_token');
+            }
+            openGlobalLeaderboard(auth.prevScreenBeforeLb);
+          });
+        });
+      }
     } catch {
       els.globalLeaderboardList.innerHTML = '<div class="glb-empty">Nem sikerült betölteni a ranglistát. Próbáld újra!</div>';
     }
@@ -1839,6 +1910,46 @@
   });
   els.btnLbBack.addEventListener('click', () => showScreen(auth.prevScreenBeforeLb || 'home'));
   els.btnLbRefresh.addEventListener('click', () => openGlobalLeaderboard(auth.prevScreenBeforeLb || 'home'));
+  els.btnLbAdmin.addEventListener('click', () => {
+    if (auth.adminToken) {
+      auth.adminToken = null;
+      sessionStorage.removeItem('kvizbox_admin_token');
+      els.lbAdminPanel.classList.add('hidden');
+      openGlobalLeaderboard(auth.prevScreenBeforeLb || 'home');
+    } else {
+      els.lbAdminPanel.classList.toggle('hidden');
+      els.adminLoginErr.classList.add('hidden');
+      if (!els.lbAdminPanel.classList.contains('hidden')) els.adminUserInput.focus();
+    }
+  });
+  els.btnAdminLogin.addEventListener('click', async () => {
+    els.adminLoginErr.classList.add('hidden');
+    try {
+      const r = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: els.adminUserInput.value.trim(),
+          password: els.adminPassInput.value
+        })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        els.adminLoginErr.textContent = d.error || 'Hibás adatok!';
+        els.adminLoginErr.classList.remove('hidden');
+        return;
+      }
+      auth.adminToken = d.adminToken;
+      sessionStorage.setItem('kvizbox_admin_token', d.adminToken);
+      els.adminUserInput.value = '';
+      els.adminPassInput.value = '';
+      els.lbAdminPanel.classList.add('hidden');
+      openGlobalLeaderboard(auth.prevScreenBeforeLb || 'home');
+    } catch {
+      els.adminLoginErr.textContent = 'Hálózati hiba!';
+      els.adminLoginErr.classList.remove('hidden');
+    }
+  });
   els.btnLogout.addEventListener('click', logoutGoogle);
   els.btnGoogleUnconfigured.addEventListener('click', () => {
     showHomeError('A Google bejelentkezéshez állítsd be a GOOGLE_CLIENT_ID környezeti változót a szerveren (Render.com → Environment).');
