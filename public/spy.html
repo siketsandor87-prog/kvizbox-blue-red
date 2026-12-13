@@ -48,7 +48,12 @@
         <div class="pg-card">
           <h3>⚙️ BEÁLLÍTÁSOK</h3>
           <label class="pg-setting"><span>Kémek száma:</span>
-            <select id="set-spies"><option value="1" selected>1 Kém</option><option value="2">2 Kém (6+ főnél)</option></select>
+            <select id="set-spies">
+              <option value="1" selected>1 Kém</option>
+              <option value="2">2 Kém (6+ főnél)</option>
+              <option value="3">3 Kém (12+ főnél)</option>
+              <option value="4">4 Kém (18+ főnél)</option>
+            </select>
           </label>
           <label class="pg-setting"><span>Játékidő:</span>
             <select id="set-mins"><option value="3">3 perc</option><option value="5" selected>5 perc</option><option value="8">8 perc</option></select>
@@ -79,8 +84,9 @@
 
         <!-- Voting -->
         <div id="vote-box" class="hidden" style="width:100%;">
-          <h3 style="color:var(--gold);margin-bottom:8px;">🗳️ SZAVAZÁS: KIT GYANÚSÍTASZ, HOGY Ő A KÉM?</h3>
+          <h3 style="color:var(--gold);margin-bottom:8px;">🗳️ SZAVAZÁS: KIT GYANÚSÍTASZ, HOGY Ő A KÉM? <span id="vote-progress" style="font-size:0.85em;opacity:0.8;"></span></h3>
           <div id="vote-grid" class="pg-opt-grid"></div>
+          <button id="btn-force-vote" class="pg-btn pg-btn-dark hidden" style="margin-top:10px;width:100%;">⚡ SZAVAZÁS LEZÁRÁSA MOST (HOST)</button>
         </div>
 
         <!-- Spy location guess panel -->
@@ -171,6 +177,9 @@
         $('spy-locs').classList.toggle('hidden', !(secret?.isSpy && ['playing', 'voting'].includes(st.phase)));
 
         if (st.phase === 'voting') {
+          const votedCnt = st.players.filter(p => p.hasVoted).length;
+          $('vote-progress').textContent = `(${votedCnt}/${st.players.length})`;
+          $('btn-force-vote').classList.toggle('hidden', !isHost);
           $('vote-grid').innerHTML = st.players.map(p => `
             <button class="pg-opt-btn" data-id="${p.id}" ${me?.hasVoted ? 'disabled' : ''}>${esc(p.name)}${p.hasVoted ? ' ✅' : ''}</button>
           `).join('');
@@ -218,6 +227,7 @@
     $('btn-start').onclick = () => { $('locs-grid').innerHTML = ''; socket.emit('spy:start'); };
     $('btn-again').onclick = () => { $('locs-grid').innerHTML = ''; socket.emit('spy:start'); };
     $('btn-start-vote').onclick = () => socket.emit('spy:start_vote');
+    $('btn-force-vote').onclick = () => socket.emit('spy:force_finish_vote');
     $('btn-back-lb').onclick = () => socket.emit('spy:back_lobby');
     $('btn-leave').onclick = () => { socket.emit('spy:leave'); show('home'); };
   })();

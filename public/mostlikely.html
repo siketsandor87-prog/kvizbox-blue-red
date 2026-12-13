@@ -63,6 +63,7 @@
 
         <div id="vote-grid" class="pg-opt-grid hidden"></div>
         <div id="vote-wait" class="pg-wait hidden">✅ Szavaztál! Várakozás a többiekre...</div>
+        <button id="btn-force-rev" class="pg-btn pg-btn-dark hidden" style="margin-top:8px;">⏭️ EREDMÉNY MUTATÁSA MOST (HOST)</button>
 
         <div id="res-bars" class="hidden" style="width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;"></div>
         <div id="drink-note" class="pg-wait hidden"></div>
@@ -117,8 +118,13 @@
 
         const isVote = st.phase === 'voting';
         const isRev = st.phase === 'reveal';
+        const votedCnt = st.players.filter(p => p.hasVoted).length;
         $('vote-grid').classList.toggle('hidden', !(isVote && !me?.hasVoted));
         $('vote-wait').classList.toggle('hidden', !(isVote && me?.hasVoted));
+        if (isVote && me?.hasVoted) {
+          $('vote-wait').textContent = `✅ Szavaztál! (${votedCnt}/${st.players.length} szavazott)`;
+        }
+        $('btn-force-rev').classList.toggle('hidden', !(isVote && isHost));
         $('res-bars').classList.toggle('hidden', !isRev);
         $('btn-next').classList.toggle('hidden', !(isRev && isHost));
 
@@ -169,6 +175,7 @@
     $('set-adult').onchange = emitSet;
     $('set-drinks').onchange = emitSet;
     $('btn-start').onclick = () => socket.emit('ml:start');
+    $('btn-force-rev').onclick = () => socket.emit('ml:force_reveal');
     $('btn-next').onclick = () => socket.emit('ml:next');
     $('btn-leave').onclick = () => { socket.emit('ml:leave'); show('home'); };
   })();

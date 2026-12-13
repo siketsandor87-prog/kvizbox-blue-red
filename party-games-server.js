@@ -233,7 +233,7 @@ module.exports = function attachPartyGames(io) {
     socket.on('spy:settings', (patch = {}) => {
       const room = spyRooms.get(code);
       if (!room || !room.players.get(socket.id)?.isHost) return;
-      if ([1, 2].includes(Number(patch.spyCount))) room.settings.spyCount = Number(patch.spyCount);
+      if ([1, 2, 3, 4].includes(Number(patch.spyCount))) room.settings.spyCount = Number(patch.spyCount);
       if ([3, 5, 8].includes(Number(patch.minutes))) room.settings.minutes = Number(patch.minutes);
       emitSpy(room);
     });
@@ -333,6 +333,28 @@ module.exports = function attachPartyGames(io) {
       emitSpy(room);
     });
 
+    socket.on('spy:force_finish_vote', () => {
+      const room = spyRooms.get(code);
+      if (!room || room.phase !== 'voting' || !room.players.get(socket.id)?.isHost) return;
+      const list = [...room.players.values()].filter(x => x.vote);
+      const tallies = {};
+      for (const x of list) tallies[x.vote] = (tallies[x.vote] || 0) + 1;
+      const sorted = Object.entries(tallies).sort((a, b) => b[1] - a[1]);
+      const accusedId = sorted[0]?.[0];
+      const accused = room.players.get(accusedId);
+      const caught = accusedId ? room.spyIds.has(accusedId) : false;
+      const spyNames = [...room.spyIds].map(id => room.players.get(id)?.name || 'Kém');
+      room.result = {
+        caught,
+        accusedName: accused?.name || 'Senki',
+        spyNames,
+        location: room.location.name,
+        reason: caught ? `🎉 LEBUKOTT! ${accused?.name} valóban Kém volt!` : `😈 A KÉM NYERT! (${accused ? accused.name + ' ártatlan volt' : 'nem érkezett szavazat'})`
+      };
+      room.phase = 'result';
+      emitSpy(room);
+    });
+
     socket.on('spy:back_lobby', () => {
       const room = spyRooms.get(code);
       if (!room || !room.players.get(socket.id)?.isHost) return;
@@ -418,17 +440,20 @@ module.exports = function attachPartyGames(io) {
 
   function startBluffVote(room) {
     clearBluffTimer(room);
-    const opts = [{ id: 'truth', text: room.currentPrompt.a, isTruth: true, authorId: null, authorName: 'IGAZI VÁLASZ', voters: [] }];
+    // Cap displayed bluffs at 7 + truth (8 total) so 20-30 player rooms stay readable!
+    const playerBluffs = [];
     const seen = new Set([room.currentPrompt.a.toLowerCase().trim()]);
     for (const p of room.players.values()) {
       if (p.bluffText) {
         const clean = p.bluffText.trim();
         if (!seen.has(clean.toLowerCase())) {
           seen.add(clean.toLowerCase());
-          opts.push({ id: `p_${p.id}`, text: clean, isTruth: false, authorId: p.id, authorName: p.name, voters: [] });
+          playerBluffs.push({ id: `p_${p.id}`, text: clean, isTruth: false, authorId: p.id, authorName: p.name, voters: [] });
         }
       }
     }
+    const cappedBluffs = playerBluffs.sort(() => Math.random() - 0.5).slice(0, 7);
+    const opts = [{ id: 'truth', text: room.currentPrompt.a, isTruth: true, authorId: null, authorName: 'IGAZI VÁLASZ', voters: [] }, ...cappedBluffs];
     room.options = opts.sort(() => Math.random() - 0.5);
     room.phase = 'vote';
     room.timeLeft = 30;
@@ -805,6 +830,24 @@ module.exports = function attachPartyGames(io) {
       emitML(room);
     });
 
+    socket.on('ml:force_reveal', () => {
+      const room = mlRooms.get(code);
+      if (!room || room.phase !== 'voting' || !room.players.get(socket.id)?.isHost) return;
+      const voters = [...room.players.values()].filter(x => x.vote);
+      const counts = {};
+      for (const x of voters) counts[x.vote] = (counts[x.vote] || 0) + 1;
+      const total = Math.max(1, voters.length);
+      room.tallies = Object.entries(counts)
+        .map(([id, cnt]) => ({ id, name: room.players.get(id)?.name || '?', count: cnt, pct: Math.round((cnt / total) * 100) }))
+        .sort((a, b) => b.count - a.count);
+      if (room.tallies[0]) {
+        const w = room.players.get(room.tallies[0].id);
+        if (w) w.wins++;
+      }
+      room.phase = 'reveal';
+      emitML(room);
+    });
+
     socket.on('ml:next', () => {
       const room = mlRooms.get(code);
       if (!room || !room.players.get(socket.id)?.isHost) return;
@@ -913,7 +956,9 @@ module.exports = function attachPartyGames(io) {
 
     socket.on('bomb:pass', () => {
       const room = bombRooms.get(code);
-      if (!room || room.phase !== 'playing' || room.holderId !== socket.id) return;
+      if (!room || room.phase !== 'playing') return;
+      const p = room.players.get(socket.id);
+      if (room.holderId !== socket.id && !p?.isHost) return;
       const list = [...room.players.values()];
       if (list.length < 2) return;
       room.holderIndex = (room.holderIndex + 1) % list.length;

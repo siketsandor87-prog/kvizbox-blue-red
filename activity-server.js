@@ -7,7 +7,9 @@ const TEAMS = [
   { id: 'red', name: 'Piros csapat', emoji: '🔴', color: '#ff4757' },
   { id: 'blue', name: 'Kék csapat', emoji: '🔵', color: '#1e90ff' },
   { id: 'green', name: 'Zöld csapat', emoji: '🟢', color: '#2ed573' },
-  { id: 'yellow', name: 'Sárga csapat', emoji: '🟡', color: '#ffa502' }
+  { id: 'yellow', name: 'Sárga csapat', emoji: '🟡', color: '#ffa502' },
+  { id: 'purple', name: 'Lila csapat', emoji: '🟣', color: '#a855f7' },
+  { id: 'orange', name: 'Narancs csapat', emoji: '🟠', color: '#ff6b35' }
 ];
 
 const METHODS = ['draw', 'describe', 'mime'];
@@ -367,7 +369,7 @@ module.exports = function attachActivityServer(io) {
       const p = room.players.get(socket.id);
       if (!p?.isHost) return;
 
-      if ([2, 3, 4].includes(Number(patch.teamCount))) {
+      if ([2, 3, 4, 5, 6].includes(Number(patch.teamCount))) {
         room.settings.teamCount = Number(patch.teamCount);
         const validIds = getActiveTeams(room).map(t => t.id);
         for (const pl of room.players.values()) {

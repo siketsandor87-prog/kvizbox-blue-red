@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎱 SZILVESZTERI BINGÓ – 20–50 Fős Bulijáték</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .bingo-top-bar { display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; width:100%; }
+    .bingo-ball {
+      width:84px; height:84px; border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, #fff3b0, #f59e0b 65%, #b45309);
+      color:#1b1200; font-size:1.55rem; font-weight:900;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      box-shadow: 0 0 24px rgba(245,158,11,0.55), inset 0 -4px 8px rgba(0,0,0,0.25);
+      border: 3px solid #fef08a;
+    }
+    .bingo-ball small { font-size:0.62rem; letter-spacing:1px; opacity:0.75; }
+    .bingo-recent { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:460px; }
+    .bingo-pill {
+      padding:4px 9px; border-radius:999px; font-size:0.78rem; font-weight:800;
+      background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.18);
+    }
+    .bingo-grid {
+      display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;
+      width:100%; max-width:390px; margin:6px auto;
+    }
+    .bingo-hdr {
+      text-align:center; font-weight:900; font-size:1.05rem; padding:6px 0;
+      border-radius:10px; color:#1b1200;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+    }
+    .bingo-cell {
+      aspect-ratio:1/1; border-radius:12px; border:2px solid rgba(255,255,255,0.16);
+      background:rgba(15,23,42,0.75); color:#fff; font-size:1.15rem; font-weight:900;
+      display:flex; align-items:center; justify-content:center; cursor:pointer;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      user-select:none;
+    }
+    .bingo-cell:active { transform:scale(0.93); }
+    .bingo-cell.marked {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      border-color: #86efac;
+      box-shadow: 0 0 12px rgba(34,197,94,0.45);
+    }
+    .bingo-cell.free {
+      background: linear-gradient(135deg, #a855f7, #6d28d9);
+      border-color: #e9d5ff; font-size:1.35rem;
+    }
+    .bingo-host-row { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; width:100%; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🔴🔵 KVIZBOX</a>
+      <div class="pg-brand">🎱 SZILVESZTERI <span class="pg-gold">BINGÓ</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <!-- HOME -->
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero">
+        <h1>🎱 SZILVESZTERI BINGÓ</h1>
+        <p>Akár 20–50 fővel egyszerre! Mindenki egyedi 5×5-ös szelvényt kap a telefonjára — ki kiált először BINGÓT?</p>
+      </div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Gábor..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ BINGÓ SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row">
+          <input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" />
+          <button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <!-- LOBBY -->
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-grid-2">
+        <div class="pg-card">
+          <h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span>) – akár 50+ fő!</h3>
+          <ul id="lb-players" class="pg-chips"></ul>
+        </div>
+        <div class="pg-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="pg-setting"><span>Nyerési mód:</span>
+            <select id="set-mode">
+              <option value="line" selected>1 sor / oszlop / átló (Gyors)</option>
+              <option value="full">Teljes 5×5 tábla (Maraton)</option>
+            </select>
+          </label>
+          <p style="font-size:0.8rem;opacity:0.75;margin-top:8px;">💡 Későn érkezők játék közben is becsatlakozhatnak, rögtön kapnak szelvényt!</p>
+        </div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🎱 BINGÓ INDÍTÁSA</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div class="bingo-top-bar">
+          <div class="bingo-ball" id="cur-ball"><small>VÁR</small><span>--</span></div>
+          <div>
+            <div class="pg-lbl" id="drawn-cnt">Kihúzva: 0 / 75</div>
+            <div id="recent-balls" class="bingo-recent"></div>
+          </div>
+        </div>
+
+        <div id="host-controls" class="bingo-host-row hidden">
+          <button id="btn-draw" class="pg-btn pg-btn-gold">🎱 KÖVETKEZŐ SZÁM</button>
+          <button id="btn-auto" class="pg-btn pg-btn-blue">▶️ AUTO HÚZÁS (4 mp)</button>
+        </div>
+
+        <div id="notice-box" class="pg-wait hidden" style="color:#fde047;font-weight:800;"></div>
+
+        <div id="card-wrap" class="bingo-grid"></div>
+
+        <button id="btn-bingo" class="pg-btn pg-btn-green" style="font-size:1.2rem;padding:15px 28px;width:100%;max-width:360px;">
+          🎉 BINGÓ! (NYERTEM!)
+        </button>
+
+        <div id="win-controls" class="bingo-host-row hidden">
+          <button id="btn-again" class="pg-btn pg-btn-gold">🔄 ÚJ SZELVÉNYEK / ÚJ KÖR</button>
+          <button id="btn-back-lb" class="pg-btn pg-btn-dark">⚙️ LOBBY</button>
+        </div>
+
+        <div id="scores" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script>
+  (() => {
+    const socket = io('/bingo');
+    const $ = id => document.getElementById(id);
+    let myId = null, myCard = null, marked = new Set(['2-2']), lastDrawnLen = 0, netUrl = location.origin;
+
+    const saved = localStorage.getItem('kvizbox_player_name');
+    if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room');
+    if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function loadQR(code) {
+      const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin;
+      const url = `${base}/bingo.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    function renderCard() {
+      if (!myCard) return;
+      const hdrs = ['B', 'I', 'N', 'G', 'O'].map(l => `<div class="bingo-hdr">${l}</div>`).join('');
+      let cells = '';
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const val = myCard[r][c];
+          const key = `${r}-${c}`;
+          if (val === 0) {
+            cells += `<div class="bingo-cell free">⭐</div>`;
+          } else {
+            const cls = marked.has(key) ? 'bingo-cell marked' : 'bingo-cell';
+            cells += `<div class="${cls}" data-key="${key}">${val}</div>`;
+          }
+        }
+      }
+      $('card-wrap').innerHTML = hdrs + cells;
+      $('card-wrap').querySelectorAll('.bingo-cell[data-key]').forEach(el => {
+        el.onclick = () => {
+          const k = el.dataset.key;
+          if (marked.has(k)) marked.delete(k);
+          else marked.add(k);
+          window.kvizSound?.buttonClick('blue');
+          renderCard();
+        };
+      });
+    }
+
+    socket.on('bingo:card', ({ card }) => {
+      myCard = card;
+      marked = new Set(['2-2']);
+      renderCard();
+    });
+
+    socket.on('bingo:false', ({ msg }) => {
+      window.kvizSound?.wrong();
+      alert('😅 ' + msg);
+    });
+
+    socket.on('bingo:state', st => {
+      const me = st.players.find(p => p.id === myId);
+      const isHost = Boolean(me?.isHost);
+
+      if (st.phase === 'lobby') {
+        show('lobby');
+        lastDrawnLen = 0;
+        $('lb-code').textContent = st.code;
+        $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🎱 '}${esc(p.name)}${p.wins ? ` (🏆${p.wins})` : ''}</li>`).join('');
+        $('set-mode').value = st.settings.mode || 'line';
+        $('set-mode').disabled = !isHost;
+        $('btn-start').classList.toggle('hidden', !isHost);
+        $('wait-msg').classList.toggle('hidden', isHost);
+      } else {
+        show('game');
+        if (st.drawn.length > lastDrawnLen) {
+          window.kvizSound?.tick(false);
+        }
+        lastDrawnLen = st.drawn.length;
+
+        if (st.currentLabel) {
+          const [letter, num] = st.currentLabel.split('-');
+          $('cur-ball').innerHTML = `<small>${letter}</small><span>${num}</span>`;
+        } else {
+          $('cur-ball').innerHTML = `<small>KEZDÉS</small><span>--</span>`;
+        }
+        $('drawn-cnt').textContent = `Kihúzva: ${st.drawn.length} / 75`;
+        const recent = st.drawn.slice(-8).reverse();
+        $('recent-balls').innerHTML = recent.map(n => {
+          const l = n <= 15 ? 'B' : n <= 30 ? 'I' : n <= 45 ? 'N' : n <= 60 ? 'G' : 'O';
+          return `<span class="bingo-pill">${l}-${n}</span>`;
+        }).join('');
+
+        $('host-controls').classList.toggle('hidden', !(isHost && st.phase === 'playing'));
+        $('btn-auto').textContent = st.autoDraw ? '⏸️ AUTO SZÜNET' : '▶️ AUTO HÚZÁS (4 mp)';
+        $('btn-bingo').classList.toggle('hidden', st.phase !== 'playing');
+        $('win-controls').classList.toggle('hidden', !(isHost && st.phase === 'winner'));
+
+        if (st.lastNotice) {
+          $('notice-box').textContent = st.lastNotice;
+          $('notice-box').classList.remove('hidden');
+          if (st.phase === 'winner') window.kvizSound?.victory();
+        } else {
+          $('notice-box').classList.add('hidden');
+        }
+
+        const winners = st.players.filter(p => p.wins > 0).sort((a, b) => b.wins - a.wins);
+        $('scores').innerHTML = winners.length
+          ? `<div class="pg-chips" style="justify-content:center;">${winners.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">🏆 ${esc(p.name)}: ${p.wins}</span>`).join('')}</div>`
+          : '';
+      }
+    });
+
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => {
+      const name = $('in-name').value.trim(); if (!name) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('bingo:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } });
+    };
+    $('btn-join').onclick = () => {
+      const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase();
+      if (!name || code.length < 4) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('bingo:join', { code, name }, r => {
+        if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; }
+        myId = r.playerId; loadQR(r.code);
+      });
+    };
+    $('set-mode').onchange = () => socket.emit('bingo:settings', { mode: $('set-mode').value });
+    $('btn-start').onclick = () => socket.emit('bingo:start');
+    $('btn-again').onclick = () => socket.emit('bingo:start');
+    $('btn-draw').onclick = () => socket.emit('bingo:draw');
+    $('btn-auto').onclick = () => socket.emit('bingo:toggle_auto');
+    $('btn-bingo').onclick = () => socket.emit('bingo:claim');
+    $('btn-back-lb').onclick = () => socket.emit('bingo:back_lobby');
+    $('btn-leave').onclick = () => { socket.emit('bingo:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

@@ -1895,13 +1895,13 @@ html, body {
 }
 .menu-btn-rummy:hover { filter: brightness(1.1); }
 
-/* Compact 8-game Szilveszter Party Hub Grid on Home Screen */
+/* Compact 10-game Szilveszter Party Hub Grid on Home Screen */
 .party-games-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
-@media (max-width: 520px) {
+@media (max-width: 560px) {
   .party-games-grid { grid-template-columns: repeat(2, 1fr); }
 }
 .pg-mini-card {
@@ -1931,3 +1931,5 @@ html, body {
 .pg-c-cyan { background: linear-gradient(180deg, #0ea5e9, #0369a1); }
 .pg-c-gold { background: linear-gradient(180deg, #f59e0b, #b45309); }
 .pg-c-red { background: linear-gradient(180deg, #ef4444, #991b1b); }
+.pg-c-amber { background: linear-gradient(180deg, #facc15, #a16207); border-color: #fef08a; color: #1b1200; }
+.pg-c-teal { background: linear-gradient(180deg, #14b8a6, #0f766e); border-color: #99f6e4; }

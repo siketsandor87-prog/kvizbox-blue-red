@@ -66,6 +66,9 @@
         <button id="btn-pass" class="pg-btn pg-btn-green hidden" style="font-size:1.25rem;padding:18px 28px;width:100%;max-width:360px;">
           💣 MONDTAM! TOVÁBBADOM!
         </button>
+        <button id="btn-host-pass" class="pg-btn pg-btn-dark hidden" style="margin-top:6px;">
+          ⏭️ TOVÁBBADÁS (HOST)
+        </button>
 
         <div id="boom-msg" class="pg-wait hidden" style="font-size:1.1rem;"></div>
         <button id="btn-next" class="pg-btn pg-btn-gold hidden">🔄 KÖVETKEZŐ BOMBA</button>
@@ -126,6 +129,7 @@
           const iHold = st.holderId === myId;
           $('holder-txt').textContent = iHold ? '🔥 NÁLAD VAN A BOMBA! MONDJ EGY SZÓT!' : `💣 A bomba ${st.holderName} kezében van!`;
           $('btn-pass').classList.toggle('hidden', !iHold);
+          $('btn-host-pass').classList.toggle('hidden', !(isHost && !iHold));
           $('boom-msg').classList.add('hidden');
           $('btn-next').classList.add('hidden');
           if (lastPhase !== 'playing') {
@@ -139,6 +143,7 @@
           $('bomb-icon').classList.remove('pg-bomb-pulse');
           $('holder-txt').textContent = `💥 BUMM! ${st.explodedName} KEZÉBEN ROBBANT FEL!`;
           $('btn-pass').classList.add('hidden');
+          $('btn-host-pass').classList.add('hidden');
           $('boom-msg').textContent = st.settings.drinks ? `🍻 ${st.explodedName} iszik 1 kortyot!` : `😅 +1 robbanás ${st.explodedName} számláján!`;
           $('boom-msg').classList.remove('hidden');
           $('btn-next').classList.toggle('hidden', !isHost);
@@ -172,6 +177,7 @@
     $('btn-start').onclick = () => { window.kvizSound?.ensureContext(); socket.emit('bomb:start'); };
     $('btn-next').onclick = () => socket.emit('bomb:start');
     $('btn-pass').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('bomb:pass'); };
+    $('btn-host-pass').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('bomb:pass'); };
     $('btn-leave').onclick = () => { stopTick(); socket.emit('bomb:leave'); show('home'); };
   })();
   </script>
