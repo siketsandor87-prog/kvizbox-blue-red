@@ -1813,3 +1813,12 @@ html, body {
 .gameover-team-banner.win-red { background: linear-gradient(90deg, #d91e18, #ff5252); }
 .gameover-team-banner.win-blue { background: linear-gradient(90deg, #0b63b8, #32c5ff); }
 .gameover-team-banner.win-tie { background: linear-gradient(90deg, #8e44ad, #f39c12); }
+
+.menu-btn-activity {
+  background: linear-gradient(180deg, #ff63d8 0%, #b5179e 58%, #7209b7 100%);
+  border: 2.5px solid #ffd6f5;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(45, 0, 55, 0.75);
+  box-shadow: 0 5px 16px rgba(181, 23, 158, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+}
+.menu-btn-activity:hover { filter: brightness(1.08); }

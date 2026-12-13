@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a0826" />
+  <title>ACTIVITY PARTY – Rajzolj, Mutogass, Írj körül!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/activity.css" />
+</head>
+<body>
+  <div class="act-app">
+    <header class="act-header">
+      <a href="/" class="act-back-link">← 🔴🔵 KVIZBOX</a>
+      <div class="act-brand">🎨 ACTIVITY <span class="act-brand-sub">PARTY</span></div>
+      <button id="act-btn-mute" class="act-icon-btn" title="Hang ki/be">🔊</button>
+    </header>
+
+    <main class="act-main">
+      <!-- ==================== 1. HOME ==================== -->
+      <section id="act-home" class="act-screen active">
+        <div class="act-hero">
+          <h1>🎨 ACTIVITY PARTY</h1>
+          <p>Rajzolj élőben a telefonodon, mutogass vagy írj körül — 2–4 csapatban, TV-n és mobilon!</p>
+        </div>
+
+        <div class="act-card act-home-card">
+          <label class="act-field-label" for="act-input-name">A neved</label>
+          <input id="act-input-name" class="act-input" type="text" maxlength="18" placeholder="Pl. Peti..." autocomplete="off" />
+
+          <button id="act-btn-create" class="act-btn act-btn-primary">👑 ÚJ ACTIVITY SZOBA LÉTREHOZÁSA</button>
+
+          <div class="act-divider"><span>VAGY CSATLAKOZZ KÓDDAL</span></div>
+
+          <div class="act-join-row">
+            <input id="act-input-code" class="act-input act-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+            <button id="act-btn-join" class="act-btn act-btn-blue">CSATLAKOZÁS</button>
+          </div>
+          <p id="act-home-error" class="act-error hidden"></p>
+        </div>
+      </section>
+
+      <!-- ==================== 2. LOBBY ==================== -->
+      <section id="act-lobby" class="act-screen">
+        <div class="act-lobby-top">
+          <div>
+            <div class="act-small-label">ACTIVITY SZOBAKÓD</div>
+            <div id="act-lobby-code" class="act-big-code">----</div>
+          </div>
+          <div class="act-qr-box">
+            <img id="act-lobby-qr" alt="QR kód" />
+            <div id="act-lobby-url" class="act-qr-url"></div>
+          </div>
+        </div>
+
+        <div class="act-lobby-grid">
+          <div class="act-card">
+            <h3>👥 CSAPATOK &amp; JÁTÉKOSOK (<span id="act-player-count">0</span>)</h3>
+            <div id="act-team-buttons" class="act-team-buttons"></div>
+            <div id="act-teams-list" class="act-teams-list"></div>
+          </div>
+
+          <div class="act-card">
+            <h3>⚙️ BEÁLLÍTÁSOK</h3>
+            <label class="act-setting">
+              <span>Csapatok száma:</span>
+              <select id="act-set-teams">
+                <option value="2" selected>2 csapat (Piros, Kék)</option>
+                <option value="3">3 csapat (+ Zöld)</option>
+                <option value="4">4 csapat (+ Sárga)</option>
+              </select>
+            </label>
+            <label class="act-setting">
+              <span>Célmező (pontszám):</span>
+              <select id="act-set-goal">
+                <option value="20">20 pont (Gyors)</option>
+                <option value="30" selected>30 pont (Normál)</option>
+                <option value="40">40 pont (Hosszú)</option>
+              </select>
+            </label>
+            <label class="act-setting">
+              <span>Időlimit körönként:</span>
+              <select id="act-set-time">
+                <option value="45">45 másodperc</option>
+                <option value="60" selected>60 másodperc</option>
+                <option value="90">90 másodperc</option>
+              </select>
+            </label>
+            <label class="act-setting">
+              <span>📦 Klasszikus szavak:</span>
+              <input id="act-pack-classic" type="checkbox" checked />
+            </label>
+            <label class="act-setting">
+              <span>🎉 Szilveszter &amp; Buli csomag:</span>
+              <input id="act-pack-party" type="checkbox" checked />
+            </label>
+            <label class="act-setting">
+              <span>🌶️ 18+ Pikáns felnőtt csomag:</span>
+              <input id="act-pack-adult" type="checkbox" />
+            </label>
+            <label class="act-setting">
+              <span>📺 TV / Kivetítő mód (Host kivetít):</span>
+              <input id="act-set-tv" type="checkbox" />
+            </label>
+          </div>
+        </div>
+
+        <div class="act-footer-row">
+          <button id="act-btn-leave" class="act-btn act-btn-dark">← KILÉPÉS</button>
+          <button id="act-btn-start" class="act-btn act-btn-green">🚀 JÁTÉK INDÍTÁSA</button>
+          <div id="act-wait-host" class="act-wait-msg hidden">Várakozás a szobagazda indítására...</div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. GAMEPLAY ==================== -->
+      <section id="act-game" class="act-screen">
+        <!-- Team Scoreboard / Progress Track -->
+        <div id="act-board" class="act-board"></div>
+
+        <!-- Turn Info Strip -->
+        <div class="act-turn-bar">
+          <div id="act-turn-who" class="act-turn-who">Soron: ...</div>
+          <div id="act-open-badge" class="act-open-badge hidden">⚡ RABLÁS KÖR – BÁRKI KITALÁLHATJA!</div>
+          <div id="act-timer" class="act-timer">60</div>
+        </div>
+
+        <!-- A) PICK CARD VIEW -->
+        <div id="act-pick-view" class="act-stage hidden">
+          <h2 id="act-pick-title" class="act-stage-title">Válassz egy feladványt!</h2>
+          <div id="act-cards-grid" class="act-cards-grid"></div>
+          <div id="act-pick-wait" class="act-big-wait hidden">
+            <div class="act-big-emoji">🃏</div>
+            <p id="act-pick-wait-msg">A soros játékos éppen kártyát választ...</p>
+          </div>
+        </div>
+
+        <!-- B) PLAYING VIEW -->
+        <div id="act-play-view" class="act-stage hidden">
+          <!-- Secret Word Bar (ONLY visible to actor!) -->
+          <div id="act-secret-bar" class="act-secret-bar hidden">
+            <span class="act-secret-lbl">FELADVÁNYOD:</span>
+            <strong id="act-secret-word" class="act-secret-word">---</strong>
+            <button id="act-btn-toggle-secret" class="act-mini-btn" type="button">👁️ Elrejt</button>
+          </div>
+
+          <div id="act-method-banner" class="act-method-banner">✏️ RAJZOLÁS • 3 PONT</div>
+
+          <!-- Live Whiteboard Canvas (when method === 'draw') -->
+          <div id="act-canvas-wrap" class="act-canvas-wrap hidden">
+            <canvas id="act-canvas" width="900" height="540"></canvas>
+            <div id="act-draw-tools" class="act-draw-tools hidden">
+              <div class="act-colors">
+                <button class="act-color active" data-color="#111111" style="background:#111111"></button>
+                <button class="act-color" data-color="#e74c3c" style="background:#e74c3c"></button>
+                <button class="act-color" data-color="#2980b9" style="background:#2980b9"></button>
+                <button class="act-color" data-color="#27ae60" style="background:#27ae60"></button>
+                <button class="act-color" data-color="#f39c12" style="background:#f39c12"></button>
+                <button class="act-color" data-color="#ffffff" style="background:#ffffff;border:2px solid #999" title="Radír">🧽</button>
+              </div>
+              <div class="act-sizes">
+                <button class="act-size" data-size="4">S</button>
+                <button class="act-size active" data-size="9">M</button>
+                <button class="act-size" data-size="18">L</button>
+              </div>
+              <button id="act-btn-clear" class="act-mini-btn act-clear-btn" type="button">🗑️ Törlés</button>
+            </div>
+          </div>
+
+          <!-- Describe / Mime Stage Card (when method !== 'draw') -->
+          <div id="act-non-draw-stage" class="act-non-draw-stage hidden">
+            <div id="act-stage-emoji" class="act-big-emoji">🎭</div>
+            <div id="act-stage-desc" class="act-stage-desc">Figyeljétek a játékost és találjátok ki!</div>
+          </div>
+
+          <!-- Action Controls (for actor or host) -->
+          <div id="act-controls" class="act-controls hidden">
+            <div id="act-normal-btns" class="act-ctrl-row">
+              <button id="act-btn-success" class="act-btn act-btn-green">✅ KITALÁLTÁK!</button>
+              <button id="act-btn-fail" class="act-btn act-btn-red">❌ PASSZ / NEM SIKERÜLT</button>
+            </div>
+            <div id="act-open-btns" class="act-open-btns hidden">
+              <div class="act-open-prompt">⚡ Melyik csapat találta ki?</div>
+              <div id="act-open-team-btns" class="act-ctrl-row"></div>
+              <button id="act-btn-open-fail" class="act-btn act-btn-red">❌ SENKI NEM TALÁLTA KI</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- C) ROUND RESULT VIEW -->
+        <div id="act-result-view" class="act-stage hidden">
+          <div id="act-res-emoji" class="act-big-emoji">🎉</div>
+          <h2 id="act-res-title" class="act-stage-title">Szuper!</h2>
+          <div id="act-res-word" class="act-res-word">A feladvány: ...</div>
+          <div id="act-res-sub" class="act-res-sub"></div>
+          <button id="act-btn-next" class="act-btn act-btn-primary hidden">➡️ KÖVETKEZŐ KÖR</button>
+        </div>
+      </section>
+
+      <!-- ==================== 4. GAME OVER ==================== -->
+      <section id="act-gameover" class="act-screen">
+        <div class="act-gameover-box">
+          <div class="act-big-emoji">🏆</div>
+          <h1 id="act-winner-title">GYŐZTES CSAPAT!</h1>
+          <div id="act-final-scores" class="act-final-scores"></div>
+          <div class="act-footer-row" style="justify-content:center;margin-top:16px;">
+            <button id="act-btn-replay" class="act-btn act-btn-green hidden">🔄 VISSZA A LOBBY-BA</button>
+            <button id="act-btn-home-end" class="act-btn act-btn-dark">🏠 KEZDŐLAP</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/activity.js"></script>
+</body>
+</html>

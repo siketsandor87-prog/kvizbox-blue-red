@@ -1,0 +1,2584 @@
+{
+  "words": [
+    {
+      "id": "a_0001",
+      "word": "Fogkefe",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0002",
+      "word": "Esernyő",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0003",
+      "word": "Hóember",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0004",
+      "word": "Bicikli",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0005",
+      "word": "Szemüveg",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0006",
+      "word": "Pizzafutár",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0007",
+      "word": "Tűzoltó",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0008",
+      "word": "Elefánt",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0009",
+      "word": "Zsiráf",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0010",
+      "word": "Pingvin",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0011",
+      "word": "Kenguru",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0012",
+      "word": "Krokodil",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0013",
+      "word": "Horgász",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0014",
+      "word": "Fodrász",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0015",
+      "word": "Fogorvos",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0016",
+      "word": "Rendőr",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0017",
+      "word": "Gitár",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0018",
+      "word": "Zongora",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0019",
+      "word": "Hegedű",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0020",
+      "word": "Dobfelszerelés",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0021",
+      "word": "Hőlégballon",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0022",
+      "word": "Helikopter",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0023",
+      "word": "Tengeralattjáró",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0024",
+      "word": "Űrhajós",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0025",
+      "word": "Kalóz",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0026",
+      "word": "Bohóc",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0027",
+      "word": "Bűvész",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0028",
+      "word": "Király",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0029",
+      "word": "Szivárvány",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0030",
+      "word": "Vulkán",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0031",
+      "word": "Kaktusz",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0032",
+      "word": "Napraforgó",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0033",
+      "word": "Pókember",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0034",
+      "word": "Mikulás",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0035",
+      "word": "Vámpír",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0036",
+      "word": "Szellem",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0037",
+      "word": "Fagylalt",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0038",
+      "word": "Palacsinta",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0039",
+      "word": "Hamburger",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0040",
+      "word": "Születésnapi torta",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0041",
+      "word": "Porszívó",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0042",
+      "word": "Mosógép",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0043",
+      "word": "Hajszárító",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0044",
+      "word": "Ébresztőóra",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0045",
+      "word": "Távirányító",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0046",
+      "word": "Fülhallgató",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0047",
+      "word": "Okostelefon",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0048",
+      "word": "Fényképezőgép",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0049",
+      "word": "Kosárlabda",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0050",
+      "word": "Focikapus",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0051",
+      "word": "Síelés",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0052",
+      "word": "Korcsolyázás",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0053",
+      "word": "Úszás",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0054",
+      "word": "Bokszoló",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0055",
+      "word": "Tenisz",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0056",
+      "word": "Sakk",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0057",
+      "word": "Búvár",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0058",
+      "word": "Ejtőernyős",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0059",
+      "word": "Lovaglás",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0060",
+      "word": "Súlyemelő",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0061",
+      "word": "Távcső",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0062",
+      "word": "Iránytű",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0063",
+      "word": "Lámpás",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0064",
+      "word": "Sátor",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0065",
+      "word": "Tábortűz",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0066",
+      "word": "Hálózsák",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0067",
+      "word": "Hátizsák",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0068",
+      "word": "Bőrönd",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0069",
+      "word": "Kávéfőző",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0070",
+      "word": "Kenyérpirító",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0071",
+      "word": "Turmixgép",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0072",
+      "word": "Sodrófa",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0073",
+      "word": "Csavarhúzó",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0074",
+      "word": "Kalapács",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0075",
+      "word": "Fűrész",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0076",
+      "word": "Létra",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0077",
+      "word": "Hintaszék",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0078",
+      "word": "Függőágy",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0079",
+      "word": "Trambulin",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0080",
+      "word": "Csúszda",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0081",
+      "word": "Óriáskerék",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0082",
+      "word": "Hullámvasút",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0083",
+      "word": "Körhinta",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0084",
+      "word": "Cirkusz",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0085",
+      "word": "Szobor",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0086",
+      "word": "Festőművész",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0087",
+      "word": "Balett-táncos",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0088",
+      "word": "Karmester",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0089",
+      "word": "Pincér",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0090",
+      "word": "Szakács",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0091",
+      "word": "Pék",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0092",
+      "word": "Postás",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0093",
+      "word": "Autószerelő",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0094",
+      "word": "Pilóta",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0095",
+      "word": "Mentőautó",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0096",
+      "word": "Traktor",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0097",
+      "word": "Gördeszka",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0098",
+      "word": "Roller",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0099",
+      "word": "Vitorlás",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0100",
+      "word": "Kajak",
+      "points": 3,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0101",
+      "word": "Kávészünet",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0102",
+      "word": "Forgalmi dugó",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0103",
+      "word": "Vásárlási láz",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0104",
+      "word": "Kutyasétáltatás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0105",
+      "word": "Áramszünet",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0106",
+      "word": "Szomszédolás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0107",
+      "word": "Tavaszi nagytakarítás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0108",
+      "word": "Könyvtár",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0109",
+      "word": "Múzeum",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0110",
+      "word": "Állatkert",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0111",
+      "word": "Vidámpark",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0112",
+      "word": "Strandpapucs",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0113",
+      "word": "Naptej",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0114",
+      "word": "Szúnyogcsípés",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0115",
+      "word": "Légkondicionáló",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0116",
+      "word": "Hólapátolás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0117",
+      "word": "Kéményseprő",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0118",
+      "word": "Jósnő",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0119",
+      "word": "Kincskeresés",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0120",
+      "word": "Lakatlan sziget",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0121",
+      "word": "Időgép",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0122",
+      "word": "Láthatatlanná tevő köpeny",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0123",
+      "word": "Varázsszőnyeg",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0124",
+      "word": "Robotporszívó",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0125",
+      "word": "Önkiszolgáló kassza",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0126",
+      "word": "Parkolóóra",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0127",
+      "word": "Sebességmérő kamera",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0128",
+      "word": "Fekvőrendőr",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0129",
+      "word": "Gyalogátkelőhely",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0130",
+      "word": "Körforgalom",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0131",
+      "word": "Benzinkút",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0132",
+      "word": "Autómosó",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0133",
+      "word": "Fűnyírás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0134",
+      "word": "Bográcsozás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0135",
+      "word": "Szalonnasütés",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0136",
+      "word": "Szüret",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0137",
+      "word": "Kürtőskalács",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0138",
+      "word": "Lángos",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0139",
+      "word": "Gulyásleves",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0140",
+      "word": "Rántott sajt",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0141",
+      "word": "Csuklás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0142",
+      "word": "Tüsszentés",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0143",
+      "word": "Ásítás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0144",
+      "word": "Horkolás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0145",
+      "word": "Lábujjhegyen járás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0146",
+      "word": "Bújócska",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0147",
+      "word": "Kötélhúzás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0148",
+      "word": "Székfoglaló",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0149",
+      "word": "Szkander",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0150",
+      "word": "Darts",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0151",
+      "word": "Bowling",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0152",
+      "word": "Biliárd",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0153",
+      "word": "Csocsó",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0154",
+      "word": "Karaoke",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0155",
+      "word": "Szabadulószoba",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0156",
+      "word": "Társasjáték-est",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0157",
+      "word": "Költözködés",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0158",
+      "word": "Bútorösszeszerelés",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0159",
+      "word": "Csőtörés",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0160",
+      "word": "Defekt",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0161",
+      "word": "Hegymászás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0162",
+      "word": "Barlangtúra",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0163",
+      "word": "Szafari",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0164",
+      "word": "Sarki fény",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0165",
+      "word": "Napfogyatkozás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0166",
+      "word": "Hullócsillag",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0167",
+      "word": "Földrengés",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0168",
+      "word": "Tornádó",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0169",
+      "word": "Délibáb",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0170",
+      "word": "Visszhang",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0171",
+      "word": "Árnyjáték",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0172",
+      "word": "Tükörtojás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0173",
+      "word": "Kukoricapehely",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0174",
+      "word": "Vattacukor",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0175",
+      "word": "Pattogatott kukorica",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0176",
+      "word": "Rágógumi",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0177",
+      "word": "Szemöldökcsipesz",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0178",
+      "word": "Körömvágó",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0179",
+      "word": "Fülpiszkáló",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0180",
+      "word": "Cipőkanál",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0181",
+      "word": "Vállfa",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0182",
+      "word": "Ruhacsipesz",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0183",
+      "word": "Vasalódeszka",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0184",
+      "word": "Tűpárna",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0185",
+      "word": "Kártyavár",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0186",
+      "word": "Dominóhatás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0187",
+      "word": "Rubik-kocka",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0188",
+      "word": "Origami",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0189",
+      "word": "Papírrepülő",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0190",
+      "word": "Szappanbuborék",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0191",
+      "word": "Sárkányeregetés",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0192",
+      "word": "Hógolyócsata",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0193",
+      "word": "Kötélugrás",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0194",
+      "word": "Hullámfürdő",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0195",
+      "word": "Szauna",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0196",
+      "word": "Jakuzzi",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0197",
+      "word": "Masszázs",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0198",
+      "word": "Jóga",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0199",
+      "word": "Meditáció",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0200",
+      "word": "Alvajáró",
+      "points": 4,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0201",
+      "word": "Krokodilkönnyek",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0202",
+      "word": "Kettős ügynök",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0203",
+      "word": "Tű a szénakazalban",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0204",
+      "word": "Vihar a biliben",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0205",
+      "word": "Fekete bárány",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0206",
+      "word": "Trójai faló",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0207",
+      "word": "Kacsalábon forgó palota",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0208",
+      "word": "Hétmérföldes csizma",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0209",
+      "word": "Pókiszony",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0210",
+      "word": "Tériszony",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0211",
+      "word": "Lámpaláz",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0212",
+      "word": "Káröröm",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0213",
+      "word": "Nosztalgia",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0214",
+      "word": "Déjà vu",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0215",
+      "word": "Telepátia",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0216",
+      "word": "Hipnózis",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0217",
+      "word": "Gravitáció",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0218",
+      "word": "Fekete lyuk",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0219",
+      "word": "Üvegházhatás",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0220",
+      "word": "Evolúció",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0221",
+      "word": "Demokrácia",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0222",
+      "word": "Bürokrácia",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0223",
+      "word": "Infláció",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0224",
+      "word": "Garancia",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0225",
+      "word": "Kompromisszum",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0226",
+      "word": "Alibi",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0227",
+      "word": "Zsarolás",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0228",
+      "word": "Paparazzi",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0229",
+      "word": "Influenszer",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0230",
+      "word": "Vírusvideó",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0231",
+      "word": "Algoritmus",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0232",
+      "word": "Mesterséges intelligencia",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0233",
+      "word": "Kriptovaluta",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0234",
+      "word": "Adathalászat",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0235",
+      "word": "Jelszóemlékeztető",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0236",
+      "word": "Repülőgép üzemmód",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0237",
+      "word": "Néma üzemmód",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0238",
+      "word": "Kék halál",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0239",
+      "word": "Spam mappa",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0240",
+      "word": "Képernyőkép",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0241",
+      "word": "Két szék között a pad alá",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0242",
+      "word": "Nem esik messze az alma a fájától",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0243",
+      "word": "Ajándék lónak ne nézd a fogát",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0244",
+      "word": "Addig jár a korsó a kútra",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0245",
+      "word": "Ki korán kel, aranyat lel",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0246",
+      "word": "Sok lúd disznót győz",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0247",
+      "word": "Bagoly mondja verébnek",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0248",
+      "word": "Kutyából nem lesz szalonna",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0249",
+      "word": "Zsákbamacska",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0250",
+      "word": "Farkasétvágy",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0251",
+      "word": "Elefánt a porcelánboltban",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0252",
+      "word": "Struccpolitika",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0253",
+      "word": "Pillangóhatás",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0254",
+      "word": "Arany középút",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0255",
+      "word": "Gordiuszi csomó",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0256",
+      "word": "Achilles-sarok",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0257",
+      "word": "Pándora szelencéje",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0258",
+      "word": "Rózsaszín szemüveg",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0259",
+      "word": "Vörös posztó",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0260",
+      "word": "Fehér holló",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0261",
+      "word": "Kékvérű",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0262",
+      "word": "Zöldfülű",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0263",
+      "word": "Sárga irigység",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0264",
+      "word": "Fekete humor",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0265",
+      "word": "Kettős mérce",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0266",
+      "word": "Ördögi kör",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0267",
+      "word": "Süketszoba",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0268",
+      "word": "Visszafordíthatatlan",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0269",
+      "word": "Félreértés",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0270",
+      "word": "Meglepetésbuli",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0271",
+      "word": "Csapatépítő tréning",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0272",
+      "word": "Munkahelyi kiégés",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0273",
+      "word": "Túlóra",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0274",
+      "word": "Fizetésemelés",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0275",
+      "word": "Próbaidő",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0276",
+      "word": "Nyugdíjas klub",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0277",
+      "word": "Végkiárusítás",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0278",
+      "word": "Fekete péntek",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0279",
+      "word": "Lottóötös",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0280",
+      "word": "Csődeljárás",
+      "points": 5,
+      "pack": "classic"
+    },
+    {
+      "id": "a_0281",
+      "word": "Pezsgőbontás",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0282",
+      "word": "Tűzijáték",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0283",
+      "word": "Konfetti",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0284",
+      "word": "Papírtrombita",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0285",
+      "word": "Lencsefőzelék",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0286",
+      "word": "Virsli mustárral",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0287",
+      "word": "Koccintás",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0288",
+      "word": "Visszaszámlálás",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0289",
+      "word": "Diszkógömb",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0290",
+      "word": "DJ pult",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0291",
+      "word": "Táncparkett",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0292",
+      "word": "Mikrofon",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0293",
+      "word": "Koktél",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0294",
+      "word": "Söröskorsó",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0295",
+      "word": "Borospohár",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0296",
+      "word": "Felespohár",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0297",
+      "word": "Pálinka",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0298",
+      "word": "Forralt bor",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0299",
+      "word": "Lufi",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0300",
+      "word": "Csillagszóró",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0301",
+      "word": "Sült malac",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0302",
+      "word": "Szerencsepatkó",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0303",
+      "word": "Négylevelű lóhere",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0304",
+      "word": "Kéményseprő",
+      "points": 3,
+      "pack": "party"
+    },
+    {
+      "id": "a_0305",
+      "word": "Újévi fogadalom",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0306",
+      "word": "Éjféli csók",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0307",
+      "word": "Házibuli",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0308",
+      "word": "Másnaposság",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0309",
+      "word": "Sörpong",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0310",
+      "word": "Ivós játék",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0311",
+      "word": "Kocsmakvíz",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0312",
+      "word": "Hajnali taxi",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0313",
+      "word": "Közös szelfi",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0314",
+      "word": "Csoportkép",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0315",
+      "word": "Vonatozás a buliban",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0316",
+      "word": "Asztalon táncolás",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0317",
+      "word": "Buli előtti alapozás",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0318",
+      "word": "Utolsó pohár",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0319",
+      "word": "Hajnali gyros",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0320",
+      "word": "Záróra",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0321",
+      "word": "Kidobóember",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0322",
+      "word": "VIP szekció",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0323",
+      "word": "Belépőjegy",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0324",
+      "word": "Ruhatár",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0325",
+      "word": "Bárpultos",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0326",
+      "word": "Koktélkeverő (shaker)",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0327",
+      "word": "Jégkocka",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0328",
+      "word": "Citromszelet",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0329",
+      "word": "Nagyfröccs",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0330",
+      "word": "Hosszúlépés",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0331",
+      "word": "Koccintás sörrel",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0332",
+      "word": "Pezsgőfürdő",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0333",
+      "word": "Kaparós sorsjegy",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0334",
+      "word": "Lottószelvény",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0335",
+      "word": "Szilveszteri kabaré",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0336",
+      "word": "Újévi koncert",
+      "points": 4,
+      "pack": "party"
+    },
+    {
+      "id": "a_0337",
+      "word": "Kék Duna keringő",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0338",
+      "word": "Szilveszteri másnap",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0339",
+      "word": "Elveszett kabát a buliban",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0340",
+      "word": "Rossz számra küldött SMS",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0341",
+      "word": "Hajnali mély beszélgetés",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0342",
+      "word": "Buli utáni rendrakás",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0343",
+      "word": "Szomszéd feljelentése",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0344",
+      "word": "Kihűlt virsli",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0345",
+      "word": "Elgurult pezsgősdugó",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0346",
+      "word": "Betartatlan fogadalom",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0347",
+      "word": "Januári edzőterem",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0348",
+      "word": "Száraz január",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0349",
+      "word": "Szilveszteri vakrandi",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0350",
+      "word": "Kínos céges karácsonyi buli",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0351",
+      "word": "Kérjünk még egy kört!",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0352",
+      "word": "Hazakísérés",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0353",
+      "word": "Éjféli Himnusz",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0354",
+      "word": "Kínai horoszkóp",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0355",
+      "word": "Időzóna-különbség",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0356",
+      "word": "Örök fiatalság",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0357",
+      "word": "Aranyeső",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0358",
+      "word": "Koccintás szembe nézve",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0359",
+      "word": "Sörhas",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0360",
+      "word": "Hajnali kakaskukorékolás",
+      "points": 5,
+      "pack": "party"
+    },
+    {
+      "id": "a_0361",
+      "word": "Csábítás",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0362",
+      "word": "Flörtölés",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0363",
+      "word": "Rúdtánc",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0364",
+      "word": "Sztriptíz",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0365",
+      "word": "Csipkefehérnemű",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0366",
+      "word": "Bilincs",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0367",
+      "word": "Szemkötő",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0368",
+      "word": "Francia csók",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0369",
+      "word": "Szerelem első látásra",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0370",
+      "word": "Vakrandi",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0371",
+      "word": "Szakítás",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0372",
+      "word": "Féltékenység",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0373",
+      "word": "Tinder-randi",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0374",
+      "word": "Melltartó-kikapcsolás",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0375",
+      "word": "Ölben tánc",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0376",
+      "word": "Rúzsfolt az ingen",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0377",
+      "word": "Szívásnyom (kiszívott nyak)",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0378",
+      "word": "Romantikus vacsora",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0379",
+      "word": "Nászút",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0380",
+      "word": "Legénybúcsú",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0381",
+      "word": "Leánybúcsú",
+      "points": 3,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0382",
+      "word": "Félrelépés",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0383",
+      "word": "Egyéjszakás kaland",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0384",
+      "word": "Barátság extrákkal",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0385",
+      "word": "Kínos lebukás",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0386",
+      "word": "Titkos szerető",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0387",
+      "word": "Vágyfokozó",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0388",
+      "word": "Erotikus masszázs",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0389",
+      "word": "Tejszínhab a testen",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0390",
+      "word": "Kamaszszerelem",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0391",
+      "word": "Első csók",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0392",
+      "word": "Szerelmi háromszög",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0393",
+      "word": "Ex-barát felhívása részegen",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0394",
+      "word": "Meztelen fürdőzés",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0395",
+      "word": "Nudista strand",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0396",
+      "word": "Vetkőzős póker",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0397",
+      "word": "Felelsz vagy mersz",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0398",
+      "word": "Üvegezés",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0399",
+      "word": "Gyertyafényes fürdő",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0400",
+      "word": "Bókolás",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0401",
+      "word": "Felszedős duma",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0402",
+      "word": "Kosarat kapni",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0403",
+      "word": "Kihűlt kapcsolat",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0404",
+      "word": "Békülős vacsora",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0405",
+      "word": "Szexi pizsama",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0406",
+      "word": "Harisnyakötő",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0407",
+      "word": "Bőrnadrág",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0408",
+      "word": "Pezsgő eperrel",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0409",
+      "word": "Reggeli az ágyban",
+      "points": 4,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0410",
+      "word": "Hálószobatitok",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0411",
+      "word": "Tiltott gyümölcs",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0412",
+      "word": "Késői hazaérkezés magyarázkodással",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0413",
+      "word": "Félreérthető üzenet",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0414",
+      "word": "Kínos csend a randin",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0415",
+      "word": "Túl sok parfüm",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0416",
+      "word": "Szerelemből házasság",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0417",
+      "word": "Érdekházasság",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0418",
+      "word": "Aranyásó",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0419",
+      "word": "Szívtipró",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0420",
+      "word": "Plátói szerelem",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0421",
+      "word": "Kémia két ember között",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0422",
+      "word": "Másnapos megbánás",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0423",
+      "word": "Elfelejtett évforduló",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0424",
+      "word": "Titkos rajongó",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0425",
+      "word": "Kettős élet",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0426",
+      "word": "Féktelen szenvedély",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0427",
+      "word": "Váratlan kopogás rosszkor",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0428",
+      "word": "Házassági szerződés",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0429",
+      "word": "Anyós látogatása",
+      "points": 5,
+      "pack": "adult"
+    },
+    {
+      "id": "a_0430",
+      "word": "Közös bankszámla",
+      "points": 5,
+      "pack": "adult"
+    }
+  ]
+}

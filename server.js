@@ -1306,6 +1306,10 @@ io.on('connection', (socket) => {
   }
 });
 
+// Attach Activity multiplayer namespace (/activity)
+const attachActivityServer = require('./activity-server');
+attachActivityServer(io);
+
 server.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLanIp();
   console.log('====================================================');
