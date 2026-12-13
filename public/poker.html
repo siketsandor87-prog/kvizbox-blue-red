@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a2e1a" />
+  <title>TEXAS HOLD’EM PÓKER – Baráti Pókerasztal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/poker.css" />
+</head>
+<body>
+  <div class="pk-app">
+    <header class="pk-header">
+      <a href="/" class="pk-back-link">← 🔴🔵 KVIZBOX</a>
+      <div class="pk-brand">🃏 TEXAS <span class="pk-gold">HOLD’EM</span></div>
+      <div class="pk-hdr-right">
+        <button id="pk-btn-help" class="pk-icon-btn" title="Lapok erőssége">❓</button>
+        <button id="pk-btn-mute" class="pk-icon-btn" title="Hang ki/be">🔊</button>
+      </div>
+    </header>
+
+    <main class="pk-main">
+      <!-- ==================== 1. HOME ==================== -->
+      <section id="pk-home" class="pk-screen active">
+        <div class="pk-hero">
+          <h1>🃏 BARÁTI PÓKERASZTAL</h1>
+          <p>Texas Hold’em 2–8 játékosnak, játékzsetonokkal — a saját 2 lapod csak a telefonodon látszik!</p>
+        </div>
+
+        <div class="pk-card pk-home-card">
+          <label class="pk-label" for="pk-input-name">A neved</label>
+          <input id="pk-input-name" class="pk-input" type="text" maxlength="18" placeholder="Pl. Sanyi..." autocomplete="off" />
+
+          <button id="pk-btn-create" class="pk-btn pk-btn-gold">👑 ÚJ PÓKERASZTAL LÉTREHOZÁSA</button>
+
+          <div class="pk-divider"><span>VAGY CSATLAKOZZ KÓDDAL</span></div>
+
+          <div class="pk-join-row">
+            <input id="pk-input-code" class="pk-input pk-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+            <button id="pk-btn-join" class="pk-btn pk-btn-blue">CSATLAKOZÁS</button>
+          </div>
+          <p id="pk-home-error" class="pk-error hidden"></p>
+        </div>
+      </section>
+
+      <!-- ==================== 2. LOBBY ==================== -->
+      <section id="pk-lobby" class="pk-screen">
+        <div class="pk-lobby-top">
+          <div>
+            <div class="pk-small-lbl">ASZTAL KÓDJA</div>
+            <div id="pk-lobby-code" class="pk-big-code">----</div>
+          </div>
+          <div class="pk-qr-box">
+            <img id="pk-lobby-qr" alt="QR kód" />
+            <div id="pk-lobby-url" class="pk-qr-url"></div>
+          </div>
+        </div>
+
+        <div class="pk-lobby-grid">
+          <div class="pk-card">
+            <h3>👥 JÁTÉKOSOK AZ ASZTALNÁL (<span id="pk-player-count">0</span> / 8)</h3>
+            <ul id="pk-players-list" class="pk-players-list"></ul>
+          </div>
+
+          <div class="pk-card">
+            <h3>⚙️ ASZTAL BEÁLLÍTÁSOK</h3>
+            <label class="pk-setting">
+              <span>Kezdő zseton:</span>
+              <select id="pk-set-chips">
+                <option value="1000">1 000 zseton</option>
+                <option value="2000" selected>2 000 zseton</option>
+                <option value="5000">5 000 zseton</option>
+              </select>
+            </label>
+            <label class="pk-setting">
+              <span>Kisvak / Nagyvak:</span>
+              <select id="pk-set-blinds">
+                <option value="10" selected>10 / 20</option>
+                <option value="25">25 / 50</option>
+                <option value="50">50 / 100</option>
+              </select>
+            </label>
+            <label class="pk-setting">
+              <span>📈 Vakok emelkedése (5 leosztásonként):</span>
+              <input id="pk-set-escalate" type="checkbox" checked />
+            </label>
+            <label class="pk-setting">
+              <span>💰 Újravásárlás (Rebuy) engedélyezése:</span>
+              <input id="pk-set-rebuy" type="checkbox" checked />
+            </label>
+            <label class="pk-setting">
+              <span>📺 TV / Asztal mód (Host csak kivetít):</span>
+              <input id="pk-set-tv" type="checkbox" />
+            </label>
+          </div>
+        </div>
+
+        <div class="pk-footer-row">
+          <button id="pk-btn-leave" class="pk-btn pk-btn-dark">← KILÉPÉS</button>
+          <button id="pk-btn-start" class="pk-btn pk-btn-gold">🃏 OSZTÁS INDÍTÁSA</button>
+          <div id="pk-wait-host" class="pk-wait-msg hidden">Várakozás az osztó indítására (min. 2 játékos)...</div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. POKER TABLE ==================== -->
+      <section id="pk-table" class="pk-screen">
+        <!-- Info Strip -->
+        <div class="pk-info-bar">
+          <span id="pk-hand-info">1. leosztás</span>
+          <span id="pk-blinds-info">Vakok: 10 / 20</span>
+          <span id="pk-phase-badge" class="pk-phase-badge">PRE-FLOP</span>
+          <button id="pk-btn-back-lobby" class="pk-mini-btn hidden" type="button">⚙️ Lobby</button>
+        </div>
+
+        <!-- Seats Grid -->
+        <div id="pk-seats" class="pk-seats"></div>
+
+        <!-- Green Felt Center (Pot + 5 Community Cards + Winner Banner) -->
+        <div class="pk-felt">
+          <div class="pk-pot-pill">💰 KASSZA: <strong id="pk-pot-val">0</strong></div>
+          <div id="pk-community" class="pk-community"></div>
+          <div id="pk-winner-banner" class="pk-winner-banner hidden"></div>
+        </div>
+
+        <!-- My Private Hand & Controls -->
+        <div id="pk-my-panel" class="pk-my-panel">
+          <div class="pk-my-hand-row">
+            <div class="pk-my-cards-wrap">
+              <div class="pk-small-lbl">SAJÁT LAPJAID</div>
+              <div id="pk-my-cards" class="pk-my-cards"></div>
+            </div>
+            <div class="pk-my-stats">
+              <div class="pk-my-chips">🪙 <strong id="pk-my-chips">0</strong></div>
+              <button id="pk-btn-peek" class="pk-mini-btn" type="button">👁️ Elrejt</button>
+              <button id="pk-btn-rebuy" class="pk-btn pk-btn-gold pk-rebuy-btn hidden" type="button">💰 ÚJRAVÁSÁRLÁS</button>
+            </div>
+          </div>
+
+          <!-- Betting Controls (visible when it's my turn) -->
+          <div id="pk-actions" class="pk-actions hidden">
+            <div class="pk-act-main">
+              <button id="pk-btn-fold" class="pk-btn pk-btn-red">❌ DOBÁS</button>
+              <button id="pk-btn-call" class="pk-btn pk-btn-blue">✅ PASSZ</button>
+              <button id="pk-btn-raise" class="pk-btn pk-btn-gold">⬆️ EMELÉS</button>
+            </div>
+            <div class="pk-raise-row">
+              <input id="pk-raise-slider" type="range" min="20" max="2000" step="10" value="40" />
+              <div class="pk-quick-raises">
+                <button class="pk-q-btn" data-q="min">Min</button>
+                <button class="pk-q-btn" data-q="half">½ Pot</button>
+                <button class="pk-q-btn" data-q="pot">Pot</button>
+                <button class="pk-q-btn" data-q="allin">ALL-IN</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Showdown Next Hand Button (Host) -->
+          <div id="pk-showdown-bar" class="pk-showdown-bar hidden">
+            <button id="pk-btn-next-hand" class="pk-btn pk-btn-gold">🃏 KÖVETKEZŐ LEOSZTÁS</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hand Rankings Help Modal -->
+  <div id="pk-help-modal" class="pk-modal hidden">
+    <div class="pk-modal-box">
+      <div class="pk-modal-hdr">
+        <h3>🃏 PÓKER LAPOK ERŐSSÉGE (legerősebbtől)</h3>
+        <button id="pk-help-close" class="pk-mini-btn">✕</button>
+      </div>
+      <ol class="pk-rank-list">
+        <li><strong>Royal Flöss</strong> – 10, J, Q, K, A egyszínű</li>
+        <li><strong>Színsor</strong> – 5 egymást követő egyszínű lap</li>
+        <li><strong>Póker</strong> – 4 azonos értékű lap</li>
+        <li><strong>Full House</strong> – 3 azonos + 2 azonos lap</li>
+        <li><strong>Flöss</strong> – 5 egyszínű lap</li>
+        <li><strong>Sor</strong> – 5 egymást követő lap (különböző szín)</li>
+        <li><strong>Drill</strong> – 3 azonos értékű lap</li>
+        <li><strong>Két pár</strong> – 2×2 azonos lap</li>
+        <li><strong>Egy pár</strong> – 2 azonos lap</li>
+        <li><strong>Magas lap</strong> – a legnagyobb értékű lap dönt</li>
+      </ol>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/poker.js"></script>
+</body>
+</html>

@@ -1868,3 +1868,20 @@ html, body {
 }
 .glb-adm-btn:hover { background: rgba(255, 223, 94, 0.35); }
 .glb-adm-del:hover { background: rgba(255, 65, 65, 0.55); }
+
+.party-games-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+@media (max-width: 540px) {
+  .party-games-row { grid-template-columns: 1fr; }
+}
+.menu-btn-poker {
+  background: linear-gradient(180deg, #1b7a4c 0%, #0f4d2f 58%, #072919 100%);
+  border: 2.5px solid #ffdf5e;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 25, 12, 0.85);
+  box-shadow: 0 5px 16px rgba(15, 77, 47, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+}
+.menu-btn-poker:hover { filter: brightness(1.1); }
