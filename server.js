@@ -1405,11 +1405,13 @@ io.on('connection', (socket) => {
   }
 });
 
-// Attach Activity & Poker multiplayer namespaces (/activity, /poker)
+// Attach Activity, Poker & Rummy multiplayer namespaces (/activity, /poker, /rummy)
 const attachActivityServer = require('./activity-server');
 attachActivityServer(io);
 const attachPokerServer = require('./poker-server');
 attachPokerServer(io);
+const attachRummyServer = require('./rummy-server');
+attachRummyServer(io);
 
 server.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLanIp();

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e0d33" />
+  <title>MAGYAR RÖMI (RUMMY) – Társasági Kártyajáték</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/rummy.css" />
+</head>
+<body>
+  <div class="rm-app">
+    <header class="rm-header">
+      <a href="/" class="rm-back-link">← 🔴🔵 KVIZBOX</a>
+      <div class="rm-brand">🎴 MAGYAR <span class="rm-gold">RÖMI</span></div>
+      <div class="rm-hdr-right">
+        <button id="rm-btn-help" class="rm-icon-btn" title="Römi szabályok">❓</button>
+        <button id="rm-btn-mute" class="rm-icon-btn" title="Hang ki/be">🔊</button>
+      </div>
+    </header>
+
+    <main class="rm-main">
+      <!-- ==================== 1. HOME ==================== -->
+      <section id="rm-home" class="rm-screen active">
+        <div class="rm-hero">
+          <h1>🎴 MAGYAR RÖMI (RUMMY)</h1>
+          <p>Klasszikus 2–6 fős Römi 106 lapos paklival (2 Jokerrel) — telefonon, valós időben!</p>
+        </div>
+
+        <div class="rm-card rm-home-card">
+          <label class="rm-label" for="rm-input-name">A neved</label>
+          <input id="rm-input-name" class="rm-input" type="text" maxlength="18" placeholder="Pl. Anna..." autocomplete="off" />
+
+          <button id="rm-btn-create" class="rm-btn rm-btn-gold">👑 ÚJ RÖMI ASZTAL LÉTREHOZÁSA</button>
+
+          <div class="rm-divider"><span>VAGY CSATLAKOZZ KÓDDAL</span></div>
+
+          <div class="rm-join-row">
+            <input id="rm-input-code" class="rm-input rm-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+            <button id="rm-btn-join" class="rm-btn rm-btn-blue">CSATLAKOZÁS</button>
+          </div>
+          <p id="rm-home-error" class="rm-error hidden"></p>
+        </div>
+      </section>
+
+      <!-- ==================== 2. LOBBY ==================== -->
+      <section id="rm-lobby" class="rm-screen">
+        <div class="rm-lobby-top">
+          <div>
+            <div class="rm-small-lbl">RÖMI ASZTAL KÓD</div>
+            <div id="rm-lobby-code" class="rm-big-code">----</div>
+          </div>
+          <div class="rm-qr-box">
+            <img id="rm-lobby-qr" alt="QR kód" />
+            <div id="rm-lobby-url" class="rm-qr-url"></div>
+          </div>
+        </div>
+
+        <div class="rm-lobby-grid">
+          <div class="rm-card">
+            <h3>👥 JÁTÉKOSOK (<span id="rm-player-count">0</span> / 6)</h3>
+            <ul id="rm-players-list" class="rm-players-list"></ul>
+          </div>
+
+          <div class="rm-card">
+            <h3>⚙️ RÖMI BEÁLLÍTÁSOK</h3>
+            <label class="rm-setting">
+              <span>Kezdő lapok száma:</span>
+              <select id="rm-set-handsize">
+                <option value="14" selected>14 lap (Klasszikus)</option>
+                <option value="10">10 lap (Gyors)</option>
+              </select>
+            </label>
+            <label class="rm-setting">
+              <span>Első lerakás minimum pont:</span>
+              <select id="rm-set-openpts">
+                <option value="0">0 pont (Kezdőbarát)</option>
+                <option value="30" selected>30 pont (Klasszikus)</option>
+                <option value="51">51 pont (Profi)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="rm-footer-row">
+          <button id="rm-btn-leave" class="rm-btn rm-btn-dark">← KILÉPÉS</button>
+          <button id="rm-btn-start" class="rm-btn rm-btn-gold">🎴 OSZTÁS INDÍTÁSA</button>
+          <div id="rm-wait-host" class="rm-wait-msg hidden">Várakozás a játékvezető indítására (min. 2 fő)...</div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. RUMMY TABLE ==================== -->
+      <section id="rm-table" class="rm-screen">
+        <!-- Players Bar -->
+        <div id="rm-players-bar" class="rm-players-bar"></div>
+
+        <!-- Status Prompt -->
+        <div id="rm-status-banner" class="rm-status-banner">Várakozás...</div>
+        <div id="rm-msg-toast" class="rm-msg-toast hidden"></div>
+
+        <!-- Center Table: Stock + Discard + Melds -->
+        <div class="rm-board">
+          <div class="rm-piles">
+            <button id="rm-btn-draw-stock" class="rm-pile-btn" type="button">
+              <div class="rm-card-tile back"></div>
+              <span class="rm-pile-lbl">TALON (<span id="rm-stock-cnt">0</span>)</span>
+            </button>
+            <button id="rm-btn-draw-discard" class="rm-pile-btn" type="button">
+              <div id="rm-discard-slot"></div>
+              <span class="rm-pile-lbl">DOBÓPAKLI</span>
+            </button>
+          </div>
+
+          <div class="rm-melds-area">
+            <div class="rm-small-lbl" style="margin-bottom:6px;">LERAKOTT SOROK &amp; SZETTEK <span style="opacity:0.7">(kattints rá lap hozzáillesztéséhez!)</span></div>
+            <div id="rm-melds-list" class="rm-melds-list"></div>
+          </div>
+        </div>
+
+        <!-- Round Over Box -->
+        <div id="rm-round-over" class="rm-round-over hidden">
+          <h2 id="rm-winner-msg">🏆 KÖR GYŐZTESE!</h2>
+          <div id="rm-round-scores" class="rm-round-scores"></div>
+          <div class="rm-footer-row" style="justify-content:center;margin-top:10px;">
+            <button id="rm-btn-next-round" class="rm-btn rm-btn-gold hidden">🎴 KÖVETKEZŐ KÖR</button>
+            <button id="rm-btn-back-lobby" class="rm-btn rm-btn-dark hidden">⚙️ LOBBY</button>
+          </div>
+        </div>
+
+        <!-- My Hand Panel -->
+        <div class="rm-hand-panel">
+          <div class="rm-hand-hdr">
+            <span class="rm-small-lbl">SAJÁT LAPJAID (<span id="rm-hand-cnt">0</span>)</span>
+            <div class="rm-sort-btns">
+              <button id="rm-sort-rank" class="rm-mini-btn" type="button">🔢 Érték</button>
+              <button id="rm-sort-suit" class="rm-mini-btn" type="button">♠️ Szín</button>
+              <button id="rm-clear-sel" class="rm-mini-btn" type="button">✕ Kijelölés törlése</button>
+            </div>
+          </div>
+          <div id="rm-my-hand" class="rm-my-hand"></div>
+          <div class="rm-hand-actions">
+            <button id="rm-btn-meld" class="rm-btn rm-btn-green" disabled>📤 LERAKÁS (0 lap)</button>
+            <button id="rm-btn-discard" class="rm-btn rm-btn-red" disabled>⬇️ DOBÁS (1 lap)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="rm-help-modal" class="rm-modal hidden">
+    <div class="rm-modal-box">
+      <div class="rm-modal-hdr">
+        <h3>🎴 MAGYAR RÖMI – GYORS SZABÁLYOK</h3>
+        <button id="rm-help-close" class="rm-mini-btn">✕</button>
+      </div>
+      <ul class="rm-help-list">
+        <li><strong>1. Húzás:</strong> A köröd elején kattints a <strong>TALONRA</strong> vagy a <strong>DOBÓPAKLIRA</strong>!</li>
+        <li><strong>2. Lerakás (opcionális):</strong> Jelölj ki min. 3 lapot a kezedben és nyomd meg a <strong>📤 LERAKÁS</strong> gombot:
+          <br/>• <em>Szett (Terc/Kvart):</em> 3–4 azonos érték, különböző színben (pl. 7♠ 7♥ 7♦)
+          <br/>• <em>Sor:</em> 3+ egymást követő egyszínű lap (pl. 4♥ 5♥ 6♥)
+          <br/>• A <strong>🃏 JOKER</strong> bármelyik lapot helyettesíti!</li>
+        <li><strong>3. Hozzáillesztés:</strong> Ha már leraktál, jelölj ki 1+ lapot, majd kattints az asztalon lévő sorra/szettre!</li>
+        <li><strong>4. Dobás:</strong> A köröd végén jelölj ki 1 lapot és nyomd meg a <strong>⬇️ DOBÁS</strong> gombot.</li>
+        <li><strong>Cél:</strong> Aki elsőként lerakja/eldobja az összes lapját, megnyeri a kört! A többiek kezében maradt lapok büntetőpontot érnek.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/rummy.js"></script>
+</body>
+</html>

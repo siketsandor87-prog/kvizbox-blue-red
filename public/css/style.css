@@ -1871,10 +1871,10 @@ html, body {
 
 .party-games-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
 }
-@media (max-width: 540px) {
+@media (max-width: 600px) {
   .party-games-row { grid-template-columns: 1fr; }
 }
 .menu-btn-poker {
@@ -1885,3 +1885,12 @@ html, body {
   box-shadow: 0 5px 16px rgba(15, 77, 47, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.3);
 }
 .menu-btn-poker:hover { filter: brightness(1.1); }
+
+.menu-btn-rummy {
+  background: linear-gradient(180deg, #3a2b8c 0%, #241963 58%, #150e3d 100%);
+  border: 2.5px solid #24e5ff;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(10, 5, 35, 0.85);
+  box-shadow: 0 5px 16px rgba(36, 229, 255, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+}
+.menu-btn-rummy:hover { filter: brightness(1.1); }
