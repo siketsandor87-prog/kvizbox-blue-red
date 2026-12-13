@@ -114,7 +114,24 @@ app.get('/api/kids-questions', (req, res) => {
 // ==================== GOOGLE AUTH & LEADERBOARD ====================
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 const SESSION_SECRET = (process.env.SESSION_SECRET || (GOOGLE_CLIENT_ID ? `kvizbox_${GOOGLE_CLIENT_ID}` : 'kvizbox_local_dev_secret_key')).trim();
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 const LEADERBOARD_PATH = path.join(__dirname, 'data', 'leaderboard.json');
+
+let pgPool = null;
+if (DATABASE_URL) {
+  try {
+    const { Pool } = require('pg');
+    pgPool = new Pool({
+      connectionString: DATABASE_URL,
+      ssl: DATABASE_URL.includes('localhost') || DATABASE_URL.includes('127.0.0.1')
+        ? false
+        : { rejectUnauthorized: false }
+    });
+    console.log('PostgreSQL pool configured for persistent leaderboard.');
+  } catch (e) {
+    console.error('Failed to init pg Pool:', e.message);
+  }
+}
 
 function loadLeaderboardStore() {
   try {
@@ -130,6 +147,41 @@ function loadLeaderboardStore() {
 
 let leaderboardStore = loadLeaderboardStore();
 
+async function initPostgresLeaderboard() {
+  if (!pgPool) return;
+  try {
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS leaderboard_users (
+        sub TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        picture TEXT,
+        best_score INTEGER NOT NULL DEFAULT 0,
+        best_round INTEGER NOT NULL DEFAULT 0,
+        games_played INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    const res = await pgPool.query('SELECT * FROM leaderboard_users');
+    for (const row of res.rows) {
+      leaderboardStore.users[row.sub] = {
+        sub: row.sub,
+        name: row.name,
+        picture: row.picture || null,
+        bestScore: Number(row.best_score) || 0,
+        bestRound: Number(row.best_round) || 0,
+        gamesPlayed: Number(row.games_played) || 0,
+        createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+        updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : new Date().toISOString()
+      };
+    }
+    console.log(`Loaded ${res.rows.length} persistent leaderboard users from PostgreSQL.`);
+  } catch (e) {
+    console.error('PostgreSQL leaderboard init error:', e.message);
+  }
+}
+initPostgresLeaderboard();
+
 function saveLeaderboardStore() {
   try {
     const tmp = LEADERBOARD_PATH + '.tmp';
@@ -140,8 +192,42 @@ function saveLeaderboardStore() {
   }
 }
 
+async function persistUser(user) {
+  saveLeaderboardStore();
+  if (!pgPool || !user) return;
+  try {
+    await pgPool.query(`
+      INSERT INTO leaderboard_users (sub, name, picture, best_score, best_round, games_played, created_at, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      ON CONFLICT (sub) DO UPDATE SET
+        name = EXCLUDED.name,
+        picture = COALESCE(EXCLUDED.picture, leaderboard_users.picture),
+        best_score = GREATEST(leaderboard_users.best_score, EXCLUDED.best_score),
+        best_round = GREATEST(leaderboard_users.best_round, EXCLUDED.best_round),
+        games_played = GREATEST(leaderboard_users.games_played, EXCLUDED.games_played),
+        updated_at = EXCLUDED.updated_at
+    `, [
+      user.sub,
+      user.name,
+      user.picture || null,
+      user.bestScore || 0,
+      user.bestRound || 0,
+      user.gamesPlayed || 0,
+      user.createdAt || new Date().toISOString(),
+      user.updatedAt || new Date().toISOString()
+    ]);
+  } catch (e) {
+    console.error('PostgreSQL persistUser error:', e.message);
+  }
+}
+
 function signSessionToken(payload) {
-  const data = { ...payload, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 };
+  const data = {
+    sub: payload.sub,
+    name: payload.name || 'Játékos',
+    picture: payload.picture || null,
+    exp: Date.now() + 90 * 24 * 60 * 60 * 1000
+  };
   const b64 = Buffer.from(JSON.stringify(data), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(b64).digest('base64url');
   return `${b64}.${sig}`;
@@ -166,7 +252,41 @@ function getAuthUserFromReq(req) {
   if (!hdr.startsWith('Bearer ')) return null;
   const payload = verifySessionToken(hdr.slice(7).trim());
   if (!payload) return null;
-  return leaderboardStore.users[payload.sub] || null;
+
+  let user = leaderboardStore.users[payload.sub];
+  const localBest = Math.max(0, Math.min(500000, Math.floor(Number(req.headers['x-local-best']) || 0)));
+  const localRound = Math.max(0, Math.min(500, Math.floor(Number(req.headers['x-local-round']) || 0)));
+
+  // Self-heal user record from signed session token if server restarted on ephemeral storage
+  if (!user) {
+    user = {
+      sub: payload.sub,
+      name: String(payload.name || 'Játékos').slice(0, 28),
+      picture: payload.picture || null,
+      bestScore: localBest,
+      bestRound: localRound,
+      gamesPlayed: localBest > 0 ? 1 : 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    leaderboardStore.users[payload.sub] = user;
+    persistUser(user);
+  } else {
+    let changed = false;
+    if (localBest > (user.bestScore || 0)) {
+      user.bestScore = localBest;
+      changed = true;
+    }
+    if (localRound > (user.bestRound || 0)) {
+      user.bestRound = localRound;
+      changed = true;
+    }
+    if (changed) {
+      user.updatedAt = new Date().toISOString();
+      persistUser(user);
+    }
+  }
+  return user;
 }
 
 function getSortedLeaderboard() {
@@ -250,9 +370,9 @@ app.post('/api/auth/google', async (req, res) => {
       }
       user.updatedAt = new Date().toISOString();
     }
-    saveLeaderboardStore();
+    await persistUser(user);
 
-    const token = signSessionToken({ sub });
+    const token = signSessionToken({ sub, name: user.name, picture: user.picture });
     const { rank, totalPlayers } = getUserRank(sub);
     res.json({ ok: true, token, user: publicUser(user), rank, totalPlayers });
   } catch (err) {
@@ -268,7 +388,7 @@ app.get('/api/auth/me', (req, res) => {
   res.json({ ok: true, user: publicUser(user), rank, totalPlayers });
 });
 
-app.post('/api/scores', (req, res) => {
+app.post('/api/scores', async (req, res) => {
   const user = getAuthUserFromReq(req);
   if (!user) return res.status(401).json({ ok: false, error: 'A rekord mentéséhez jelentkezz be Google fiókkal.' });
 
@@ -285,7 +405,7 @@ app.post('/api/scores', (req, res) => {
     user.bestRound = round;
   }
   user.updatedAt = new Date().toISOString();
-  saveLeaderboardStore();
+  await persistUser(user);
 
   const { rank, totalPlayers } = getUserRank(user.sub);
   res.json({ ok: true, isNewRecord, user: publicUser(user), rank, totalPlayers });

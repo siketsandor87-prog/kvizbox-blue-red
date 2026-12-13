@@ -525,6 +525,16 @@
     }
   }
 
+  function getAuthHeaders(extra = {}) {
+    const h = { ...extra };
+    if (auth.token) {
+      h.Authorization = `Bearer ${auth.token}`;
+      h['x-local-best'] = String(solo.bestScore || 0);
+      h['x-local-round'] = String(Number(localStorage.getItem('kvizbox_solo_best_round') || 0));
+    }
+    return h;
+  }
+
   async function initGoogleAuth() {
     try {
       const cfgRes = await fetch('/api/auth/config');
@@ -542,20 +552,23 @@
     if (auth.token) {
       try {
         const meRes = await fetch('/api/auth/me', {
-          headers: { Authorization: `Bearer ${auth.token}` }
+          headers: getAuthHeaders()
         });
         if (meRes.ok) {
           const data = await meRes.json();
           if (data.ok && data.user) {
             auth.user = data.user;
             auth.rank = data.rank;
+            if ((data.user.bestRound || 0) > Number(localStorage.getItem('kvizbox_solo_best_round') || 0)) {
+              localStorage.setItem('kvizbox_solo_best_round', String(data.user.bestRound));
+            }
           }
-        } else {
+        } else if (meRes.status === 401) {
           auth.token = null;
           localStorage.removeItem('kvizbox_auth_token');
         }
       } catch {
-        // offline or transient
+        // offline or transient — keep token
       }
     }
     renderAuthUI();
@@ -584,10 +597,7 @@
     try {
       const res = await fetch('/api/scores', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${auth.token}`
-        },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ score, round, mode: gameMode })
       });
       if (!res.ok) return;
@@ -595,9 +605,21 @@
       if (data.ok && data.user) {
         auth.user = data.user;
         auth.rank = data.rank;
+        if ((data.user.bestScore || 0) > solo.bestScore) {
+          solo.bestScore = data.user.bestScore;
+          localStorage.setItem('kvizbox_solo_best', String(solo.bestScore));
+          els.soloBestLabel.textContent = solo.bestScore;
+        }
+        if ((data.user.bestRound || 0) > Number(localStorage.getItem('kvizbox_solo_best_round') || 0)) {
+          localStorage.setItem('kvizbox_solo_best_round', String(data.user.bestRound));
+        }
         renderAuthUI();
         if (data.isNewRecord && score > 0) {
           els.gameoverRecordBadge.textContent = `🏆 ÚJ GOOGLE REKORD! #${data.rank}. hely a ranglistán!`;
+          els.gameoverRecordBadge.classList.remove('hidden');
+        } else if (score === 0 && gameMode === 'solo' && solo.settings.allowStop) {
+          els.gameoverRecordBadge.textContent = `💡 Kiestél (0 PT) — a pontok biztosításához a 3. kérdés után válaszd a MEGÁLL gombot! (#${data.rank}. hely • Rekord: ${data.user.bestScore} PT)`;
+          els.gameoverRecordBadge.classList.add('guest-tip');
           els.gameoverRecordBadge.classList.remove('hidden');
         } else if (data.rank) {
           els.gameoverRecordBadge.textContent = `☁️ Mentve a Google fiókodhoz • #${data.rank}. hely (${data.user.bestScore} PT)`;
@@ -617,7 +639,7 @@
     showScreen('leaderboard');
 
     try {
-      const headers = auth.token ? { Authorization: `Bearer ${auth.token}` } : {};
+      const headers = getAuthHeaders();
       const res = await fetch('/api/leaderboard', { headers });
       const data = await res.json();
       if (!data.ok) throw new Error();
@@ -1117,12 +1139,14 @@
     els.gameoverLeaderboard.classList.add('hidden');
     els.gameoverRecordBadge.classList.add('hidden');
 
-    const finalScore = stoppedWithPoints ? solo.score : 0;
     const survived = stoppedWithPoints ? solo.roundNumber : Math.max(0, solo.roundNumber - 1);
+    // If allowStop is disabled, player cannot cash out, so credit their highest reached ladder score
+    const noStopModeScore = (!solo.settings.allowStop && survived > 0) ? getLadderValue(survived) : 0;
+    const finalScore = stoppedWithPoints ? solo.score : noStopModeScore;
 
     if (solo.isKidsMode) {
-      if (stoppedWithPoints && solo.score > solo.kidsBestScore) {
-        solo.kidsBestScore = solo.score;
+      if (finalScore > solo.kidsBestScore) {
+        solo.kidsBestScore = finalScore;
         localStorage.setItem('kvizbox_kids_best', String(solo.kidsBestScore));
         if (els.kidsBestLabel) els.kidsBestLabel.textContent = solo.kidsBestScore;
       }
@@ -1137,10 +1161,13 @@
         els.gameoverSubtitle.textContent = `${survived} helyes választ találtál el! Próbáld újra! • Gyerek rekord: ${solo.kidsBestScore} PONT`;
       }
     } else {
-      if (stoppedWithPoints && solo.score > solo.bestScore) {
-        solo.bestScore = solo.score;
+      if (finalScore > solo.bestScore) {
+        solo.bestScore = finalScore;
         localStorage.setItem('kvizbox_solo_best', String(solo.bestScore));
         els.soloBestLabel.textContent = solo.bestScore;
+      }
+      if (survived > Number(localStorage.getItem('kvizbox_solo_best_round') || 0)) {
+        localStorage.setItem('kvizbox_solo_best_round', String(survived));
       }
 
       submitScoreToAccount(finalScore, survived, 'solo');
