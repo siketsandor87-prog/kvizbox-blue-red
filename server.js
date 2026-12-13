@@ -1416,6 +1416,10 @@ const attachPartyGames = require('./party-games-server');
 attachPartyGames(io);
 const attachCrowdGames = require('./crowd-games-server');
 attachCrowdGames(io);
+const attachHonfoglalo = require('./honfoglalo-server');
+attachHonfoglalo(io);
+const attachSocialGames = require('./social-games-server');
+attachSocialGames(io);
 
 server.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLanIp();

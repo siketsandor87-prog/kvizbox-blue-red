@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>💩 SZ@R DÖNTÉSEK – Bulijáték</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .bc-hand { display:flex; flex-direction:column; gap:8px; width:100%; }
+    .bc-card-btn {
+      text-align:left; padding:12px 14px; border-radius:14px;
+      background:rgba(15,23,42,0.8); border:2px solid rgba(255,255,255,0.16);
+      color:#fff; font-weight:700; font-size:0.88rem; cursor:pointer;
+    }
+    .bc-card-btn.selected { border-color:#facc15; background:rgba(250,204,21,0.16); }
+    .bc-target-btn.selected { border-color:#22c55e !important; background:rgba(34,197,94,0.25) !important; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">💩 SZ@R <span class="pg-gold">DÖNTÉSEK</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero">
+        <h1>💩 SZ@R DÖNTÉSEK</h1>
+        <p>Válassz egy kínos kérdéskártyát és célozz be egy barátodat! Ha beismeri (IGEN), pontot kapsz — közben a többiek tippelhetnek, mit fog mondani!</p>
+      </div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Dávid..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ SZOBA LÉTREHOZÁSA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row">
+          <input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" />
+          <button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-grid-2">
+        <div class="pg-card">
+          <h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span>) – min. 2 fő</h3>
+          <ul id="lb-players" class="pg-chips"></ul>
+        </div>
+        <div class="pg-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="pg-setting"><span>🌶️ 18+ Pikáns kártyák:</span><input id="set-adult" type="checkbox" /></label>
+          <label class="pg-setting"><span>🍻 Think &amp; Drink (mellélövés / passz = korty):</span><input id="set-drinks" type="checkbox" checked /></label>
+        </div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">💩 INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <span id="g-round" class="pg-lbl">1. kör</span>
+        <div id="g-status" class="pg-wait" style="color:#fde047;font-weight:800;"></div>
+
+        <!-- Questioner chooses card + target -->
+        <div id="choose-box" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:10px;">
+          <div class="pg-lbl">1. Válassz 1 kártyát a kezedből:</div>
+          <div id="hand-list" class="bc-hand"></div>
+          <div class="pg-lbl">2. Kit kérdezel meg?</div>
+          <div id="target-grid" class="pg-opt-grid"></div>
+          <label class="pg-setting" style="justify-content:center;gap:10px;">
+            <input id="chk-double" type="checkbox" />
+            <span>🔥 DUPLÁZÓ TÉT (+2 pont ha IGEN, 2 korty ha NEM!)</span>
+          </label>
+          <button id="btn-ask" class="pg-btn pg-btn-gold" disabled>🎯 KÉRDÉS FELTEVÉSE!</button>
+        </div>
+
+        <!-- Active Question Display -->
+        <div id="active-q" class="pg-prompt-box hidden"></div>
+
+        <!-- Target Answers -->
+        <div id="answer-box" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:8px;">
+          <button id="btn-ans-yes" class="pg-btn pg-btn-green">🔥 IGEN! (Beismerem!)</button>
+          <button id="btn-ans-no" class="pg-btn pg-btn-red">😇 NEM! (Kizárt!)</button>
+          <button id="btn-ans-pass" class="pg-btn pg-btn-dark">🙈 PASSZ (1× használható)</button>
+        </div>
+
+        <!-- Crowd Betting -->
+        <div id="bet-box" class="hidden" style="width:100%;text-align:center;">
+          <div class="pg-lbl" style="margin-bottom:6px;">🎲 TIPPELJ (+1 pontért): Mit fog válaszolni?</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button id="btn-bet-yes" class="pg-btn pg-btn-green">👍 IGEN-t mond</button>
+            <button id="btn-bet-no" class="pg-btn pg-btn-red">👎 NEM-et mond</button>
+          </div>
+        </div>
+
+        <div id="res-box" class="pg-wait hidden" style="font-size:1.05rem;color:#86efac;font-weight:800;"></div>
+        <button id="btn-next" class="pg-btn pg-btn-gold hidden">➡️ KÖVETKEZŐ KÖR</button>
+
+        <div id="scores" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/badchoices');
+    const $ = id => document.getElementById(id);
+    let myId = null, myHand = [], selCard = null, selTarget = null, netUrl = location.origin;
+
+    const saved = localStorage.getItem('kvizbox_player_name');
+    if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room');
+    if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function loadQR(code) {
+      const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin;
+      const url = `${base}/badchoices.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    function updateAskBtn() {
+      $('btn-ask').disabled = !(selCard !== null && selTarget !== null);
+    }
+
+    socket.on('bc:hand', ({ hand }) => {
+      myHand = hand || [];
+      selCard = null;
+      selTarget = null;
+      $('chk-double').checked = false;
+      $('hand-list').innerHTML = myHand.map((txt, i) => `<button type="button" class="bc-card-btn" data-i="${i}">💩 ${esc(txt)}</button>`).join('');
+      $('hand-list').querySelectorAll('button').forEach(b => b.onclick = () => {
+        selCard = Number(b.dataset.i);
+        $('hand-list').querySelectorAll('button').forEach(x => x.classList.toggle('selected', x === b));
+        updateAskBtn();
+      });
+      updateAskBtn();
+    });
+
+    socket.on('bc:state', st => {
+      const me = st.players.find(p => p.id === myId);
+      const isHost = Boolean(me?.isHost);
+
+      if (st.phase === 'lobby') {
+        show('lobby');
+        $('lb-code').textContent = st.code;
+        $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '💩 '}${esc(p.name)}</li>`).join('');
+        $('set-adult').checked = Boolean(st.settings.adult);
+        $('set-drinks').checked = Boolean(st.settings.drinks);
+        $('set-adult').disabled = !isHost;
+        $('set-drinks').disabled = !isHost;
+        $('btn-start').classList.toggle('hidden', !isHost);
+        $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2);
+        return;
+      }
+
+      show('game');
+      $('g-round').textContent = `${st.round}. kör • Kérdező: ${st.questionerName}`;
+
+      const iAmQ = st.questionerId === myId;
+      const iAmT = st.targetId === myId;
+
+      $('choose-box').classList.toggle('hidden', !(st.phase === 'choose' && iAmQ));
+      $('active-q').classList.toggle('hidden', st.phase === 'choose');
+      $('answer-box').classList.toggle('hidden', !(st.phase === 'answer' && (iAmT || isHost)));
+      $('bet-box').classList.toggle('hidden', !(st.phase === 'answer' && !iAmT && !iAmQ && !me?.hasBet));
+      $('res-box').classList.toggle('hidden', st.phase !== 'reveal');
+      $('btn-next').classList.toggle('hidden', !(isHost && (st.phase === 'reveal' || st.phase === 'choose')));
+      $('btn-next').textContent = st.phase === 'choose' ? '⏭️ KÖR ÁTUGRÁSA (HOST)' : '➡️ KÖVETKEZŐ KÖR';
+
+      if (st.phase === 'choose') {
+        $('g-status').textContent = iAmQ ? '🎯 Te vagy a Kérdező! Válassz kártyát és célpontot!' : `⏳ ${st.questionerName} épp választ egy kínos kártyát...`;
+        if (iAmQ) {
+          $('target-grid').innerHTML = st.players.filter(p => p.id !== myId).map(p =>
+            `<button type="button" class="pg-opt-btn bc-target-btn ${selTarget === p.id ? 'selected' : ''}" data-id="${p.id}">👉 ${esc(p.name)}</button>`
+          ).join('');
+          $('target-grid').querySelectorAll('button').forEach(b => b.onclick = () => {
+            selTarget = b.dataset.id;
+            $('target-grid').querySelectorAll('button').forEach(x => x.classList.toggle('selected', x === b));
+            updateAskBtn();
+          });
+        }
+      } else if (st.phase === 'answer') {
+        $('g-status').textContent = `${st.questionerName} kérdezi ${st.targetName}-t${st.isDouble ? ' 🔥 (DUPLÁZÓ TÉT!)' : ''}:`;
+        $('active-q').textContent = `💩 ${st.activeCard}`;
+        const tObj = st.players.find(p => p.id === st.targetId);
+        $('btn-ans-pass').classList.toggle('hidden', !(tObj && tObj.passLeft > 0));
+      } else if (st.phase === 'reveal') {
+        $('g-status').textContent = `${st.questionerName} → ${st.targetName} (Tippelők: 👍${st.betCounts.yes} / 👎${st.betCounts.no})`;
+        $('active-q').textContent = `💩 ${st.activeCard}`;
+        $('res-box').textContent = st.lastResult;
+      }
+
+      const top = [...st.players].sort((a, b) => b.score - a.score);
+      $('scores').innerHTML = `<div class="pg-chips" style="justify-content:center;">${top.map((p, i) =>
+        `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${i === 0 ? '👑 ' : ''}${esc(p.name)}: ${p.score} pt</span>`
+      ).join('')}</div>`;
+    });
+
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => {
+      const name = $('in-name').value.trim(); if (!name) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('bc:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } });
+    };
+    $('btn-join').onclick = () => {
+      const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase();
+      if (!name || code.length < 4) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('bc:join', { code, name }, r => {
+        if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; }
+        myId = r.playerId; loadQR(r.code);
+      });
+    };
+    const emitSet = () => socket.emit('bc:settings', { adult: $('set-adult').checked, drinks: $('set-drinks').checked });
+    $('set-adult').onchange = emitSet;
+    $('set-drinks').onchange = emitSet;
+    $('btn-start').onclick = () => socket.emit('bc:start');
+    $('btn-ask').onclick = () => {
+      if (selCard === null || !selTarget) return;
+      window.kvizSound?.buttonClick('blue');
+      socket.emit('bc:ask', { cardIdx: selCard, targetId: selTarget, isDouble: $('chk-double').checked });
+    };
+    $('btn-ans-yes').onclick = () => { window.kvizSound?.victory(); socket.emit('bc:answer', { answer: 'yes' }); };
+    $('btn-ans-no').onclick = () => { window.kvizSound?.wrong(); socket.emit('bc:answer', { answer: 'no' }); };
+    $('btn-ans-pass').onclick = () => { socket.emit('bc:answer', { answer: 'pass' }); };
+    $('btn-bet-yes').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('bc:bet', { guess: 'yes' }); };
+    $('btn-bet-no').onclick = () => { window.kvizSound?.buttonClick('red'); socket.emit('bc:bet', { guess: 'no' }); };
+    $('btn-next').onclick = () => socket.emit('bc:next');
+    $('btn-leave').onclick = () => { socket.emit('bc:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

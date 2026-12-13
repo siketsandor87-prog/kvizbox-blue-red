@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>⚡ 20 MÁSODPERC TOTÁLKÁOSZ – Csapat Bulijáték</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .ch-clocks { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; }
+    .ch-clock {
+      padding:14px 10px; border-radius:16px; text-align:center;
+      background:rgba(15,23,42,0.8); border:3px solid rgba(255,255,255,0.15);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .ch-clock.red { border-color:#ef4444; }
+    .ch-clock.blue { border-color:#3b82f6; }
+    .ch-clock.active { transform:scale(1.03); box-shadow:0 0 26px rgba(250,204,21,0.55); background:rgba(30,41,59,0.95); }
+    .ch-time { font-size:2.2rem; font-weight:900; color:#fde047; margin:4px 0; }
+    .ch-score { font-size:0.82rem; font-weight:800; opacity:0.9; }
+    .ch-teams-pick { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; }
+    .ch-tbox { padding:12px; border-radius:14px; background:rgba(15,23,42,0.75); border:2px solid #fff; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">⚡ 20 MP <span class="pg-gold">TOTÁLKÁOSZ</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero">
+        <h1>⚡ 20 MÁSODPERC TOTÁLKÁOSZ</h1>
+        <p>Piros vs. Kék csapat! Mindkét csapat 20 másodperccel indul: oldjátok meg a villámgyors kihívást és adjátok át az órát — akinek előbb elfogy a 20 mp, veszít!</p>
+      </div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Kriszti..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ KÁOSZ SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row">
+          <input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" />
+          <button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;">
+        <h3 style="margin-bottom:8px;">⚡ CSAPATOK (kattints a váltáshoz!) – 2–30+ fő</h3>
+        <div class="ch-teams-pick">
+          <div id="pick-red" class="ch-tbox" style="border-color:#ef4444;">
+            <h4 style="color:#f87171;margin-bottom:6px;">🔴 PIROS CSAPAT (<span id="cnt-red">0</span>)</h4>
+            <div id="list-red" class="pg-chips"></div>
+          </div>
+          <div id="pick-blue" class="ch-tbox" style="border-color:#3b82f6;">
+            <h4 style="color:#60a5fa;margin-bottom:6px;">🔵 KÉK CSAPAT (<span id="cnt-blue">0</span>)</h4>
+            <div id="list-blue" class="pg-chips"></div>
+          </div>
+        </div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">⚡ TOTÁLKÁOSZ INDÍTÁSA!</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <span id="g-round" class="pg-lbl">1. kör</span>
+
+        <div class="ch-clocks">
+          <div id="clk-red" class="ch-clock red">
+            <strong style="color:#f87171;">🔴 PIROS</strong>
+            <div id="t-red" class="ch-time">20.0</div>
+            <div id="s-red" class="ch-score">🏆 0 győzelem</div>
+          </div>
+          <div id="clk-blue" class="ch-clock blue">
+            <strong style="color:#60a5fa;">🔵 KÉK</strong>
+            <div id="t-blue" class="ch-time">20.0</div>
+            <div id="s-blue" class="ch-score">🏆 0 győzelem</div>
+          </div>
+        </div>
+
+        <div id="turn-banner" class="pg-wait" style="font-size:1.05rem;font-weight:900;color:#fde047;"></div>
+        <div id="g-challenge" class="pg-prompt-box" style="font-size:1.18rem;"></div>
+
+        <button id="btn-pass" class="pg-btn pg-btn-green hidden" style="font-size:1.25rem;padding:18px 28px;width:100%;max-width:400px;">
+          ✅ KÉSZ! ÁTADÁS A MÁSIK CSAPATNAK!
+        </button>
+
+        <div id="res-msg" class="pg-wait hidden" style="font-size:1.1rem;color:#86efac;font-weight:900;"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button id="btn-next" class="pg-btn pg-btn-gold hidden">🔄 KÖVETKEZŐ 20 MP KÖR</button>
+          <button id="btn-back-lb" class="pg-btn pg-btn-dark hidden">⚙️ LOBBY</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/chaos');
+    const $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin, lastPhase = null, lastChallenge = '';
+
+    const saved = localStorage.getItem('kvizbox_player_name');
+    if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room');
+    if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function loadQR(code) {
+      const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin;
+      const url = `${base}/chaos.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    socket.on('ch:state', st => {
+      const me = st.players.find(p => p.id === myId);
+      const isHost = Boolean(me?.isHost);
+
+      if (st.phase === 'lobby') {
+        show('lobby');
+        $('lb-code').textContent = st.code;
+        const reds = st.players.filter(p => p.team === 'red');
+        const blues = st.players.filter(p => p.team === 'blue');
+        $('cnt-red').textContent = reds.length;
+        $('cnt-blue').textContent = blues.length;
+        $('list-red').innerHTML = reds.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : ''}${esc(p.name)}</span>`).join('');
+        $('list-blue').innerHTML = blues.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : ''}${esc(p.name)}</span>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost);
+        $('wait-msg').classList.toggle('hidden', isHost);
+        return;
+      }
+
+      show('game');
+      $('g-round').textContent = `${st.round}. Totálkáosz kör`;
+      $('t-red').textContent = st.redTime.toFixed(1) + 's';
+      $('t-blue').textContent = st.blueTime.toFixed(1) + 's';
+      $('s-red').textContent = `🏆 ${st.redScore} győzelem`;
+      $('s-blue').textContent = `🏆 ${st.blueScore} győzelem`;
+      $('clk-red').classList.toggle('active', st.phase === 'playing' && st.activeTeam === 'red');
+      $('clk-blue').classList.toggle('active', st.phase === 'playing' && st.activeTeam === 'blue');
+
+      if (st.phase === 'playing') {
+        if (st.challenge !== lastChallenge) window.kvizSound?.tick(true);
+        $('turn-banner').textContent = st.activeTeam === 'red' ? '🔥 A 🔴 PIROS CSAPAT KETYEG! GYORSAN!' : '🔥 A 🔵 KÉK CSAPAT KETYEG! GYORSAN!';
+        $('g-challenge').textContent = `⚡ ${st.challenge}`;
+        const canPass = isHost || me?.team === st.activeTeam;
+        $('btn-pass').classList.toggle('hidden', !canPass);
+        $('res-msg').classList.add('hidden');
+        $('btn-next').classList.add('hidden');
+        $('btn-back-lb').classList.add('hidden');
+      } else {
+        if (lastPhase !== 'round_over') window.kvizSound?.victory();
+        $('turn-banner').textContent = '💥 KÖR VÉGE!';
+        $('g-challenge').textContent = `⚡ Utolsó feladat: ${st.challenge}`;
+        $('btn-pass').classList.add('hidden');
+        $('res-msg').textContent = st.lastResult;
+        $('res-msg').classList.remove('hidden');
+        $('btn-next').classList.toggle('hidden', !isHost);
+        $('btn-back-lb').classList.toggle('hidden', !isHost);
+      }
+
+      lastPhase = st.phase;
+      lastChallenge = st.challenge;
+    });
+
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => {
+      const name = $('in-name').value.trim(); if (!name) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('ch:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } });
+    };
+    $('btn-join').onclick = () => {
+      const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase();
+      if (!name || code.length < 4) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('ch:join', { code, name }, r => {
+        if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; }
+        myId = r.playerId; loadQR(r.code);
+      });
+    };
+    $('pick-red').onclick = () => socket.emit('ch:switch_team', { team: 'red' });
+    $('pick-blue').onclick = () => socket.emit('ch:switch_team', { team: 'blue' });
+    $('btn-start').onclick = () => socket.emit('ch:start');
+    $('btn-next').onclick = () => socket.emit('ch:start');
+    $('btn-pass').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('ch:pass'); };
+    $('btn-back-lb').onclick = () => socket.emit('ch:back_lobby');
+    $('btn-leave').onclick = () => { socket.emit('ch:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

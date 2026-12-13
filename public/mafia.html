@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🐺 MAFFIA / VÉRFARKAS – Éjszakai Szerepjáték</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">🐺 MAFFIA / <span class="pg-gold">VÉRFARKAS</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero">
+        <h1>🐺 MAFFIA / VÉRFARKAS</h1>
+        <p>Alszik a város — moderátor nélkül! A telefon kiosztja a titkos szerepeket (Maffia, Orvos, Nyomozó, Civil) és levezényli az éjszakát és a nappali szavazást!</p>
+      </div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Viktor..." />
+        <button id="btn-create" class="pg-btn pg-btn-red">👑 ÚJ VÁROS LÉTREHOZÁSA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row">
+          <input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" />
+          <button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;">
+        <h3>👥 LAKOSOK (<span id="lb-cnt">0</span>) – min. 4 fő (akár 30 főig!)</h3>
+        <ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul>
+        <p style="font-size:0.8rem;opacity:0.78;margin-top:10px;">🐺 1–4 Maffiózó • 💉 1 Orvos (megmenthet valakit éjjel) • 🔍 1 Nyomozó (5+ főnél) • 😇 Civilek</p>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-red">🌙 ÉJSZAKA INDÍTÁSA</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div id="role-box" class="pg-prompt-box" style="font-size:0.95rem;padding:12px;"></div>
+        <button id="btn-hide-role" class="pg-btn pg-btn-dark" style="padding:5px 12px;font-size:0.75rem;">👁️ Szerep elrejtése</button>
+
+        <div id="clue-box" class="pg-wait hidden" style="color:#7dd3fc;font-weight:800;"></div>
+        <div id="story-box" class="pg-wait" style="font-size:1.05rem;color:#fde047;font-weight:800;"></div>
+
+        <div id="action-box" class="hidden" style="width:100%;">
+          <h3 id="action-title" style="color:#f9a8d4;margin-bottom:8px;text-align:center;"></h3>
+          <div id="action-grid" class="pg-opt-grid"></div>
+        </div>
+
+        <div id="wait-action" class="pg-wait hidden"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button id="btn-force" class="pg-btn pg-btn-dark hidden">⏭️ KÖVETKEZŐ FÁZIS (HOST)</button>
+          <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ JÁTÉK</button>
+          <button id="btn-back-lb" class="pg-btn pg-btn-dark hidden">⚙️ LOBBY</button>
+        </div>
+
+        <div id="players-status" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/mafia');
+    const $ = id => document.getElementById(id);
+    let myId = null, myRole = null, fellowMafia = [], hideRole = false, netUrl = location.origin;
+
+    const saved = localStorage.getItem('kvizbox_player_name');
+    if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room');
+    if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function loadQR(code) {
+      const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin;
+      const url = `${base}/mafia.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    const ROLE_TXT = {
+      mafia: '🐺 MAFFIÓZÓ vagy! Éjjel válasszatok áldozatot, nappal tereljétek el a gyanút!',
+      doctor: '💉 ORVOS vagy! Minden éjjel megmenthetsz 1 embert a Maffiától!',
+      detective: '🔍 NYOMOZÓ vagy! Minden éjjel leellenőrizhetsz 1 embert, hogy Maffiózó-e!',
+      civil: '😇 CIVIL vagy! Éjjel alszol, nappal figyeld a többieket és szavazd ki a Maffiát!'
+    };
+
+    function renderRole() {
+      if (!myRole) return;
+      if (hideRole) {
+        $('role-box').textContent = '🔒 Titkos szereped elrejtve';
+        $('btn-hide-role').textContent = '👁️ Mutasd a szerepem';
+      } else {
+        const extra = myRole === 'mafia' && fellowMafia.length > 1 ? `<br/><small>Társaid: ${esc(fellowMafia.join(', '))}</small>` : '';
+        $('role-box').innerHTML = (ROLE_TXT[myRole] || '') + extra;
+        $('btn-hide-role').textContent = '👁️ Szerep elrejtése';
+      }
+    }
+
+    socket.on('mf:role', d => { myRole = d.role; fellowMafia = d.fellowMafia || []; hideRole = false; $('clue-box').classList.add('hidden'); renderRole(); });
+    socket.on('mf:clue', ({ msg }) => { $('clue-box').textContent = msg; $('clue-box').classList.remove('hidden'); });
+
+    socket.on('mf:state', st => {
+      const me = st.players.find(p => p.id === myId);
+      const isHost = Boolean(me?.isHost);
+
+      if (st.phase === 'lobby') {
+        show('lobby');
+        $('lb-code').textContent = st.code;
+        $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🐺 '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost);
+        $('btn-start').disabled = st.players.length < 4;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 4);
+        return;
+      }
+
+      show('game');
+      renderRole();
+      $('story-box').textContent = st.story;
+
+      const alive = st.players.filter(p => p.alive);
+      let showAct = false;
+      if (st.phase === 'night' && me?.alive && myRole && myRole !== 'civil' && !me.hasActed) {
+        showAct = true;
+        $('action-title').textContent = myRole === 'mafia' ? '🐺 Kit kapjon el a Maffia éjjel?' : myRole === 'doctor' ? '💉 Kit ments meg ma éjjel?' : '🔍 Kit vizsgálj meg ma éjjel?';
+        $('action-grid').innerHTML = alive.map(p => `<button class="pg-opt-btn" data-id="${p.id}">${esc(p.name)}</button>`).join('');
+        $('action-grid').querySelectorAll('button').forEach(b => b.onclick = () => {
+          window.kvizSound?.buttonClick('red');
+          socket.emit('mf:night_action', { targetId: b.dataset.id });
+        });
+      } else if (st.phase === 'day' && me?.alive && !me.hasVoted) {
+        showAct = true;
+        $('action-title').textContent = '⚖️ NAPPALI SZAVAZÁS: Kit szavazzon ki a város?';
+        $('action-grid').innerHTML = alive.map(p => `<button class="pg-opt-btn" data-id="${p.id}">👉 ${esc(p.name)}</button>`).join('');
+        $('action-grid').querySelectorAll('button').forEach(b => b.onclick = () => {
+          window.kvizSound?.buttonClick('blue');
+          socket.emit('mf:vote', { targetId: b.dataset.id });
+        });
+      }
+      $('action-box').classList.toggle('hidden', !showAct);
+
+      if (!showAct && st.phase !== 'gameover') {
+        $('wait-action').classList.remove('hidden');
+        if (!me?.alive) $('wait-action').textContent = '👻 Kiestél — figyeld csendben a többieket!';
+        else if (st.phase === 'night') $('wait-action').textContent = myRole === 'civil' ? '😴 Alszol... Várakozás a reggelre!' : '✅ Éjszakai akció rögzítve! Várakozás a többiekre...';
+        else $('wait-action').textContent = `✅ Szavaztál! (${alive.filter(p => p.hasVoted).length}/${alive.length})`;
+      } else {
+        $('wait-action').classList.add('hidden');
+      }
+
+      $('btn-force').classList.toggle('hidden', !(isHost && ['night', 'day'].includes(st.phase)));
+      $('btn-force').textContent = st.phase === 'night' ? '☀️ REGGEL INDÍTÁSA MOST (HOST)' : '⚖️ SZAVAZÁS LEZÁRÁSA MOST (HOST)';
+      $('btn-again').classList.toggle('hidden', !(isHost && st.phase === 'gameover'));
+      $('btn-back-lb').classList.toggle('hidden', !(isHost && st.phase === 'gameover'));
+
+      const roleIcon = r => r === 'mafia' ? '🐺' : r === 'doctor' ? '💉' : r === 'detective' ? '🔍' : r === 'civil' ? '😇' : '';
+      $('players-status').innerHTML = `<div class="pg-chips" style="justify-content:center;">${st.players.map(p =>
+        `<span class="pg-chip ${p.id === myId ? 'me' : ''}" style="opacity:${p.alive ? 1 : 0.45};">${p.alive ? '🟢' : '💀'} ${esc(p.name)} ${roleIcon(p.role)}</span>`
+      ).join('')}</div>`;
+    });
+
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-hide-role').onclick = () => { hideRole = !hideRole; renderRole(); };
+    $('btn-create').onclick = () => {
+      const name = $('in-name').value.trim(); if (!name) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('mf:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } });
+    };
+    $('btn-join').onclick = () => {
+      const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase();
+      if (!name || code.length < 4) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('mf:join', { code, name }, r => {
+        if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; }
+        myId = r.playerId; loadQR(r.code);
+      });
+    };
+    $('btn-start').onclick = () => socket.emit('mf:start');
+    $('btn-again').onclick = () => socket.emit('mf:start');
+    $('btn-force').onclick = () => socket.emit('mf:force_next');
+    $('btn-back-lb').onclick = () => socket.emit('mf:back_lobby');
+    $('btn-leave').onclick = () => { socket.emit('mf:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

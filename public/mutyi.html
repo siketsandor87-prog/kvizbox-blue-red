@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🚓 MUTYIBÓL A DUTYIBA – Korrupciós Buli Játék</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .mt-stats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; width:100%; }
+    .mt-pill { padding:6px 14px; border-radius:999px; font-weight:900; font-size:0.9rem; background:rgba(15,23,42,0.8); border:2px solid #facc15; color:#fde047; }
+    .mt-pill.risk { border-color:#ef4444; color:#fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">🚓 MUTYIBÓL A <span class="pg-gold">DUTYIBA</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero">
+        <h1>🚓 MUTYIBÓL A DUTYIBA</h1>
+        <p>Közbeszerzések, kockázat és spiclik! Mutyizol a nagy pénzért, felnyomod a többieket a NAV-nál, vagy maradsz tiszta? 3–30 főre egyszerre!</p>
+      </div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Lőrinc..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ MUTYI SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row">
+          <input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" />
+          <button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-grid-2">
+        <div class="pg-card">
+          <h3>👥 VÁLLALKOZÓK (<span id="lb-cnt">0</span>) – min. 2 fő</h3>
+          <ul id="lb-players" class="pg-chips"></ul>
+        </div>
+        <div class="pg-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="pg-setting"><span>Körök száma:</span>
+            <select id="set-rounds"><option value="6">6 kör</option><option value="8" selected>8 kör</option><option value="12">12 kör</option></select>
+          </label>
+          <label class="pg-setting"><span>🍻 Think &amp; Drink (razzia = 1 korty):</span><input id="set-drinks" type="checkbox" checked /></label>
+        </div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">💰 BIZNISZ INDÍTÁSA</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <span id="g-round" class="pg-lbl">1 / 8. pályázat</span>
+        <div id="g-deal" class="pg-prompt-box"></div>
+        <div id="deal-stats" class="mt-stats"></div>
+
+        <!-- Choices -->
+        <div id="choice-box" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:8px;">
+          <button id="btn-mutyi" class="pg-btn pg-btn-gold">💼 MUTYIZOK! (Nagy pénz, de razzia kockázat!)</button>
+          <button id="btn-snitch" class="pg-btn pg-btn-red">🕵️ FELNYOMOM ŐKET! (+12% razzia esély, +50M ha buknak)</button>
+          <button id="btn-clean" class="pg-btn pg-btn-green">😇 TISZTA MARADOK (+15M biztos fizetés)</button>
+        </div>
+        <div id="wait-note" class="pg-wait hidden"></div>
+
+        <!-- Reveal -->
+        <div id="res-msg" class="pg-wait hidden" style="font-size:1.05rem;font-weight:900;"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button id="btn-force" class="pg-btn pg-btn-gold hidden">⏭️ TOVÁBB (HOST)</button>
+          <button id="btn-again" class="pg-btn pg-btn-green hidden">🔄 ÚJ CIKLUS</button>
+          <button id="btn-back-lb" class="pg-btn pg-btn-dark hidden">⚙️ LOBBY</button>
+        </div>
+
+        <div id="scores" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/mutyi');
+    const $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin, lastPhase = null;
+
+    const saved = localStorage.getItem('kvizbox_player_name');
+    if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room');
+    if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function loadQR(code) {
+      const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin;
+      const url = `${base}/mutyi.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    socket.on('mt:state', st => {
+      const me = st.players.find(p => p.id === myId);
+      const isHost = Boolean(me?.isHost);
+
+      if (st.phase === 'lobby') {
+        show('lobby');
+        $('lb-code').textContent = st.code;
+        $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '💼 '}${esc(p.name)}</li>`).join('');
+        $('set-rounds').value = String(st.settings.maxRounds || 8);
+        $('set-drinks').checked = Boolean(st.settings.drinks);
+        $('set-rounds').disabled = !isHost;
+        $('set-drinks').disabled = !isHost;
+        $('btn-start').classList.toggle('hidden', !isHost);
+        $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2);
+        return;
+      }
+
+      show('game');
+      $('g-round').textContent = `${st.round} / ${st.maxRounds}. pályázat`;
+      if (st.phase === 'gameover') {
+        $('g-deal').textContent = '🏁 VÉGET ÉRT A CIKLUS!';
+        $('deal-stats').innerHTML = '';
+      } else if (st.deal) {
+        $('g-deal').textContent = `📄 ${st.deal.title}`;
+        $('deal-stats').innerHTML = `
+          <span class="mt-pill">💰 Nyeremény: +${st.deal.reward} M Ft</span>
+          <span class="mt-pill risk">🚓 Razzia esély: ${st.phase === 'reveal' ? st.effectiveRisk : st.deal.risk}%</span>
+        `;
+      }
+
+      const chosenCnt = st.players.filter(p => p.hasChosen).length;
+      $('choice-box').classList.toggle('hidden', !(st.phase === 'choose' && !me?.hasChosen));
+      if (st.phase === 'choose' && me?.hasChosen) {
+        $('wait-note').textContent = `✅ Döntöttél! (${chosenCnt}/${st.players.length} kész)`;
+        $('wait-note').classList.remove('hidden');
+      } else {
+        $('wait-note').classList.add('hidden');
+      }
+
+      $('res-msg').classList.toggle('hidden', !(st.phase === 'reveal' || st.phase === 'gameover'));
+      $('res-msg').textContent = st.lastResult;
+      $('res-msg').style.color = st.raidHappened ? '#fda4af' : '#86efac';
+      if (st.phase === 'reveal' && lastPhase !== 'reveal') {
+        if (st.raidHappened) window.kvizSound?.wrong();
+        else window.kvizSound?.victory();
+      }
+      if (st.phase === 'gameover' && lastPhase !== 'gameover') window.kvizSound?.victory();
+
+      $('btn-force').classList.toggle('hidden', !(isHost && ['choose', 'reveal'].includes(st.phase)));
+      $('btn-force').textContent = st.phase === 'choose' ? '🚓 RAZZIA SORSOLÁSA MOST (HOST)' : '➡️ KÖVETKEZŐ PÁLYÁZAT';
+      $('btn-again').classList.toggle('hidden', !(isHost && st.phase === 'gameover'));
+      $('btn-back-lb').classList.toggle('hidden', !(isHost && st.phase === 'gameover'));
+
+      const top = [...st.players].sort((a, b) => b.money - a.money);
+      const badge = c => c === 'mutyi' ? ' 💼' : c === 'snitch' ? ' 🕵️' : c === 'clean' ? ' 😇' : '';
+      $('scores').innerHTML = `<div class="pg-chips" style="justify-content:center;">${top.map((p, i) =>
+        `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${i === 0 ? '👑 ' : ''}${esc(p.name)}: ${p.money}M${p.strikes ? ` (⛓️${p.strikes}/3)` : ''}${badge(p.choice)}</span>`
+      ).join('')}</div>`;
+      lastPhase = st.phase;
+    });
+
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => {
+      const name = $('in-name').value.trim(); if (!name) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('mt:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } });
+    };
+    $('btn-join').onclick = () => {
+      const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase();
+      if (!name || code.length < 4) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('mt:join', { code, name }, r => {
+        if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; }
+        myId = r.playerId; loadQR(r.code);
+      });
+    };
+    const emitSet = () => socket.emit('mt:settings', { maxRounds: Number($('set-rounds').value), drinks: $('set-drinks').checked });
+    $('set-rounds').onchange = emitSet;
+    $('set-drinks').onchange = emitSet;
+    $('btn-start').onclick = () => socket.emit('mt:start');
+    $('btn-again').onclick = () => socket.emit('mt:start');
+    $('btn-back-lb').onclick = () => socket.emit('mt:back_lobby');
+    $('btn-mutyi').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('mt:choose', { choice: 'mutyi' }); };
+    $('btn-snitch').onclick = () => { window.kvizSound?.buttonClick('red'); socket.emit('mt:choose', { choice: 'snitch' }); };
+    $('btn-clean').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('mt:choose', { choice: 'clean' }); };
+    $('btn-force').onclick = () => socket.emit('mt:force_next');
+    $('btn-leave').onclick = () => { socket.emit('mt:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>
