@@ -205,6 +205,7 @@
     lobbyTeamPicker: document.getElementById('lobby-team-picker'),
     btnJoinTeamRed: document.getElementById('btn-join-team-red'),
     btnJoinTeamBlue: document.getElementById('btn-join-team-blue'),
+    btnShuffleTeams: document.getElementById('btn-shuffle-teams'),
     lobbySettingsCol: document.getElementById('lobby-settings-col'),
     settingGameMode: document.getElementById('setting-game-mode'),
     settingTotalRounds: document.getElementById('setting-total-rounds'),
@@ -1537,6 +1538,7 @@
       if (isTeams && me) {
         els.btnJoinTeamRed.classList.toggle('active', me.team !== 'blue');
         els.btnJoinTeamBlue.classList.toggle('active', me.team === 'blue');
+        if (els.btnShuffleTeams) els.btnShuffleTeams.classList.toggle('hidden', !me.isHost);
       }
 
       els.lobbyPlayers.innerHTML = state.players.map(p => {
@@ -1993,6 +1995,12 @@
     window.kvizSound.buttonClick('blue');
     socket?.emit('room:set_team', { team: 'blue' });
   });
+  if (els.btnShuffleTeams) {
+    els.btnShuffleTeams.addEventListener('click', () => {
+      window.kvizSound.buttonClick('blue');
+      socket?.emit('room:shuffle_teams');
+    });
+  }
 
   els.btnJokerShield.addEventListener('click', () => {
     window.kvizSound.buttonClick('blue');

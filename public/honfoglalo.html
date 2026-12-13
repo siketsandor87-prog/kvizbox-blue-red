@@ -105,6 +105,11 @@
       </div>
       <div class="pg-card" style="width:100%;">
         <h3 style="margin-bottom:8px;">🛡️ CSAPATOK (kattints egy színre a váltáshoz!) – min. 2 csapat kell</h3>
+        <div id="hf-shuffle-row" class="hidden" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" class="pg-btn pg-btn-gold" data-sc="2" style="padding:7px 12px;font-size:0.78rem;">🎲 Véletlen: 2 csapat</button>
+          <button type="button" class="pg-btn pg-btn-gold" data-sc="3" style="padding:7px 12px;font-size:0.78rem;">🎲 Véletlen: 3 csapat</button>
+          <button type="button" class="pg-btn pg-btn-gold" data-sc="4" style="padding:7px 12px;font-size:0.78rem;">🎲 Véletlen: 4 csapat</button>
+        </div>
         <div id="lb-teams" class="hf-lobby-teams"></div>
       </div>
       <div class="pg-card" style="width:100%;margin-top:10px;">
@@ -254,6 +259,7 @@
           el.onclick = () => socket.emit('hf:switch_team', { team: el.dataset.team });
         });
         const nonEmpty = st.teams.filter(t => t.members.length > 0).length;
+        $('hf-shuffle-row').classList.toggle('hidden', !isHost);
         $('btn-start').classList.toggle('hidden', !isHost);
         $('btn-start').disabled = nonEmpty < 2;
         $('wait-msg').classList.toggle('hidden', isHost && nonEmpty >= 2);
@@ -378,6 +384,10 @@
       });
     };
     $('set-rounds').onchange = () => socket.emit('hf:settings', { battleRounds: Number($('set-rounds').value) });
+    $('hf-shuffle-row').querySelectorAll('button').forEach(b => b.onclick = () => {
+      window.kvizSound?.buttonClick('blue');
+      socket.emit('hf:shuffle_teams', { teamCount: Number(b.dataset.sc) });
+    });
     $('btn-start').onclick = () => socket.emit('hf:start');
     $('btn-again').onclick = () => socket.emit('hf:start');
     $('btn-back-lb').onclick = () => socket.emit('hf:back_lobby');

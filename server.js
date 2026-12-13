@@ -1202,6 +1202,20 @@ io.on('connection', (socket) => {
     emitRoomState(room);
   });
 
+  socket.on('room:shuffle_teams', () => {
+    const room = rooms.get(currentRoomCode);
+    if (!room || room.phase !== 'lobby') return;
+    const caller = room.players.get(socket.id);
+    if (!caller?.isHost) return;
+    const list = [...room.players.values()];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    list.forEach((p, idx) => { p.team = idx % 2 === 0 ? 'red' : 'blue'; });
+    emitRoomState(room);
+  });
+
   socket.on('room:settings', (patch = {}) => {
     const room = rooms.get(currentRoomCode);
     if (!room || room.phase !== 'lobby') return;

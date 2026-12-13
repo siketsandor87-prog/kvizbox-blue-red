@@ -25,6 +25,7 @@
     lobbyUrl: document.getElementById('act-lobby-url'),
     playerCount: document.getElementById('act-player-count'),
     teamButtons: document.getElementById('act-team-buttons'),
+    btnShuffle: document.getElementById('act-btn-shuffle'),
     teamsList: document.getElementById('act-teams-list'),
 
     setTeams: document.getElementById('act-set-teams'),
@@ -287,6 +288,13 @@
           socket.emit('act:set_team', { team: btn.dataset.team });
         });
       });
+      if (els.btnShuffle) {
+        els.btnShuffle.classList.toggle('hidden', !isHost);
+        els.btnShuffle.onclick = () => {
+          window.kvizSound?.buttonClick('blue');
+          socket.emit('act:shuffle_teams');
+        };
+      }
 
       // Teams roster
       els.teamsList.innerHTML = st.teams.map(t => {

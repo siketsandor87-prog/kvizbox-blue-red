@@ -537,6 +537,16 @@ module.exports = function attachHonfoglaloServer(io) {
       if (p) { p.team = team; emitState(r); }
     });
 
+    socket.on('hf:shuffle_teams', ({ teamCount } = {}) => {
+      const r = rooms.get(cur);
+      if (!r || r.phase !== 'lobby' || r.hostId !== socket.id) return;
+      const cnt = Math.max(2, Math.min(4, Number(teamCount) || Math.min(4, Math.max(2, r.players.length))));
+      const ids = TEAM_DEFS.slice(0, cnt).map(t => t.id);
+      const shuffled = shuffle(r.players);
+      shuffled.forEach((p, idx) => { p.team = ids[idx % ids.length]; });
+      emitState(r);
+    });
+
     socket.on('hf:settings', ({ battleRounds }) => {
       const r = rooms.get(cur);
       if (!r || r.hostId !== socket.id) return;

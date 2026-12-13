@@ -363,6 +363,21 @@ module.exports = function attachActivityServer(io) {
       emitState(room);
     });
 
+    socket.on('act:shuffle_teams', () => {
+      const room = rooms.get(currentCode);
+      if (!room || room.phase !== 'lobby') return;
+      const caller = room.players.get(socket.id);
+      if (!caller?.isHost) return;
+      const activeIds = getActiveTeams(room).map(t => t.id);
+      const list = [...room.players.values()].filter(p => !(p.isHost && room.settings.tvHostMode));
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      list.forEach((p, idx) => { p.team = activeIds[idx % activeIds.length]; });
+      emitState(room);
+    });
+
     socket.on('act:settings', (patch = {}) => {
       const room = rooms.get(currentCode);
       if (!room || room.phase !== 'lobby') return;

@@ -1269,6 +1269,14 @@ module.exports = function attachSocialGames(io) {
       if (p) { p.team = team; emitCH(r); }
     });
 
+    socket.on('ch:shuffle_teams', () => {
+      const r = chRooms.get(cur);
+      if (!r || r.phase !== 'lobby' || r.hostId !== socket.id) return;
+      const shuffled = shuffle(r.players);
+      shuffled.forEach((p, idx) => { p.team = idx % 2 === 0 ? 'red' : 'blue'; });
+      emitCH(r);
+    });
+
     socket.on('ch:start', () => {
       const r = chRooms.get(cur);
       if (!r || r.hostId !== socket.id) return;
