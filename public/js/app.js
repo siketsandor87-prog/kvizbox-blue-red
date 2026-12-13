@@ -522,6 +522,10 @@
       auth.user = data.user;
       auth.rank = data.rank;
       localStorage.setItem('kvizbox_auth_token', data.token);
+      if (window.partyAuth) {
+        window.partyAuth.saveGoogleUser(data.token, data.user);
+        window.partyAuth.enhanceGamePage();
+      }
       renderAuthUI();
     } catch {
       showHomeError('Hálózati hiba a Google bejelentkezés során.');

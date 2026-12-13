@@ -317,13 +317,91 @@
       opacity: 0.8;
     }
 
+    /* Profile / Auth Bar */
+    .auth-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(120, 214, 36, 0.32);
+      border-radius: 20px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .auth-card.hidden, .auth-row.hidden { display: none !important; }
+    .auth-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      width: 100%;
+    }
+    .auth-user {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .auth-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--lime);
+      background: rgba(255,255,255,0.08);
+    }
+    .auth-user-name { font-weight: 800; font-size: 1rem; color: #fff; }
+    .auth-user-sub { font-size: 0.78rem; color: var(--muted); }
+    .auth-guest-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .auth-guest-input {
+      background: rgba(6, 9, 23, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 8px 14px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      width: 175px;
+      outline: none;
+    }
+    .auth-guest-input:focus { border-color: var(--lime); }
+    .auth-btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .auth-btn:hover { background: rgba(255, 255, 255, 0.16); border-color: var(--lime); }
+    .auth-btn-lime {
+      background: rgba(120, 214, 36, 0.2);
+      border-color: rgba(120, 214, 36, 0.55);
+      color: #d9f99d;
+    }
+
     @media (max-width: 520px) {
       .hub-hero { padding: 24px 16px 20px; }
       .games-grid { grid-template-columns: 1fr; }
+      .auth-guest-input { width: 145px; }
     }
   </style>
 </head>
-<body>
+<body data-party-hub="1">
   <div class="wrap">
     <!-- HERO -->
     <header class="hub-hero">
@@ -337,6 +415,36 @@
         </div>
       </div>
     </header>
+
+    <!-- PROFILE / GOOGLE SIGN-IN BAR (optional, guest play always available) -->
+    <section class="auth-card" aria-label="Játékos profil">
+      <div id="hub-logged-in" class="auth-row hidden">
+        <div class="auth-user">
+          <img id="hub-avatar" class="auth-avatar hidden" alt="" referrerpolicy="no-referrer" />
+          <div id="hub-avatar-fallback" class="auth-avatar" style="display:flex;align-items:center;justify-content:center;font-size:1.25rem;">👤</div>
+          <div>
+            <div id="hub-user-name" class="auth-user-name">Játékos</div>
+            <div id="hub-user-sub" class="auth-user-sub">Minden játékban automatikusan ezt a nevet használod</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <div id="hub-gsi-upgrade"></div>
+          <button id="hub-btn-logout" class="auth-btn" type="button">Kilépés / Névcsere</button>
+        </div>
+      </div>
+
+      <div id="hub-logged-out" class="auth-row">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="font-weight:800;font-size:0.94rem;">👤 Jelentkezz be egyszer Google-lel — többé nem kér nevet egyik játék sem!</div>
+          <div style="font-size:0.78rem;color:var(--muted);">Nem kötelező: bejelentkezés nélkül, vendégként is játszhatsz.</div>
+        </div>
+        <div class="auth-guest-box">
+          <div id="hub-gsi-btn"></div>
+          <input id="hub-guest-input" class="auth-guest-input" maxlength="18" placeholder="Vagy vendég név..." autocomplete="off" />
+          <button id="hub-guest-save" class="auth-btn auth-btn-lime" type="button">OK</button>
+        </div>
+      </div>
+    </section>
 
     <!-- FILTER TABS -->
     <nav class="filter-bar" aria-label="Játék szűrő">
@@ -552,6 +660,7 @@
     </footer>
   </div>
 
+  <script src="/js/party-auth.js"></script>
   <script>
     (function () {
       const btns = document.querySelectorAll('.filter-btn');
@@ -567,6 +676,52 @@
           });
         });
       });
+
+      const $ = id => document.getElementById(id);
+      async function refreshHubAuth() {
+        const st = await window.partyAuth.verifySession();
+        if (st.name) {
+          $('hub-logged-out').classList.add('hidden');
+          $('hub-logged-in').classList.remove('hidden');
+          $('hub-user-name').textContent = st.name;
+          $('hub-user-sub').textContent = st.isGoogle
+            ? '✅ Google-fiókkal bejelentkezve • Minden játék automatikusan ezt a nevet használja'
+            : '👤 Vendég mód • Minden játék automatikusan ezt a nevet használja (bejelentkezés nélkül)';
+          if (st.picture) {
+            $('hub-avatar').src = st.picture;
+            $('hub-avatar').classList.remove('hidden');
+            $('hub-avatar-fallback').classList.add('hidden');
+          } else {
+            $('hub-avatar').classList.add('hidden');
+            $('hub-avatar-fallback').classList.remove('hidden');
+          }
+          $('hub-gsi-upgrade').innerHTML = '';
+          if (!st.isGoogle) {
+            window.partyAuth.renderGoogleButton($('hub-gsi-upgrade'), () => refreshHubAuth());
+          }
+        } else {
+          $('hub-logged-in').classList.add('hidden');
+          $('hub-logged-out').classList.remove('hidden');
+          window.partyAuth.renderGoogleButton($('hub-gsi-btn'), () => refreshHubAuth());
+        }
+      }
+
+      $('hub-guest-save').onclick = () => {
+        const v = $('hub-guest-input').value.trim();
+        if (!v) return;
+        window.partyAuth.saveGuestName(v);
+        $('hub-guest-input').value = '';
+        refreshHubAuth();
+      };
+      $('hub-guest-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') $('hub-guest-save').click();
+      });
+      $('hub-btn-logout').onclick = () => {
+        window.partyAuth.logout();
+        refreshHubAuth();
+      };
+
+      refreshHubAuth();
     })();
   </script>
 </body>
