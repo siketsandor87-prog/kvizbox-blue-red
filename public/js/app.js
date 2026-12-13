@@ -1449,7 +1449,7 @@
     const base = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
       ? (networkInfo.lanUrl || window.location.origin)
       : window.location.origin;
-    const joinUrl = `${base}/?room=${code}`;
+    const joinUrl = `${base}/kvizbox.html?room=${code}`;
     els.lobbyUrl.textContent = joinUrl.replace(/^https?:\/\//, '');
     fetch(`/api/qr?text=${encodeURIComponent(joinUrl)}`)
       .then(r => r.json())

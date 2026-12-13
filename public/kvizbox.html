@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#3a0808" />
+  <title>KVIZBOX BLUE-RED – Think & Drink Pub Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Pacifico&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="cabinet">
+    <!-- TOP CABINET MARQUEE -->
+    <header class="marquee">
+      <div class="marquee-left" style="display:flex;align-items:center;gap:6px;">
+        <a href="/" class="icon-btn" title="Vissza a Főmenübe" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;width:auto;padding:0 10px;font-size:0.75rem;font-weight:900;color:#78d624;border-color:rgba(120,214,36,0.5);">← FŐMENÜ</a>
+        <button id="btn-home-top" class="icon-btn hidden" title="KvízBox Kezdőlap">🏠</button>
+      </div>
+      <div class="marquee-brand">
+        <span class="brand-kvizbox">KVIZBOX</span>
+        <span class="brand-bluered"><span class="txt-blue">BLUE</span>-<span class="txt-red">RED</span></span>
+      </div>
+      <div class="marquee-right">
+        <button id="btn-mute" class="icon-btn" title="Hang ki/be">🔊</button>
+      </div>
+    </header>
+
+    <!-- ARCADE MONITOR BEZEL + YELLOW FRAME -->
+    <main class="monitor-bezel">
+      <div class="monitor-screen">
+        <!-- Procedural cracked lava background -->
+        <div class="lava-bg" aria-hidden="true"></div>
+
+        <!-- Subtle top HUD inside screen -->
+        <div id="screen-hud" class="screen-hud hidden">
+          <div class="hud-left">
+            <span id="hud-round" class="hud-pill">1. kérdés</span>
+            <span id="hud-category" class="hud-pill hud-cat hidden"></span>
+            <span id="hud-extra" class="hud-pill hud-extra hidden"></span>
+          </div>
+          <div class="hud-right">
+            <button id="btn-read-aloud" class="hud-pill hud-speak-btn hidden" type="button" title="Kérdés és válaszok felolvasása">🔊 FELOLVAS</button>
+            <span id="hud-alive" class="hud-pill hud-alive hidden">👥 0 talpon</span>
+            <span id="hud-score" class="hud-pill hud-score">0 PONT</span>
+          </div>
+        </div>
+
+        <!-- Spectator Banner (multiplayer when stopped/eliminated) -->
+        <div id="spectator-banner" class="spectator-banner hidden"></div>
+
+        <!-- ==================== 1. HOME / WELCOME SCREEN ==================== -->
+        <section id="screen-home" class="screen active">
+          <div class="home-header">
+            <h1 class="welcome-title">ÜDVÖZÖLJÜK JÁTÉKUNKBAN!</h1>
+            <div class="neon-logo-wrap home-logo" data-logo="thinkdrink"></div>
+          </div>
+
+          <div class="welcome-rules">
+            <p class="rule-free">Ingyenes kiadás – <span class="hl-cyan">pénzbedobás nélkül!</span></p>
+            <p>A helyes válasz megjelölésére <span class="hl-cyan">8–10 másodperc</span> áll rendelkezésre, a <span class="badge-red">PIROS</span> és <span class="badge-blue">KÉK</span> gombok segítségével.</p>
+            <p>A 3. kérdés után bármikor <strong>megállhatsz</strong> a biztos pontokért, vagy tovább kockáztathatsz!</p>
+          </div>
+
+          <div class="home-actions">
+            <div class="auth-rank-bar">
+              <div id="auth-logged-out" class="auth-slot">
+                <div id="google-signin-btn" class="google-btn-host"></div>
+                <button id="btn-google-unconfigured" class="auth-setup-btn hidden" type="button">
+                  <span>G</span> Google bejelentkezés
+                </button>
+              </div>
+              <div id="auth-logged-in" class="auth-profile hidden">
+                <img id="auth-avatar" class="auth-avatar" alt="Profilkép" referrerpolicy="no-referrer" />
+                <div class="auth-info">
+                  <div id="auth-name" class="auth-name">Játékos</div>
+                  <div id="auth-meta" class="auth-meta">Rekord: 0 PT</div>
+                </div>
+                <button id="btn-logout" class="auth-logout-btn" title="Kijelentkezés">Kilépés</button>
+              </div>
+              <button id="btn-leaderboard" class="menu-btn menu-btn-gold" type="button">
+                <span>🏆 RANGLISTA</span>
+              </button>
+            </div>
+            <div id="auth-hint" class="auth-hint">
+              💡 A bejelentkezés <strong>nem kötelező</strong>, de Google fiókkal mentésre kerülnek a rekordjaid és felkerülsz a ranglistára!
+            </div>
+
+            <button id="btn-solo" class="menu-btn menu-btn-solo">
+              <span class="menu-btn-icon">🎮</span>
+              <span class="menu-btn-text">
+                <strong>1 SZEMÉLYES JÁTÉK</strong>
+                <small>Azonnali indulás • Rekord: <span id="solo-best-label">0</span> pont</small>
+              </span>
+            </button>
+
+            <button id="btn-kids" class="menu-btn menu-btn-kids">
+              <span class="menu-btn-icon">🧸</span>
+              <span class="menu-btn-text">
+                <strong>GYEREK MÓD (8–9 ÉV)</strong>
+                <small>Időkorlát nélkül • Állatok, növények &amp; játékos feladatok • Rekord: <span id="kids-best-label">0</span> pont</small>
+              </span>
+            </button>
+
+            <div class="mp-card">
+              <div class="mp-name-row">
+                <input id="input-player-name" type="text" maxlength="18" placeholder="Add meg a neved (pl. Peti)..." autocomplete="off" />
+              </div>
+              <div class="mp-buttons-row">
+                <button id="btn-create-room" class="menu-btn menu-btn-red">
+                  <span>👑 SZOBA LÉTREHOZÁSA</span>
+                </button>
+                <div class="join-group">
+                  <input id="input-room-code" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+                  <button id="btn-join-room" class="menu-btn menu-btn-blue">
+                    <span>CSATLAKOZÁS</span>
+                  </button>
+                </div>
+              </div>
+              <p id="home-error" class="error-msg hidden"></p>
+            </div>
+          </div>
+
+          <div class="welcome-footer">JÓ SZÓRAKOZÁST KÍVÁNUNK!</div>
+        </section>
+
+        <!-- ==================== 1B. SOLO SETTINGS SCREEN ==================== -->
+        <section id="screen-solo-settings" class="screen">
+          <div class="solo-settings-header">
+            <h2 class="solo-settings-title">🎮 1 SZEMÉLYES BEÁLLÍTÁSOK</h2>
+            <div id="solo-bank-info" class="solo-bank-info">Kérdésbank betöltése...</div>
+          </div>
+
+          <div class="solo-settings-card">
+            <label class="setting-row">
+              <span>Témakör választás:</span>
+              <select id="solo-setting-cat-freq">
+                <option value="1">Minden kérdés előtt</option>
+                <option value="2">Minden 2. körben</option>
+                <option value="3">Minden 3. körben</option>
+                <option value="4">Minden 4. körben</option>
+                <option value="0">Állandóan random</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span>Válaszidő:</span>
+              <select id="solo-setting-time">
+                <option value="8">8 másodperc</option>
+                <option value="10" selected>10 másodperc</option>
+                <option value="12">12 másodperc</option>
+                <option value="15">15 másodperc</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span>Megállás (3. kérdéstől):</span>
+              <input id="solo-setting-allow-stop" type="checkbox" checked />
+            </label>
+          </div>
+
+          <div class="lobby-footer" style="margin-top: auto;">
+            <button id="btn-solo-back" class="menu-btn menu-btn-dark">← VISSZA</button>
+            <button id="btn-solo-launch" class="menu-btn menu-btn-solo">🚀 JÁTÉK INDÍTÁSA</button>
+          </div>
+        </section>
+
+        <!-- ==================== 1C. GLOBAL LEADERBOARD SCREEN ==================== -->
+        <section id="screen-leaderboard" class="screen">
+          <div class="solo-settings-header">
+            <h2 class="solo-settings-title">🏆 GLOBÁLIS RANGLISTA</h2>
+            <div id="lb-total-info" class="solo-bank-info">Betöltés...</div>
+          </div>
+
+          <div id="lb-my-banner" class="lb-my-banner hidden"></div>
+
+          <!-- Admin Login Panel (hidden by default) -->
+          <div id="lb-admin-panel" class="lb-admin-panel hidden">
+            <input id="admin-user-input" type="text" placeholder="Admin név" autocomplete="off" />
+            <input id="admin-pass-input" type="password" placeholder="Jelszó" autocomplete="off" />
+            <button id="btn-admin-login" class="menu-btn menu-btn-gold" type="button">Belépés</button>
+            <span id="admin-login-err" class="admin-err hidden"></span>
+          </div>
+
+          <div id="global-leaderboard-list" class="global-lb-list"></div>
+
+          <div class="lobby-footer" style="margin-top: auto;">
+            <button id="btn-lb-back" class="menu-btn menu-btn-dark">← VISSZA</button>
+            <button id="btn-lb-admin" class="menu-btn menu-btn-dark" type="button" title="Admin szerkesztés">⚙️ ADMIN</button>
+            <button id="btn-lb-refresh" class="menu-btn menu-btn-blue">🔄 FRISSÍTÉS</button>
+          </div>
+        </section>
+
+        <!-- ==================== 2. MULTIPLAYER LOBBY ==================== -->
+        <section id="screen-lobby" class="screen">
+          <div class="lobby-top">
+            <div>
+              <div class="lobby-label">SZOBAKÓD</div>
+              <div id="lobby-code" class="lobby-code">----</div>
+            </div>
+            <div class="lobby-qr-box">
+              <img id="lobby-qr" alt="QR kód csatlakozáshoz" />
+              <div id="lobby-url" class="lobby-url"></div>
+            </div>
+          </div>
+
+          <div class="lobby-body">
+            <div class="lobby-players-col">
+              <h3>JÁTÉKOSOK (<span id="lobby-player-count">0</span>)</h3>
+              <div id="lobby-team-picker" class="lobby-team-picker hidden">
+                <button id="btn-join-team-red" class="team-pick-btn team-red" type="button">🔴 PIROS CSAPAT</button>
+                <button id="btn-join-team-blue" class="team-pick-btn team-blue" type="button">🔵 KÉK CSAPAT</button>
+              </div>
+              <ul id="lobby-players" class="player-list"></ul>
+            </div>
+
+            <div id="lobby-settings-col" class="lobby-settings-col">
+              <h3>🎉 SZILVESZTERI &amp; BULI BEÁLLÍTÁSOK</h3>
+              <label class="setting-row">
+                <span>Játékmód:</span>
+                <select id="setting-game-mode">
+                  <option value="points" selected>⚡ Pontvadászat (Nem kiesős)</option>
+                  <option value="lives">❤️ 3 Élet (Túlélő)</option>
+                  <option value="teams">🔴🔵 Csapat-párbaj</option>
+                  <option value="classic">🏆 Klasszikus (Kiesős)</option>
+                </select>
+              </label>
+              <label class="setting-row" id="row-total-rounds">
+                <span>Kérdések száma:</span>
+                <select id="setting-total-rounds">
+                  <option value="10">10 kérdés</option>
+                  <option value="15" selected>15 kérdés</option>
+                  <option value="20">20 kérdés</option>
+                </select>
+              </label>
+              <label class="setting-row">
+                <span>🍻 Think &amp; Drink buli:</span>
+                <select id="setting-party-twist">
+                  <option value="off" selected>Kikapcsolva</option>
+                  <option value="drinks">🍻 Ivós (kortyos)</option>
+                  <option value="party">🎤 Vicces feladatok</option>
+                </select>
+              </label>
+              <label class="setting-row">
+                <span>🎰 Bónuszkörök (2× / Villám / Csapda):</span>
+                <input id="setting-bonus-rounds" type="checkbox" checked />
+              </label>
+              <label class="setting-row">
+                <span>🃏 Jokerek (🛡️ Pajzs + ✨ 2×):</span>
+                <input id="setting-jokers" type="checkbox" checked />
+              </label>
+              <label class="setting-row">
+                <span>📺 TV / Kivetítő mód (Host kivetít):</span>
+                <input id="setting-tv-host" type="checkbox" />
+              </label>
+              <label class="setting-row">
+                <span>Válaszidő:</span>
+                <select id="setting-time">
+                  <option value="8">8 másodperc</option>
+                  <option value="10" selected>10 másodperc</option>
+                  <option value="12">12 másodperc</option>
+                  <option value="15">15 másodperc</option>
+                </select>
+              </label>
+              <label class="setting-row" id="row-allow-stop">
+                <span>Megállás (3. kérdéstől):</span>
+                <input id="setting-allow-stop" type="checkbox" checked />
+              </label>
+              <label class="setting-row">
+                <span>Témakör választás:</span>
+                <select id="setting-cat-freq">
+                  <option value="1" selected>Minden kérdés előtt</option>
+                  <option value="2">Minden 2. körben</option>
+                  <option value="3">Minden 3. körben</option>
+                  <option value="4">Minden 4. körben</option>
+                  <option value="0">Állandóan random</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="lobby-footer">
+            <button id="btn-leave-room" class="menu-btn menu-btn-dark">← KILÉPÉS</button>
+            <button id="btn-start-mp" class="menu-btn menu-btn-solo">🚀 JÁTÉK INDÍTÁSA</button>
+            <div id="lobby-wait-msg" class="wait-msg hidden">Várakozás a játékvezető indítására...</div>
+          </div>
+        </section>
+
+        <!-- ==================== 3. READY SCREEN ("FELKÉSZÜLNI") ==================== -->
+        <section id="screen-ready" class="screen screen-center">
+          <div class="neon-logo-wrap ready-logo" data-logo="thinkdrink"></div>
+          <div class="ready-title">FELKÉSZÜLNI</div>
+          <div id="ready-countdown" class="ready-number">3</div>
+        </section>
+
+        <!-- ==================== 4. CATEGORY PICK SCREEN ==================== -->
+        <section id="screen-category" class="screen">
+          <div class="cat-header">
+            <div class="cat-title-wrap">
+              <div id="cat-picker-badge" class="cat-picker-badge">TÉMAKÖR VÁLASZTÁS</div>
+              <h2 id="cat-prompt" class="cat-prompt">Válassz témakört a következő kérdéshez!</h2>
+            </div>
+            <div class="alarm-wrap small-alarm" id="cat-alarm"></div>
+          </div>
+          <div id="cat-grid" class="cat-grid"></div>
+        </section>
+
+        <!-- ==================== 5. QUESTION SCREEN ==================== -->
+        <section id="screen-question" class="screen">
+          <!-- Bonus Round Banner (2x / Blitz / Swap) -->
+          <div id="bonus-round-banner" class="bonus-round-banner hidden"></div>
+
+          <!-- Type A: Two Images Layout -->
+          <div id="q-layout-two" class="q-layout q-layout-two hidden">
+            <div class="q-two-top">
+              <div class="question-box" id="q-two-text"></div>
+              <div class="neon-logo-wrap q-logo" data-logo="thinkdrink"></div>
+            </div>
+            <div class="q-two-media">
+              <div class="q-img-card q-card-red" data-choice="red">
+                <div class="q-img-frame"><img id="q-two-red-img" alt="Piros válasz képe" /></div>
+                <div class="q-color-label label-red">PIROS</div>
+              </div>
+              <div class="alarm-wrap q-alarm-center" id="q-two-alarm"></div>
+              <div class="q-img-card q-card-blue" data-choice="blue">
+                <div class="q-img-frame"><img id="q-two-blue-img" alt="Kék válasz képe" /></div>
+                <div class="q-color-label label-blue">KÉK</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Type B: One Image + Two Text Buttons Layout -->
+          <div id="q-layout-one" class="q-layout q-layout-one hidden">
+            <div class="q-one-top">
+              <div class="q-one-img-wrap">
+                <img id="q-one-img" alt="Kérdés képe" />
+              </div>
+              <div class="q-one-right">
+                <div class="neon-logo-wrap q-logo" data-logo="thinkdrink"></div>
+                <div class="question-box" id="q-one-text"></div>
+              </div>
+            </div>
+            <div class="q-one-bottom">
+              <div class="q-answer-col">
+                <button class="glossy-answer glossy-red" id="q-one-red-btn" data-choice="red"></button>
+                <div class="q-color-label label-red">PIROS</div>
+              </div>
+              <div class="alarm-wrap q-alarm-center" id="q-one-alarm"></div>
+              <div class="q-answer-col">
+                <button class="glossy-answer glossy-blue" id="q-one-blue-btn" data-choice="blue"></button>
+                <div class="q-color-label label-blue">KÉK</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Type C: Text-Only + Category Badge + Two Text Buttons Layout -->
+          <div id="q-layout-text" class="q-layout q-layout-text hidden">
+            <div class="q-text-top">
+              <div id="q-text-cat-badge" class="q-text-cat-badge">
+                <span id="q-text-cat-icon" class="q-text-cat-icon">🌍</span>
+                <span id="q-text-cat-name" class="q-text-cat-name">TÉMAKÖR</span>
+              </div>
+              <div class="neon-logo-wrap q-logo" data-logo="thinkdrink"></div>
+            </div>
+            <div class="q-text-center">
+              <div class="question-box q-text-box" id="q-text-question"></div>
+            </div>
+            <div class="q-one-bottom">
+              <div class="q-answer-col">
+                <button class="glossy-answer glossy-red" id="q-text-red-btn" data-choice="red"></button>
+                <div class="q-color-label label-red">PIROS</div>
+              </div>
+              <div class="alarm-wrap q-alarm-center" id="q-text-alarm"></div>
+              <div class="q-answer-col">
+                <button class="glossy-answer glossy-blue" id="q-text-blue-btn" data-choice="blue"></button>
+                <div class="q-color-label label-blue">KÉK</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multiplayer Jokers Bar (Shield + 2x Double) -->
+          <div id="joker-bar" class="joker-bar hidden">
+            <button id="btn-joker-shield" class="joker-btn joker-shield" type="button">🛡️ PAJZS (<span id="joker-shield-cnt">1</span>)</button>
+            <button id="btn-joker-double" class="joker-btn joker-double" type="button">✨ 2× DUPLÁZÓ (<span id="joker-double-cnt">1</span>)</button>
+          </div>
+
+          <!-- Think & Drink / Party Challenge Reveal Banner -->
+          <div id="party-reveal-banner" class="party-reveal-banner hidden"></div>
+
+          <!-- Giant 3D Checkmark / Red X Overlay -->
+          <div id="result-overlay" class="result-overlay hidden"></div>
+
+          <!-- Multiplayer answer waiting pill -->
+          <div id="mp-answered-pill" class="mp-answered-pill hidden">Válasz rögzítve! Várakozás a többiekre...</div>
+        </section>
+
+        <!-- ==================== 6. DECISION SCREEN ("VÁLASSZON!") ==================== -->
+        <section id="screen-decision" class="screen">
+          <div class="decision-grid">
+            <!-- Left: Alarm + Beer Mug + Current Score + MEGÁLL -->
+            <div class="decision-side decision-left">
+              <div class="alarm-wrap" id="dec-alarm"></div>
+              <div class="neon-icon-mug" aria-hidden="true"></div>
+              <div id="dec-current-val" class="dec-amount">200 PONT</div>
+              <button id="btn-dec-stop" class="glossy-answer glossy-red dec-btn">MEGÁLL</button>
+            </div>
+
+            <!-- Center: VÁLASSZON! + 11-step Ladder -->
+            <div class="decision-center">
+              <div class="decision-title">VÁLASSZON!</div>
+              <div id="decision-ladder" class="ladder-box"></div>
+            </div>
+
+            <!-- Right: Think & Drink Logo + Neon ? + Next Score + TOVÁBB -->
+            <div class="decision-side decision-right">
+              <div class="neon-logo-wrap dec-logo" data-logo="thinkdrink"></div>
+              <div class="neon-icon-qmark" aria-hidden="true">?</div>
+              <div id="dec-next-val" class="dec-amount dec-amount-next">400 PONT</div>
+              <button id="btn-dec-continue" class="glossy-answer glossy-blue dec-btn">TOVÁBB</button>
+            </div>
+          </div>
+          <div id="dec-status-pill" class="mp-answered-pill hidden"></div>
+        </section>
+
+        <!-- ==================== 7. GAME OVER / PODIUM SCREEN ==================== -->
+        <section id="screen-gameover" class="screen screen-center">
+          <div class="neon-logo-wrap over-logo" data-logo="thinkdrink"></div>
+          <div id="gameover-title" class="gameover-title">A JÁTÉKNAK VÉGE</div>
+          <div id="gameover-team-banner" class="gameover-team-banner hidden"></div>
+          <div id="gameover-subtitle" class="gameover-subtitle"></div>
+          <div id="gameover-record-badge" class="gameover-record-badge hidden"></div>
+
+          <div id="gameover-leaderboard" class="leaderboard-wrap hidden"></div>
+
+          <div class="gameover-actions">
+            <button id="btn-play-again" class="menu-btn menu-btn-solo">🔄 ÚJ JÁTÉK</button>
+            <button id="btn-gameover-lb" class="menu-btn menu-btn-gold">🏆 RANGLISTA</button>
+            <button id="btn-back-home" class="menu-btn menu-btn-dark">🏠 FŐMENÜ</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- BOTTOM PHYSICAL ARCADE CONSOLE DECK (PIROS & KÉK BUTTONS) -->
+    <footer class="console-deck">
+      <div class="deck-panel deck-panel-red">
+        <button id="arcade-btn-red" class="arcade-btn arcade-btn-red" aria-label="Piros gomb">
+          <span>PIROS</span>
+        </button>
+      </div>
+      <div class="deck-center-badge">
+        <div class="tikett-label">KVIZBOX</div>
+        <div class="tikett-slot"></div>
+      </div>
+      <div class="deck-panel deck-panel-blue">
+        <button id="arcade-btn-blue" class="arcade-btn arcade-btn-blue" aria-label="Kék gomb">
+          <span>KÉK</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

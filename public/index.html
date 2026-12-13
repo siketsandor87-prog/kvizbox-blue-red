@@ -2,478 +2,572 @@
 <html lang="hu">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#3a0808" />
-  <title>KVIZBOX BLUE-RED – Think & Drink Pub Quiz</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#060917" />
+  <title>PARTYBOX – Online Buli &amp; Társasjátékok</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Pacifico&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    // Backward compatibility: redirect old KVIZBOX ?room=XXXX QR links straight to /kvizbox.html
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('room')) {
+        window.location.replace('/kvizbox.html' + window.location.search);
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #060917;
+      --surface: rgba(11, 15, 34, 0.82);
+      --surface-hover: rgba(18, 24, 54, 0.92);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f5f7ff;
+      --muted: #9aa4cc;
+      --lime: #78d624;
+      --magenta: #e81e86;
+      --cobalt: #2563eb;
+      --cyan: #38bdf8;
+      --gold: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 70% 45% at 15% 8%, rgba(232, 30, 134, 0.28) 0%, transparent 65%),
+        radial-gradient(ellipse 65% 45% at 88% 12%, rgba(37, 99, 235, 0.34) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 40% at 50% 95%, rgba(120, 214, 36, 0.12) 0%, transparent 70%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(120, 214, 36, 0.35); border-radius: 99px; }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 16px 64px;
+    }
+
+    /* Hero Banner (abstract magenta-cobalt-lime smoke vibe, clean glass overlay) */
+    .hub-hero {
+      position: relative;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid rgba(232, 30, 134, 0.38);
+      margin-bottom: 20px;
+      padding: 34px 26px 28px;
+      background:
+        radial-gradient(circle at 22% 35%, rgba(232, 30, 134, 0.62) 0%, transparent 52%),
+        radial-gradient(circle at 78% 30%, rgba(37, 99, 235, 0.68) 0%, transparent 55%),
+        radial-gradient(circle at 52% 95%, rgba(120, 214, 36, 0.22) 0%, transparent 55%),
+        linear-gradient(135deg, #0b1029 0%, #170a2b 50%, #091836 100%);
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.62),
+        0 0 42px rgba(232, 30, 134, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      text-align: center;
+    }
+
+    .hub-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6, 9, 23, 0.12) 0%, rgba(6, 9, 23, 0.72) 100%);
+      pointer-events: none;
+    }
+
+    .hub-hero-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      letter-spacing: 0.06em;
+      color: var(--lime);
+      text-shadow: 0 3px 0 #070a18, 0 0 28px rgba(120, 214, 36, 0.45);
+      margin-bottom: 6px;
+    }
+
+    .brand-sub {
+      font-size: clamp(0.92rem, 2.3vw, 1.08rem);
+      color: #e2e8f0;
+      max-width: 600px;
+      margin: 0 auto 14px;
+      font-weight: 600;
+    }
+
+    .hero-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(6, 9, 23, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+    }
+    .pill-lime { border-color: rgba(120, 214, 36, 0.5); color: #bef264; }
+    .pill-pink { border-color: rgba(232, 30, 134, 0.55); color: #f9a8d4; }
+    .pill-cyan { border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc; }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 22px;
+    }
+
+    .filter-btn {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: all 0.16s ease;
+    }
+    .filter-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.28); }
+    .filter-btn.active {
+      background: linear-gradient(135deg, rgba(120, 214, 36, 0.24), rgba(37, 99, 235, 0.26));
+      border-color: var(--lime);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(120, 214, 36, 0.22);
+    }
+
+    /* Section Headings */
+    .sec-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 22px 0 12px 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sec-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.15), transparent);
+    }
+
+    /* Game Cards Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .game-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      overflow: hidden;
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .game-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent, var(--lime));
+      opacity: 0.85;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      background: var(--surface-hover);
+      border-color: var(--accent, var(--lime));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 24px color-mix(in srgb, var(--accent, #78d624) 28%, transparent);
+    }
+
+    .game-card:active { transform: scale(0.985); }
+
+    .game-card.hidden { display: none; }
+
+    .gc-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .gc-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+
+    .gc-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .gc-desc {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .gc-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .gc-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .gc-badge {
+      font-size: 0.69rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .gc-badge-hot {
+      background: rgba(120, 214, 36, 0.18);
+      color: #bef264;
+      border-color: rgba(120, 214, 36, 0.42);
+    }
+    .gc-badge-pink {
+      background: rgba(232, 30, 134, 0.2);
+      color: #f9a8d4;
+      border-color: rgba(232, 30, 134, 0.45);
+    }
+    .gc-badge-cyan {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+
+    .gc-play {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--accent, var(--lime));
+      white-space: nowrap;
+    }
+
+    .hub-footer {
+      text-align: center;
+      margin-top: 36px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      opacity: 0.8;
+    }
+
+    @media (max-width: 520px) {
+      .hub-hero { padding: 24px 16px 20px; }
+      .games-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <div class="cabinet">
-    <!-- TOP CABINET MARQUEE -->
-    <header class="marquee">
-      <div class="marquee-left">
-        <button id="btn-home-top" class="icon-btn hidden" title="Főmenü">🏠</button>
-      </div>
-      <div class="marquee-brand">
-        <span class="brand-kvizbox">KVIZBOX</span>
-        <span class="brand-bluered"><span class="txt-blue">BLUE</span>-<span class="txt-red">RED</span></span>
-      </div>
-      <div class="marquee-right">
-        <button id="btn-mute" class="icon-btn" title="Hang ki/be">🔊</button>
+  <div class="wrap">
+    <!-- HERO -->
+    <header class="hub-hero">
+      <div class="hub-hero-inner">
+        <div class="brand-title">PARTYBOX</div>
+        <p class="brand-sub">Válassz játékot a társaságnak — közvetlenül telefonról, telepítés nélkül!</p>
+        <div class="hero-pills">
+          <span class="pill pill-lime">🎮 11 JÁTÉK EGY HELYEN</span>
+          <span class="pill pill-pink">👥 AKÁR 20–50+ FŐ EGYSZERRE</span>
+          <span class="pill pill-cyan">📱 QR-KÓDOS CSATLAKOZÁS</span>
+        </div>
       </div>
     </header>
 
-    <!-- ARCADE MONITOR BEZEL + YELLOW FRAME -->
-    <main class="monitor-bezel">
-      <div class="monitor-screen">
-        <!-- Procedural cracked lava background -->
-        <div class="lava-bg" aria-hidden="true"></div>
+    <!-- FILTER TABS -->
+    <nav class="filter-bar" aria-label="Játék szűrő">
+      <button class="filter-btn active" data-filter="all">✨ Összes (11)</button>
+      <button class="filter-btn" data-filter="crowd">🔥 Nagy társaság (20–50 fő)</button>
+      <button class="filter-btn" data-filter="party">🎉 Buli &amp; Csapat</button>
+      <button class="filter-btn" data-filter="cards">🃏 Kártyaasztal</button>
+    </nav>
 
-        <!-- Subtle top HUD inside screen -->
-        <div id="screen-hud" class="screen-hud hidden">
-          <div class="hud-left">
-            <span id="hud-round" class="hud-pill">1. kérdés</span>
-            <span id="hud-category" class="hud-pill hud-cat hidden"></span>
-            <span id="hud-extra" class="hud-pill hud-extra hidden"></span>
-          </div>
-          <div class="hud-right">
-            <button id="btn-read-aloud" class="hud-pill hud-speak-btn hidden" type="button" title="Kérdés és válaszok felolvasása">🔊 FELOLVAS</button>
-            <span id="hud-alive" class="hud-pill hud-alive hidden">👥 0 talpon</span>
-            <span id="hud-score" class="hud-pill hud-score">0 PONT</span>
+    <!-- GAMES GRID -->
+    <main class="games-grid" id="games-grid">
+      <!-- 1. KVIZBOX -->
+      <a href="/kvizbox.html" class="game-card" data-cat="crowd party" style="--accent:#38bdf8;">
+        <div class="gc-top">
+          <div class="gc-icon">🔴🔵</div>
+          <div>
+            <div class="gc-title">KVIZBOX BLUE-RED</div>
+            <p class="gc-desc">2.690+ kérdés, 1 fős játék, Gyerek mód, 4 csapatos/multiplayer mód, Bónusz körök és Ranglista.</p>
           </div>
         </div>
-
-        <!-- Spectator Banner (multiplayer when stopped/eliminated) -->
-        <div id="spectator-banner" class="spectator-banner hidden"></div>
-
-        <!-- ==================== 1. HOME / WELCOME SCREEN ==================== -->
-        <section id="screen-home" class="screen active">
-          <div class="home-header">
-            <h1 class="welcome-title">ÜDVÖZÖLJÜK JÁTÉKUNKBAN!</h1>
-            <div class="neon-logo-wrap home-logo" data-logo="thinkdrink"></div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-cyan">1–50+ fő</span>
+            <span class="gc-badge">Kvíz &amp; Gyerek</span>
           </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
 
-          <div class="welcome-rules">
-            <p class="rule-free">Ingyenes kiadás – <span class="hl-cyan">pénzbedobás nélkül!</span></p>
-            <p>A helyes válasz megjelölésére <span class="hl-cyan">8–10 másodperc</span> áll rendelkezésre, a <span class="badge-red">PIROS</span> és <span class="badge-blue">KÉK</span> gombok segítségével.</p>
-            <p>A 3. kérdés után bármikor <strong>megállhatsz</strong> a biztos pontokért, vagy tovább kockáztathatsz!</p>
+      <!-- 2. BINGÓ -->
+      <a href="/bingo.html" class="game-card" data-cat="crowd" style="--accent:#facc15;">
+        <div class="gc-top">
+          <div class="gc-icon">🎱</div>
+          <div>
+            <div class="gc-title">SZILVESZTERI BINGÓ</div>
+            <p class="gc-desc">Minden vendég egyedi 5×5-ös szelvényt kap a telefonjára. Kézi vagy automata húzás, azonnali ellenőrzés!</p>
           </div>
-
-          <div class="home-actions">
-            <div class="auth-rank-bar">
-              <div id="auth-logged-out" class="auth-slot">
-                <div id="google-signin-btn" class="google-btn-host"></div>
-                <button id="btn-google-unconfigured" class="auth-setup-btn hidden" type="button">
-                  <span>G</span> Google bejelentkezés
-                </button>
-              </div>
-              <div id="auth-logged-in" class="auth-profile hidden">
-                <img id="auth-avatar" class="auth-avatar" alt="Profilkép" referrerpolicy="no-referrer" />
-                <div class="auth-info">
-                  <div id="auth-name" class="auth-name">Játékos</div>
-                  <div id="auth-meta" class="auth-meta">Rekord: 0 PT</div>
-                </div>
-                <button id="btn-logout" class="auth-logout-btn" title="Kijelentkezés">Kilépés</button>
-              </div>
-              <button id="btn-leaderboard" class="menu-btn menu-btn-gold" type="button">
-                <span>🏆 RANGLISTA</span>
-              </button>
-            </div>
-            <div id="auth-hint" class="auth-hint">
-              💡 A bejelentkezés <strong>nem kötelező</strong>, de Google fiókkal mentésre kerülnek a rekordjaid és felkerülsz a ranglistára!
-            </div>
-
-            <button id="btn-solo" class="menu-btn menu-btn-solo">
-              <span class="menu-btn-icon">🎮</span>
-              <span class="menu-btn-text">
-                <strong>1 SZEMÉLYES JÁTÉK</strong>
-                <small>Azonnali indulás • Rekord: <span id="solo-best-label">0</span> pont</small>
-              </span>
-            </button>
-
-            <button id="btn-kids" class="menu-btn menu-btn-kids">
-              <span class="menu-btn-icon">🧸</span>
-              <span class="menu-btn-text">
-                <strong>GYEREK MÓD (8–9 ÉV)</strong>
-                <small>Időkorlát nélkül • Állatok, növények &amp; játékos feladatok • Rekord: <span id="kids-best-label">0</span> pont</small>
-              </span>
-            </button>
-
-            <div class="party-games-grid">
-              <a href="/bingo.html" class="pg-mini-card pg-c-amber"><span>🎱</span><strong>BINGÓ</strong></a>
-              <a href="/majority.html" class="pg-mini-card pg-c-teal"><span>🐮</span><strong>TÖBBSÉG</strong></a>
-              <a href="/activity.html" class="pg-mini-card pg-c-pink"><span>🎨</span><strong>ACTIVITY</strong></a>
-              <a href="/poker.html" class="pg-mini-card pg-c-green"><span>🃏</span><strong>PÓKER</strong></a>
-              <a href="/rummy.html" class="pg-mini-card pg-c-indigo"><span>🎴</span><strong>RÖMI</strong></a>
-              <a href="/spy.html" class="pg-mini-card pg-c-slate"><span>🕵️</span><strong>KÉM</strong></a>
-              <a href="/bluff.html" class="pg-mini-card pg-c-purple"><span>🤥</span><strong>BLÖFF</strong></a>
-              <a href="/chain.html" class="pg-mini-card pg-c-cyan"><span>🎨📞</span><strong>RAJZLÁNC</strong></a>
-              <a href="/mostlikely.html" class="pg-mini-card pg-c-gold"><span>👉</span><strong>KI TENNÉ?</strong></a>
-              <a href="/bomb.html" class="pg-mini-card pg-c-red"><span>💣</span><strong>BOMBA</strong></a>
-            </div>
-
-            <div class="mp-card">
-              <div class="mp-name-row">
-                <input id="input-player-name" type="text" maxlength="18" placeholder="Add meg a neved (pl. Peti)..." autocomplete="off" />
-              </div>
-              <div class="mp-buttons-row">
-                <button id="btn-create-room" class="menu-btn menu-btn-red">
-                  <span>👑 SZOBA LÉTREHOZÁSA</span>
-                </button>
-                <div class="join-group">
-                  <input id="input-room-code" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
-                  <button id="btn-join-room" class="menu-btn menu-btn-blue">
-                    <span>CSATLAKOZÁS</span>
-                  </button>
-                </div>
-              </div>
-              <p id="home-error" class="error-msg hidden"></p>
-            </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">20–50+ fő</span>
+            <span class="gc-badge">Késők is csatlakozhatnak</span>
           </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
 
-          <div class="welcome-footer">JÓ SZÓRAKOZÁST KÍVÁNUNK!</div>
-        </section>
-
-        <!-- ==================== 1B. SOLO SETTINGS SCREEN ==================== -->
-        <section id="screen-solo-settings" class="screen">
-          <div class="solo-settings-header">
-            <h2 class="solo-settings-title">🎮 1 SZEMÉLYES BEÁLLÍTÁSOK</h2>
-            <div id="solo-bank-info" class="solo-bank-info">Kérdésbank betöltése...</div>
+      <!-- 3. TÖBBSÉG NYER -->
+      <a href="/majority.html" class="game-card" data-cat="crowd party" style="--accent:#78d624;">
+        <div class="gc-top">
+          <div class="gc-icon">🐮</div>
+          <div>
+            <div class="gc-title">TÖBBSÉG NYER!</div>
+            <p class="gc-desc">Gondolkodj úgy, mint a többség! A legnépszerűbb válasz +1 pontot ér, a legkisebb kisebbség kapja a 🐮 Különcöt.</p>
           </div>
-
-          <div class="solo-settings-card">
-            <label class="setting-row">
-              <span>Témakör választás:</span>
-              <select id="solo-setting-cat-freq">
-                <option value="1">Minden kérdés előtt</option>
-                <option value="2">Minden 2. körben</option>
-                <option value="3">Minden 3. körben</option>
-                <option value="4">Minden 4. körben</option>
-                <option value="0">Állandóan random</option>
-              </select>
-            </label>
-            <label class="setting-row">
-              <span>Válaszidő:</span>
-              <select id="solo-setting-time">
-                <option value="8">8 másodperc</option>
-                <option value="10" selected>10 másodperc</option>
-                <option value="12">12 másodperc</option>
-                <option value="15">15 másodperc</option>
-              </select>
-            </label>
-            <label class="setting-row">
-              <span>Megállás (3. kérdéstől):</span>
-              <input id="solo-setting-allow-stop" type="checkbox" checked />
-            </label>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">20–50+ fő</span>
+            <span class="gc-badge">Think &amp; Drink</span>
           </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
 
-          <div class="lobby-footer" style="margin-top: auto;">
-            <button id="btn-solo-back" class="menu-btn menu-btn-dark">← VISSZA</button>
-            <button id="btn-solo-launch" class="menu-btn menu-btn-solo">🚀 JÁTÉK INDÍTÁSA</button>
+      <!-- 4. ACTIVITY -->
+      <a href="/activity.html" class="game-card" data-cat="crowd party" style="--accent:#e81e86;">
+        <div class="gc-top">
+          <div class="gc-icon">🎨</div>
+          <div>
+            <div class="gc-title">ACTIVITY</div>
+            <p class="gc-desc">Mutogatás, rajzolás, körülírás 430 magyar feladvánnyal (Klasszikus, Buli, 18+ csomagok) akár 6 csapatban!</p>
           </div>
-        </section>
-
-        <!-- ==================== 1C. GLOBAL LEADERBOARD SCREEN ==================== -->
-        <section id="screen-leaderboard" class="screen">
-          <div class="solo-settings-header">
-            <h2 class="solo-settings-title">🏆 GLOBÁLIS RANGLISTA</h2>
-            <div id="lb-total-info" class="solo-bank-info">Betöltés...</div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-pink">6 csapatig</span>
+            <span class="gc-badge">4–30+ fő</span>
           </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
 
-          <div id="lb-my-banner" class="lb-my-banner hidden"></div>
-
-          <!-- Admin Login Panel (hidden by default) -->
-          <div id="lb-admin-panel" class="lb-admin-panel hidden">
-            <input id="admin-user-input" type="text" placeholder="Admin név" autocomplete="off" />
-            <input id="admin-pass-input" type="password" placeholder="Jelszó" autocomplete="off" />
-            <button id="btn-admin-login" class="menu-btn menu-btn-gold" type="button">Belépés</button>
-            <span id="admin-login-err" class="admin-err hidden"></span>
+      <!-- 5. KÉM -->
+      <a href="/spy.html" class="game-card" data-cat="crowd party" style="--accent:#94a3b8;">
+        <div class="gc-top">
+          <div class="gc-icon">🕵️</div>
+          <div>
+            <div class="gc-title">KÉM A TÁRSASÁGBAN</div>
+            <p class="gc-desc">Mindenki tudja a titkos helyszínt — kivéve a Kémet! Kérdezzetek körbe és leplezzétek le szavazással.</p>
           </div>
-
-          <div id="global-leaderboard-list" class="global-lb-list"></div>
-
-          <div class="lobby-footer" style="margin-top: auto;">
-            <button id="btn-lb-back" class="menu-btn menu-btn-dark">← VISSZA</button>
-            <button id="btn-lb-admin" class="menu-btn menu-btn-dark" type="button" title="Admin szerkesztés">⚙️ ADMIN</button>
-            <button id="btn-lb-refresh" class="menu-btn menu-btn-blue">🔄 FRISSÍTÉS</button>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">3–30 fő</span>
+            <span class="gc-badge">1–4 Kém</span>
           </div>
-        </section>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
 
-        <!-- ==================== 2. MULTIPLAYER LOBBY ==================== -->
-        <section id="screen-lobby" class="screen">
-          <div class="lobby-top">
-            <div>
-              <div class="lobby-label">SZOBAKÓD</div>
-              <div id="lobby-code" class="lobby-code">----</div>
-            </div>
-            <div class="lobby-qr-box">
-              <img id="lobby-qr" alt="QR kód csatlakozáshoz" />
-              <div id="lobby-url" class="lobby-url"></div>
-            </div>
+      <!-- 6. BLÖFF-MESTER -->
+      <a href="/bluff.html" class="game-card" data-cat="crowd party" style="--accent:#a855f7;">
+        <div class="gc-top">
+          <div class="gc-icon">🤥</div>
+          <div>
+            <div class="gc-title">BLÖFF-MESTER</div>
+            <p class="gc-desc">Írj hihető kamuválaszt furcsa tényekhez, verd át a többieket és találd el az igazi megoldást!</p>
           </div>
-
-          <div class="lobby-body">
-            <div class="lobby-players-col">
-              <h3>JÁTÉKOSOK (<span id="lobby-player-count">0</span>)</h3>
-              <div id="lobby-team-picker" class="lobby-team-picker hidden">
-                <button id="btn-join-team-red" class="team-pick-btn team-red" type="button">🔴 PIROS CSAPAT</button>
-                <button id="btn-join-team-blue" class="team-pick-btn team-blue" type="button">🔵 KÉK CSAPAT</button>
-              </div>
-              <ul id="lobby-players" class="player-list"></ul>
-            </div>
-
-            <div id="lobby-settings-col" class="lobby-settings-col">
-              <h3>🎉 SZILVESZTERI &amp; BULI BEÁLLÍTÁSOK</h3>
-              <label class="setting-row">
-                <span>Játékmód:</span>
-                <select id="setting-game-mode">
-                  <option value="points" selected>⚡ Pontvadászat (Nem kiesős)</option>
-                  <option value="lives">❤️ 3 Élet (Túlélő)</option>
-                  <option value="teams">🔴🔵 Csapat-párbaj</option>
-                  <option value="classic">🏆 Klasszikus (Kiesős)</option>
-                </select>
-              </label>
-              <label class="setting-row" id="row-total-rounds">
-                <span>Kérdések száma:</span>
-                <select id="setting-total-rounds">
-                  <option value="10">10 kérdés</option>
-                  <option value="15" selected>15 kérdés</option>
-                  <option value="20">20 kérdés</option>
-                </select>
-              </label>
-              <label class="setting-row">
-                <span>🍻 Think &amp; Drink buli:</span>
-                <select id="setting-party-twist">
-                  <option value="off" selected>Kikapcsolva</option>
-                  <option value="drinks">🍻 Ivós (kortyos)</option>
-                  <option value="party">🎤 Vicces feladatok</option>
-                </select>
-              </label>
-              <label class="setting-row">
-                <span>🎰 Bónuszkörök (2× / Villám / Csapda):</span>
-                <input id="setting-bonus-rounds" type="checkbox" checked />
-              </label>
-              <label class="setting-row">
-                <span>🃏 Jokerek (🛡️ Pajzs + ✨ 2×):</span>
-                <input id="setting-jokers" type="checkbox" checked />
-              </label>
-              <label class="setting-row">
-                <span>📺 TV / Kivetítő mód (Host kivetít):</span>
-                <input id="setting-tv-host" type="checkbox" />
-              </label>
-              <label class="setting-row">
-                <span>Válaszidő:</span>
-                <select id="setting-time">
-                  <option value="8">8 másodperc</option>
-                  <option value="10" selected>10 másodperc</option>
-                  <option value="12">12 másodperc</option>
-                  <option value="15">15 másodperc</option>
-                </select>
-              </label>
-              <label class="setting-row" id="row-allow-stop">
-                <span>Megállás (3. kérdéstől):</span>
-                <input id="setting-allow-stop" type="checkbox" checked />
-              </label>
-              <label class="setting-row">
-                <span>Témakör választás:</span>
-                <select id="setting-cat-freq">
-                  <option value="1" selected>Minden kérdés előtt</option>
-                  <option value="2">Minden 2. körben</option>
-                  <option value="3">Minden 3. körben</option>
-                  <option value="4">Minden 4. körben</option>
-                  <option value="0">Állandóan random</option>
-                </select>
-              </label>
-            </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">3–30 fő</span>
+            <span class="gc-badge">Kreatív</span>
           </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
 
-          <div class="lobby-footer">
-            <button id="btn-leave-room" class="menu-btn menu-btn-dark">← KILÉPÉS</button>
-            <button id="btn-start-mp" class="menu-btn menu-btn-solo">🚀 JÁTÉK INDÍTÁSA</button>
-            <div id="lobby-wait-msg" class="wait-msg hidden">Várakozás a játékvezető indítására...</div>
+      <!-- 7. RAJZLÁNC -->
+      <a href="/chain.html" class="game-card" data-cat="party" style="--accent:#06b6d4;">
+        <div class="gc-top">
+          <div class="gc-icon">🎨📞</div>
+          <div>
+            <div class="gc-title">RAJZLÁNC</div>
+            <p class="gc-desc">Írj egy vicces mondatot, a következő lerajzolja, a harmadik megtippeli — a végén hatalmas nevetés!</p>
           </div>
-        </section>
-
-        <!-- ==================== 3. READY SCREEN ("FELKÉSZÜLNI") ==================== -->
-        <section id="screen-ready" class="screen screen-center">
-          <div class="neon-logo-wrap ready-logo" data-logo="thinkdrink"></div>
-          <div class="ready-title">FELKÉSZÜLNI</div>
-          <div id="ready-countdown" class="ready-number">3</div>
-        </section>
-
-        <!-- ==================== 4. CATEGORY PICK SCREEN ==================== -->
-        <section id="screen-category" class="screen">
-          <div class="cat-header">
-            <div class="cat-title-wrap">
-              <div id="cat-picker-badge" class="cat-picker-badge">TÉMAKÖR VÁLASZTÁS</div>
-              <h2 id="cat-prompt" class="cat-prompt">Válassz témakört a következő kérdéshez!</h2>
-            </div>
-            <div class="alarm-wrap small-alarm" id="cat-alarm"></div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">3–16 fő</span>
+            <span class="gc-badge">Rajzolós</span>
           </div>
-          <div id="cat-grid" class="cat-grid"></div>
-        </section>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
 
-        <!-- ==================== 5. QUESTION SCREEN ==================== -->
-        <section id="screen-question" class="screen">
-          <!-- Bonus Round Banner (2x / Blitz / Swap) -->
-          <div id="bonus-round-banner" class="bonus-round-banner hidden"></div>
-
-          <!-- Type A: Two Images Layout -->
-          <div id="q-layout-two" class="q-layout q-layout-two hidden">
-            <div class="q-two-top">
-              <div class="question-box" id="q-two-text"></div>
-              <div class="neon-logo-wrap q-logo" data-logo="thinkdrink"></div>
-            </div>
-            <div class="q-two-media">
-              <div class="q-img-card q-card-red" data-choice="red">
-                <div class="q-img-frame"><img id="q-two-red-img" alt="Piros válasz képe" /></div>
-                <div class="q-color-label label-red">PIROS</div>
-              </div>
-              <div class="alarm-wrap q-alarm-center" id="q-two-alarm"></div>
-              <div class="q-img-card q-card-blue" data-choice="blue">
-                <div class="q-img-frame"><img id="q-two-blue-img" alt="Kék válasz képe" /></div>
-                <div class="q-color-label label-blue">KÉK</div>
-              </div>
-            </div>
+      <!-- 8. KI TENNÉ MEG LEGINKÁBB -->
+      <a href="/mostlikely.html" class="game-card" data-cat="crowd party" style="--accent:#f59e0b;">
+        <div class="gc-top">
+          <div class="gc-icon">👉</div>
+          <div>
+            <div class="gc-title">KI TENNÉ MEG LEGINKÁBB?</div>
+            <p class="gc-desc">Titkos szavazás a barátokra vicces és opcionális 18+ kérdésekkel — ki nyeri a legtöbb voksot?</p>
           </div>
-
-          <!-- Type B: One Image + Two Text Buttons Layout -->
-          <div id="q-layout-one" class="q-layout q-layout-one hidden">
-            <div class="q-one-top">
-              <div class="q-one-img-wrap">
-                <img id="q-one-img" alt="Kérdés képe" />
-              </div>
-              <div class="q-one-right">
-                <div class="neon-logo-wrap q-logo" data-logo="thinkdrink"></div>
-                <div class="question-box" id="q-one-text"></div>
-              </div>
-            </div>
-            <div class="q-one-bottom">
-              <div class="q-answer-col">
-                <button class="glossy-answer glossy-red" id="q-one-red-btn" data-choice="red"></button>
-                <div class="q-color-label label-red">PIROS</div>
-              </div>
-              <div class="alarm-wrap q-alarm-center" id="q-one-alarm"></div>
-              <div class="q-answer-col">
-                <button class="glossy-answer glossy-blue" id="q-one-blue-btn" data-choice="blue"></button>
-                <div class="q-color-label label-blue">KÉK</div>
-              </div>
-            </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">2–30 fő</span>
+            <span class="gc-badge gc-badge-pink">18+ opció</span>
           </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
 
-          <!-- Type C: Text-Only + Category Badge + Two Text Buttons Layout -->
-          <div id="q-layout-text" class="q-layout q-layout-text hidden">
-            <div class="q-text-top">
-              <div id="q-text-cat-badge" class="q-text-cat-badge">
-                <span id="q-text-cat-icon" class="q-text-cat-icon">🌍</span>
-                <span id="q-text-cat-name" class="q-text-cat-name">TÉMAKÖR</span>
-              </div>
-              <div class="neon-logo-wrap q-logo" data-logo="thinkdrink"></div>
-            </div>
-            <div class="q-text-center">
-              <div class="question-box q-text-box" id="q-text-question"></div>
-            </div>
-            <div class="q-one-bottom">
-              <div class="q-answer-col">
-                <button class="glossy-answer glossy-red" id="q-text-red-btn" data-choice="red"></button>
-                <div class="q-color-label label-red">PIROS</div>
-              </div>
-              <div class="alarm-wrap q-alarm-center" id="q-text-alarm"></div>
-              <div class="q-answer-col">
-                <button class="glossy-answer glossy-blue" id="q-text-blue-btn" data-choice="blue"></button>
-                <div class="q-color-label label-blue">KÉK</div>
-              </div>
-            </div>
+      <!-- 9. KETYEGŐ BOMBA -->
+      <a href="/bomb.html" class="game-card" data-cat="crowd party" style="--accent:#ef4444;">
+        <div class="gc-top">
+          <div class="gc-icon">💣</div>
+          <div>
+            <div class="gc-title">KETYEGŐ BOMBA</div>
+            <p class="gc-desc">Mondj gyorsan egy szót a témához és add tovább a bombát, mielőtt a kezedben felrobban!</p>
           </div>
-
-          <!-- Multiplayer Jokers Bar (Shield + 2x Double) -->
-          <div id="joker-bar" class="joker-bar hidden">
-            <button id="btn-joker-shield" class="joker-btn joker-shield" type="button">🛡️ PAJZS (<span id="joker-shield-cnt">1</span>)</button>
-            <button id="btn-joker-double" class="joker-btn joker-double" type="button">✨ 2× DUPLÁZÓ (<span id="joker-double-cnt">1</span>)</button>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">2–30 fő</span>
+            <span class="gc-badge">Gyors szólánc</span>
           </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
 
-          <!-- Think & Drink / Party Challenge Reveal Banner -->
-          <div id="party-reveal-banner" class="party-reveal-banner hidden"></div>
-
-          <!-- Giant 3D Checkmark / Red X Overlay -->
-          <div id="result-overlay" class="result-overlay hidden"></div>
-
-          <!-- Multiplayer answer waiting pill -->
-          <div id="mp-answered-pill" class="mp-answered-pill hidden">Válasz rögzítve! Várakozás a többiekre...</div>
-        </section>
-
-        <!-- ==================== 6. DECISION SCREEN ("VÁLASSZON!") ==================== -->
-        <section id="screen-decision" class="screen">
-          <div class="decision-grid">
-            <!-- Left: Alarm + Beer Mug + Current Score + MEGÁLL -->
-            <div class="decision-side decision-left">
-              <div class="alarm-wrap" id="dec-alarm"></div>
-              <div class="neon-icon-mug" aria-hidden="true"></div>
-              <div id="dec-current-val" class="dec-amount">200 PONT</div>
-              <button id="btn-dec-stop" class="glossy-answer glossy-red dec-btn">MEGÁLL</button>
-            </div>
-
-            <!-- Center: VÁLASSZON! + 11-step Ladder -->
-            <div class="decision-center">
-              <div class="decision-title">VÁLASSZON!</div>
-              <div id="decision-ladder" class="ladder-box"></div>
-            </div>
-
-            <!-- Right: Think & Drink Logo + Neon ? + Next Score + TOVÁBB -->
-            <div class="decision-side decision-right">
-              <div class="neon-logo-wrap dec-logo" data-logo="thinkdrink"></div>
-              <div class="neon-icon-qmark" aria-hidden="true">?</div>
-              <div id="dec-next-val" class="dec-amount dec-amount-next">400 PONT</div>
-              <button id="btn-dec-continue" class="glossy-answer glossy-blue dec-btn">TOVÁBB</button>
-            </div>
+      <!-- 10. PÓKER -->
+      <a href="/poker.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
+        <div class="gc-top">
+          <div class="gc-icon">🃏</div>
+          <div>
+            <div class="gc-title">TEXAS HOLD'EM PÓKER</div>
+            <p class="gc-desc">Közös asztal, privát lapok a telefonodon, vakok, all-in, visszavásárlás és TV/Kivetítő mód.</p>
           </div>
-          <div id="dec-status-pill" class="mp-answered-pill hidden"></div>
-        </section>
-
-        <!-- ==================== 7. GAME OVER / PODIUM SCREEN ==================== -->
-        <section id="screen-gameover" class="screen screen-center">
-          <div class="neon-logo-wrap over-logo" data-logo="thinkdrink"></div>
-          <div id="gameover-title" class="gameover-title">A JÁTÉKNAK VÉGE</div>
-          <div id="gameover-team-banner" class="gameover-team-banner hidden"></div>
-          <div id="gameover-subtitle" class="gameover-subtitle"></div>
-          <div id="gameover-record-badge" class="gameover-record-badge hidden"></div>
-
-          <div id="gameover-leaderboard" class="leaderboard-wrap hidden"></div>
-
-          <div class="gameover-actions">
-            <button id="btn-play-again" class="menu-btn menu-btn-solo">🔄 ÚJ JÁTÉK</button>
-            <button id="btn-gameover-lb" class="menu-btn menu-btn-gold">🏆 RANGLISTA</button>
-            <button id="btn-back-home" class="menu-btn menu-btn-dark">🏠 FŐMENÜ</button>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">2–8 fő</span>
+            <span class="gc-badge">TV mód</span>
           </div>
-        </section>
-      </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <!-- 11. RÖMI -->
+      <a href="/rummy.html" class="game-card" data-cat="cards" style="--accent:#6366f1;">
+        <div class="gc-top">
+          <div class="gc-icon">🎴</div>
+          <div>
+            <div class="gc-title">RÖMI</div>
+            <p class="gc-desc">Klasszikus 106 lapos Römi 2 Jokerrel, sorok és terc-ek lerakásával, felrakással és pontszámítással.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">2–6 fő</span>
+            <span class="gc-badge">106 lap + Joker</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
     </main>
 
-    <!-- BOTTOM PHYSICAL ARCADE CONSOLE DECK (PIROS & KÉK BUTTONS) -->
-    <footer class="console-deck">
-      <div class="deck-panel deck-panel-red">
-        <button id="arcade-btn-red" class="arcade-btn arcade-btn-red" aria-label="Piros gomb">
-          <span>PIROS</span>
-        </button>
-      </div>
-      <div class="deck-center-badge">
-        <div class="tikett-label">KVIZBOX</div>
-        <div class="tikett-slot"></div>
-      </div>
-      <div class="deck-panel deck-panel-blue">
-        <button id="arcade-btn-blue" class="arcade-btn arcade-btn-blue" aria-label="Kék gomb">
-          <span>KÉK</span>
-        </button>
-      </div>
+    <footer class="hub-footer">
+      🎉 Jó szórakozást! Minden játék valós időben fut telefonon, tableten és TV-n is.
     </footer>
   </div>
 
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/sound.js"></script>
-  <script src="/js/app.js"></script>
+  <script>
+    (function () {
+      const btns = document.querySelectorAll('.filter-btn');
+      const cards = document.querySelectorAll('.game-card');
+      btns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          btns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const f = btn.dataset.filter;
+          cards.forEach(c => {
+            const cats = (c.dataset.cat || '').split(' ');
+            c.classList.toggle('hidden', f !== 'all' && !cats.includes(f));
+          });
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
