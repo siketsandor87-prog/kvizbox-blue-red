@@ -1894,3 +1894,40 @@ html, body {
   box-shadow: 0 5px 16px rgba(36, 229, 255, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.3);
 }
 .menu-btn-rummy:hover { filter: brightness(1.1); }
+
+/* Compact 8-game Szilveszter Party Hub Grid on Home Screen */
+.party-games-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+@media (max-width: 520px) {
+  .party-games-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.pg-mini-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 4px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s, filter 0.15s;
+}
+.pg-mini-card span { font-size: 1.15rem; line-height: 1; }
+.pg-mini-card:hover { filter: brightness(1.12); transform: translateY(-2px); }
+.pg-c-pink { background: linear-gradient(180deg, #ff63d8, #9b1684); }
+.pg-c-green { background: linear-gradient(180deg, #1b7a4c, #0a3620); border-color: #ffdf5e; }
+.pg-c-indigo { background: linear-gradient(180deg, #3a2b8c, #1a114d); border-color: #24e5ff; }
+.pg-c-slate { background: linear-gradient(180deg, #4b5563, #1f2937); }
+.pg-c-purple { background: linear-gradient(180deg, #9333ea, #581c87); }
+.pg-c-cyan { background: linear-gradient(180deg, #0ea5e9, #0369a1); }
+.pg-c-gold { background: linear-gradient(180deg, #f59e0b, #b45309); }
+.pg-c-red { background: linear-gradient(180deg, #ef4444, #991b1b); }

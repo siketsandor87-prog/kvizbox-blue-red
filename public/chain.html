@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎨📞 TELEFONOS RAJZLÁNC – Gartic Phone</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🔴🔵 KVIZBOX</a>
+      <div class="pg-brand">🎨📞 RAJZLÁNC <span class="pg-gold">PARTY</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero">
+        <h1>🎨📞 TELEFONOS RAJZLÁNC</h1>
+        <p>Írj egy őrült mondatot → a következő lerajzolja → a következő kitalálja → a végén sírva röhögtök az eredményen!</p>
+      </div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Dóri..." />
+        <button id="btn-create" class="pg-btn pg-btn-pink">👑 ÚJ RAJZLÁNC SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row">
+          <input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" />
+          <button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card">
+        <h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span>) – min. 2 fő (legjobb 4+ fővel!)</h3>
+        <ul id="lb-players" class="pg-chips"></ul>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🚀 INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+          <span id="g-step" class="pg-lbl">1 / 3. lépés</span>
+          <span id="g-timer" class="pg-timer">45</span>
+        </div>
+
+        <!-- TEXT PROMPT / GUESS -->
+        <div id="box-text" class="hidden" style="width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px;align-items:center;">
+          <h3 id="text-title" style="color:var(--gold);">Írj egy vicces mondatot!</h3>
+          <img id="prev-img" class="hidden" style="width:100%;border-radius:12px;background:#fff;border:2px solid var(--gold);" />
+          <input id="in-text" class="pg-input" maxlength="90" placeholder="Pl. Pókember lángost süt..." />
+          <div style="display:flex;gap:8px;width:100%;">
+            <button id="btn-idea" class="pg-btn pg-btn-dark" style="flex:1;">🎲 Ötlet</button>
+            <button id="btn-send-text" class="pg-btn pg-btn-green" style="flex:2;">✅ KÉSZ!</button>
+          </div>
+        </div>
+
+        <!-- DRAW -->
+        <div id="box-draw" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:8px;align-items:center;">
+          <div id="draw-prompt" class="pg-prompt-box" style="padding:10px;">Rajzold le: ...</div>
+          <canvas id="c-canvas" class="pg-canvas" width="750" height="450"></canvas>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+            <button class="pg-btn pg-btn-dark c-col" data-c="#111111" style="background:#111;padding:6px 12px;">⚫</button>
+            <button class="pg-btn pg-btn-dark c-col" data-c="#e74c3c" style="background:#e74c3c;padding:6px 12px;">🔴</button>
+            <button class="pg-btn pg-btn-dark c-col" data-c="#2980b9" style="background:#2980b9;padding:6px 12px;">🔵</button>
+            <button class="pg-btn pg-btn-dark c-col" data-c="#27ae60" style="background:#27ae60;padding:6px 12px;">🟢</button>
+            <button class="pg-btn pg-btn-dark c-col" data-c="#f39c12" style="background:#f39c12;padding:6px 12px;">🟡</button>
+            <button class="pg-btn pg-btn-dark c-col" data-c="#ffffff" style="background:#fff;color:#111;padding:6px 12px;">🧽</button>
+            <button id="btn-clear-c" class="pg-btn pg-btn-red" style="padding:6px 12px;">🗑️ Törlés</button>
+            <button id="btn-send-draw" class="pg-btn pg-btn-green" style="padding:6px 18px;">✅ KÉSZ A RAJZ!</button>
+          </div>
+        </div>
+
+        <div id="box-wait" class="pg-wait hidden">✅ Kész vagy! Várakozás a többiekre...</div>
+
+        <!-- SHOWCASE -->
+        <div id="box-show" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:10px;align-items:center;">
+          <h2 id="show-title" style="color:var(--gold);">📖 ALBUM VETÍTÉS</h2>
+          <div id="show-entries" style="width:100%;display:flex;flex-direction:column;gap:10px;align-items:center;"></div>
+          <div id="show-nav" class="pg-footer hidden" style="justify-content:center;">
+            <button id="btn-prev-book" class="pg-btn pg-btn-blue">⬅️ ELŐZŐ ALBUM</button>
+            <button id="btn-next-book" class="pg-btn pg-btn-gold">KÖVETKEZŐ ALBUM ➡️</button>
+            <button id="btn-back-lb" class="pg-btn pg-btn-dark">🔄 ÚJ JÁTÉK</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script>
+  (() => {
+    const socket = io('/chain');
+    const $ = id => document.getElementById(id);
+    let myId = null, task = null, netUrl = location.origin;
+
+    const saved = localStorage.getItem('kvizbox_player_name');
+    if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room');
+    if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function loadQR(code) {
+      const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin;
+      const url = `${base}/chain.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    // Canvas
+    const cv = $('c-canvas'), ctx = cv.getContext('2d');
+    let drawing = false, lp = null, col = '#111111';
+    function clr() { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    clr();
+    function pos(e) {
+      const r = cv.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (cx - r.left) * (cv.width / r.width), y: (cy - r.top) * (cv.height / r.height) };
+    }
+    const down = e => { e.preventDefault(); drawing = true; lp = pos(e); };
+    const move = e => {
+      if (!drawing) return; e.preventDefault();
+      const p = pos(e);
+      ctx.strokeStyle = col; ctx.lineWidth = col === '#ffffff' ? 22 : 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(lp.x, lp.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      lp = p;
+    };
+    const up = () => { drawing = false; lp = null; };
+    cv.onmousedown = down; cv.onmousemove = move; window.addEventListener('mouseup', up);
+    cv.addEventListener('touchstart', down, { passive: false });
+    cv.addEventListener('touchmove', move, { passive: false });
+    window.addEventListener('touchend', up);
+    document.querySelectorAll('.c-col').forEach(b => b.onclick = () => { col = b.dataset.c; });
+    $('btn-clear-c').onclick = clr;
+
+    socket.on('chain:task', t => {
+      task = t;
+      $('in-text').value = '';
+      clr();
+      if (t.phase === 'prompt') {
+        $('text-title').textContent = '✍️ Írj egy vicces, őrült mondatot!';
+        $('prev-img').classList.add('hidden');
+        $('btn-idea').classList.remove('hidden');
+      } else if (t.phase === 'guess') {
+        $('text-title').textContent = '🤔 Mi van ezen a rajzon? Írd le!';
+        $('btn-idea').classList.add('hidden');
+        if (t.prev?.content) { $('prev-img').src = t.prev.content; $('prev-img').classList.remove('hidden'); }
+      } else if (t.phase === 'draw') {
+        $('draw-prompt').textContent = `✏️ Rajzold le: ${t.prev?.content || '...'}`;
+      }
+    });
+
+    socket.on('chain:state', st => {
+      const me = st.players.find(p => p.id === myId);
+      const isHost = Boolean(me?.isHost);
+      if (st.phase === 'lobby') {
+        show('lobby');
+        $('lb-code').textContent = st.code;
+        $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🎨 '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost);
+        $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2);
+      } else {
+        show('game');
+        $('g-step').textContent = st.phase === 'showcase' ? '📖 VETÍTÉS' : `${st.step + 1} / ${st.totalSteps}. lépés`;
+        $('g-timer').textContent = st.phase === 'showcase' ? '🎉' : st.timeLeft;
+
+        const isText = (st.phase === 'prompt' || st.phase === 'guess') && !me?.done;
+        const isDraw = st.phase === 'draw' && !me?.done;
+        const isWait = ['prompt', 'draw', 'guess'].includes(st.phase) && me?.done;
+        const isShow = st.phase === 'showcase';
+
+        $('box-text').classList.toggle('hidden', !isText);
+        $('box-draw').classList.toggle('hidden', !isDraw);
+        $('box-wait').classList.toggle('hidden', !isWait);
+        $('box-show').classList.toggle('hidden', !isShow);
+
+        if (isShow && st.books?.length) {
+          const bk = st.books[st.showcaseIndex] || st.books[0];
+          $('show-title').textContent = `📖 ${bk.owner} albuma (${st.showcaseIndex + 1}/${st.books.length})`;
+          $('show-entries').innerHTML = bk.entries.map(e => e.type === 'draw'
+            ? `<div class="pg-showcase-entry"><div class="pg-lbl">✏️ ${esc(e.author)} rajza:</div>${e.content ? `<img src="${e.content}" />` : '<p>(üres rajz)</p>'}</div>`
+            : `<div class="pg-showcase-entry"><div class="pg-lbl">✍️ ${esc(e.author)} írta:</div><div style="font-size:1.15rem;font-weight:900;margin-top:4px;">„${esc(e.content)}”</div></div>`
+          ).join('');
+          $('show-nav').classList.toggle('hidden', !isHost);
+        }
+      }
+    });
+
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => {
+      const name = $('in-name').value.trim(); if (!name) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('chain:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } });
+    };
+    $('btn-join').onclick = () => {
+      const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase();
+      if (!name || code.length < 4) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('chain:join', { code, name }, r => {
+        if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; }
+        myId = r.playerId; loadQR(r.code);
+      });
+    };
+    $('btn-start').onclick = () => socket.emit('chain:start');
+    $('btn-idea').onclick = () => { if (task?.randomIdea) $('in-text').value = task.randomIdea; };
+    $('btn-send-text').onclick = () => {
+      const v = $('in-text').value.trim(); if (!v) return;
+      socket.emit('chain:submit', { content: v });
+    };
+    $('btn-send-draw').onclick = () => {
+      const dataUrl = cv.toDataURL('image/jpeg', 0.65);
+      socket.emit('chain:submit', { content: dataUrl });
+    };
+    $('btn-prev-book').onclick = () => socket.emit('chain:showcase_nav', { delta: -1 });
+    $('btn-next-book').onclick = () => socket.emit('chain:showcase_nav', { delta: 1 });
+    $('btn-back-lb').onclick = () => socket.emit('chain:back_lobby');
+    $('btn-leave').onclick = () => { socket.emit('chain:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

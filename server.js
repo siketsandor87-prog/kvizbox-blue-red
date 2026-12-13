@@ -1412,6 +1412,8 @@ const attachPokerServer = require('./poker-server');
 attachPokerServer(io);
 const attachRummyServer = require('./rummy-server');
 attachRummyServer(io);
+const attachPartyGames = require('./party-games-server');
+attachPartyGames(io);
 
 server.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLanIp();

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>👉 KI TENNÉ MEG LEGINKÁBB? – Baráti Szavazás</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🔴🔵 KVIZBOX</a>
+      <div class="pg-brand">👉 KI TENNÉ <span class="pg-gold">LEGINKÁBB?</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero">
+        <h1>👉 KI TENNÉ MEG LEGINKÁBB?</h1>
+        <p>Titkos szavazás a barátokra vicces (és opcionálisan 18+) kérdésekkel — ki kapja a legtöbb szavazatot?</p>
+      </div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Bence..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ SZOBA LÉTREHOZÁSA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row">
+          <input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" />
+          <button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-grid-2">
+        <div class="pg-card">
+          <h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span>) – min. 2 fő</h3>
+          <ul id="lb-players" class="pg-chips"></ul>
+        </div>
+        <div class="pg-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="pg-setting"><span>🌶️ 18+ Pikáns kérdések:</span><input id="set-adult" type="checkbox" /></label>
+          <label class="pg-setting"><span>🍻 Think &amp; Drink (nyertes iszik 1 kortyot):</span><input id="set-drinks" type="checkbox" checked /></label>
+        </div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🚀 INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <span id="g-round" class="pg-lbl">1. kérdés</span>
+        <div id="g-q" class="pg-prompt-box"></div>
+
+        <div id="vote-grid" class="pg-opt-grid hidden"></div>
+        <div id="vote-wait" class="pg-wait hidden">✅ Szavaztál! Várakozás a többiekre...</div>
+
+        <div id="res-bars" class="hidden" style="width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="drink-note" class="pg-wait hidden"></div>
+        <button id="btn-next" class="pg-btn pg-btn-gold hidden">➡️ KÖVETKEZŐ KÉRDÉS</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script>
+  (() => {
+    const socket = io('/mostlikely');
+    const $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin, lastPhase = null;
+
+    const saved = localStorage.getItem('kvizbox_player_name');
+    if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room');
+    if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function loadQR(code) {
+      const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin;
+      const url = `${base}/mostlikely.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    socket.on('ml:state', st => {
+      const me = st.players.find(p => p.id === myId);
+      const isHost = Boolean(me?.isHost);
+      if (st.phase === 'lobby') {
+        show('lobby');
+        $('lb-code').textContent = st.code;
+        $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '👉 '}${esc(p.name)}</li>`).join('');
+        $('set-adult').checked = Boolean(st.settings.adult);
+        $('set-drinks').checked = Boolean(st.settings.drinks);
+        $('set-adult').disabled = !isHost;
+        $('set-drinks').disabled = !isHost;
+        $('btn-start').classList.toggle('hidden', !isHost);
+        $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2);
+      } else {
+        show('game');
+        $('g-round').textContent = `${st.round}. kérdés`;
+        $('g-q').textContent = st.question;
+
+        const isVote = st.phase === 'voting';
+        const isRev = st.phase === 'reveal';
+        $('vote-grid').classList.toggle('hidden', !(isVote && !me?.hasVoted));
+        $('vote-wait').classList.toggle('hidden', !(isVote && me?.hasVoted));
+        $('res-bars').classList.toggle('hidden', !isRev);
+        $('btn-next').classList.toggle('hidden', !(isRev && isHost));
+
+        if (isVote && !me?.hasVoted) {
+          $('vote-grid').innerHTML = st.players.map(p => `<button class="pg-opt-btn" data-id="${p.id}">👉 ${esc(p.name)}</button>`).join('');
+          $('vote-grid').querySelectorAll('button').forEach(b => b.onclick = () => {
+            window.kvizSound?.buttonClick('blue');
+            socket.emit('ml:vote', { targetId: b.dataset.id });
+          });
+        }
+        if (isRev && st.tallies) {
+          if (lastPhase !== 'reveal') window.kvizSound?.victory();
+          $('res-bars').innerHTML = st.tallies.map((t, i) => `
+            <div class="pg-bar-row">
+              <div class="pg-bar-hdr"><span>${i === 0 ? '🏆 ' : ''}${esc(t.name)}</span><span>${t.pct}% (${t.count} szavazat)</span></div>
+              <div class="pg-bar-track"><div class="pg-bar-fill" style="width:${t.pct}%"></div></div>
+            </div>
+          `).join('');
+          if (st.settings.drinks && st.tallies[0]) {
+            $('drink-note').textContent = `🍻 ${st.tallies[0].name} kapta a legtöbb szavazatot — 1 korty!`;
+            $('drink-note').classList.remove('hidden');
+          } else {
+            $('drink-note').classList.add('hidden');
+          }
+        } else {
+          $('drink-note').classList.add('hidden');
+        }
+      }
+      lastPhase = st.phase;
+    });
+
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => {
+      const name = $('in-name').value.trim(); if (!name) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('ml:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } });
+    };
+    $('btn-join').onclick = () => {
+      const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase();
+      if (!name || code.length < 4) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('ml:join', { code, name }, r => {
+        if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; }
+        myId = r.playerId; loadQR(r.code);
+      });
+    };
+    const emitSet = () => socket.emit('ml:settings', { adult: $('set-adult').checked, drinks: $('set-drinks').checked });
+    $('set-adult').onchange = emitSet;
+    $('set-drinks').onchange = emitSet;
+    $('btn-start').onclick = () => socket.emit('ml:start');
+    $('btn-next').onclick = () => socket.emit('ml:next');
+    $('btn-leave').onclick = () => { socket.emit('ml:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

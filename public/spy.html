@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🕵️ KÉM A TÁRSASÁGBAN – Imposztor Bulijáték</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🔴🔵 KVIZBOX</a>
+      <div class="pg-brand">🕵️ KÉM A <span class="pg-gold">TÁRSASÁGBAN</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <!-- HOME -->
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero">
+        <h1>🕵️ KÉM A TÁRSASÁGBAN</h1>
+        <p>Mindenki tudja a titkos helyszínt — kivéve a Kémet! Kérdezzetek körbe és leplezzétek le!</p>
+      </div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Peti..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ SZOBA LÉTREHOZÁSA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row">
+          <input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" />
+          <button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <!-- LOBBY -->
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-grid-2">
+        <div class="pg-card">
+          <h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span>) – min. 3 fő</h3>
+          <ul id="lb-players" class="pg-chips"></ul>
+        </div>
+        <div class="pg-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="pg-setting"><span>Kémek száma:</span>
+            <select id="set-spies"><option value="1" selected>1 Kém</option><option value="2">2 Kém (6+ főnél)</option></select>
+          </label>
+          <label class="pg-setting"><span>Játékidő:</span>
+            <select id="set-mins"><option value="3">3 perc</option><option value="5" selected>5 perc</option><option value="8">8 perc</option></select>
+          </label>
+        </div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🕵️ INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <!-- PLAY / VOTE / RESULT -->
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div id="g-timer" class="pg-timer">05:00</div>
+
+        <!-- Secret role box -->
+        <div id="secret-box" class="pg-prompt-box"></div>
+        <button id="btn-hide-secret" class="pg-btn pg-btn-dark" style="padding:6px 14px;font-size:0.78rem;">👁️ Titkos lap elrejtése</button>
+
+        <!-- Playing controls -->
+        <div id="play-controls" class="hidden" style="width:100%;">
+          <p style="font-size:0.86rem;opacity:0.85;margin-bottom:10px;">Kérdezzetek egymástól körben! Ha sejtitek, ki a Kém, indítsatok szavazást!</p>
+          <button id="btn-start-vote" class="pg-btn pg-btn-red">🗳️ SZAVAZÁS INDÍTÁSA (KI A KÉM?)</button>
+        </div>
+
+        <!-- Voting -->
+        <div id="vote-box" class="hidden" style="width:100%;">
+          <h3 style="color:var(--gold);margin-bottom:8px;">🗳️ SZAVAZÁS: KIT GYANÚSÍTASZ, HOGY Ő A KÉM?</h3>
+          <div id="vote-grid" class="pg-opt-grid"></div>
+        </div>
+
+        <!-- Spy location guess panel -->
+        <div id="spy-locs" class="hidden" style="width:100%;margin-top:8px;">
+          <h3 style="color:var(--pink);margin-bottom:6px;">🕵️ KÉM TIPPELÉS (ha rájöttél a helyszínre, kattints rá!):</h3>
+          <div id="locs-grid" class="pg-opt-grid"></div>
+        </div>
+
+        <!-- Result -->
+        <div id="res-box" class="hidden" style="width:100%;">
+          <div id="res-title" class="pg-prompt-box" style="margin-bottom:10px;"></div>
+          <p id="res-details" style="font-weight:800;margin-bottom:12px;"></p>
+          <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ KÖR</button>
+          <button id="btn-back-lb" class="pg-btn pg-btn-dark hidden">⚙️ LOBBY</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script>
+  (() => {
+    const socket = io('/spy');
+    const $ = id => document.getElementById(id);
+    let myId = null, state = null, secret = null, hiddenSec = false, netUrl = location.origin;
+
+    const saved = localStorage.getItem('kvizbox_player_name');
+    if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room');
+    if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function loadQR(code) {
+      const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin;
+      const url = `${base}/spy.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    function renderSecret() {
+      if (!secret) return;
+      if (hiddenSec) {
+        $('secret-box').innerHTML = '🔒 Titkos lap elrejtve';
+        $('btn-hide-secret').textContent = '👁️ Mutasd újra';
+      } else if (secret.isSpy) {
+        $('secret-box').innerHTML = '🕵️ TE VAGY A KÉM!<br/><small style="font-size:0.75em;opacity:0.85">Próbálj beilleszkedni és kitalálni a titkos helyszínt!</small>';
+        $('btn-hide-secret').textContent = '👁️ Elrejt';
+      } else {
+        $('secret-box').innerHTML = `📍 HELYSZÍN: <span style="color:var(--gold)">${esc(secret.location)}</span><br/><small style="font-size:0.75em;">Szereped: ${esc(secret.role)}</small>`;
+        $('btn-hide-secret').textContent = '👁️ Elrejt';
+      }
+    }
+
+    socket.on('spy:secret', s => { secret = s; hiddenSec = false; renderSecret(); if (state) render(state); });
+    socket.on('spy:state', st => render(st));
+
+    function render(st) {
+      state = st;
+      const me = st.players.find(p => p.id === myId);
+      const isHost = Boolean(me?.isHost);
+
+      if (st.phase === 'lobby') {
+        show('lobby');
+        $('lb-code').textContent = st.code;
+        $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🕵️ '}${esc(p.name)}</li>`).join('');
+        $('set-spies').value = String(st.settings.spyCount || 1);
+        $('set-mins').value = String(st.settings.minutes || 5);
+        $('set-spies').disabled = !isHost;
+        $('set-mins').disabled = !isHost;
+        $('btn-start').classList.toggle('hidden', !isHost);
+        $('btn-start').disabled = st.players.length < 3;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 3);
+      } else {
+        show('game');
+        const mm = String(Math.floor(st.timeLeft / 60)).padStart(2, '0');
+        const ss = String(st.timeLeft % 60).padStart(2, '0');
+        $('g-timer').textContent = `${mm}:${ss}`;
+        renderSecret();
+
+        $('play-controls').classList.toggle('hidden', st.phase !== 'playing');
+        $('vote-box').classList.toggle('hidden', st.phase !== 'voting');
+        $('res-box').classList.toggle('hidden', st.phase !== 'result');
+        $('spy-locs').classList.toggle('hidden', !(secret?.isSpy && ['playing', 'voting'].includes(st.phase)));
+
+        if (st.phase === 'voting') {
+          $('vote-grid').innerHTML = st.players.map(p => `
+            <button class="pg-opt-btn" data-id="${p.id}" ${me?.hasVoted ? 'disabled' : ''}>${esc(p.name)}${p.hasVoted ? ' ✅' : ''}</button>
+          `).join('');
+          $('vote-grid').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+            socket.emit('spy:vote', { targetId: b.dataset.id });
+          }));
+        }
+
+        if (secret?.isSpy && ['playing', 'voting'].includes(st.phase) && !$('locs-grid').children.length) {
+          $('locs-grid').innerHTML = st.locations.map(loc => `<button class="pg-opt-btn" data-loc="${esc(loc)}" style="font-size:0.76rem;padding:8px;">${esc(loc)}</button>`).join('');
+          $('locs-grid').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+            if (confirm(`Biztosan rátippelsz erre a helyszínre: ${b.dataset.loc}?`)) {
+              socket.emit('spy:guess_location', { location: b.dataset.loc });
+            }
+          }));
+        }
+
+        if (st.phase === 'result' && st.result) {
+          $('res-title').textContent = st.result.reason;
+          $('res-details').textContent = `📍 A titkos helyszín: ${st.result.location} • 🕵️ A Kém(ek): ${st.result.spyNames.join(', ')}`;
+          $('btn-again').classList.toggle('hidden', !isHost);
+          $('btn-back-lb').classList.toggle('hidden', !isHost);
+        }
+      }
+    }
+
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-hide-secret').onclick = () => { hiddenSec = !hiddenSec; renderSecret(); };
+    $('btn-create').onclick = () => {
+      const name = $('in-name').value.trim(); if (!name) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('spy:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } });
+    };
+    $('btn-join').onclick = () => {
+      const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase();
+      if (!name || code.length < 4) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('spy:join', { code, name }, r => {
+        if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; }
+        myId = r.playerId; loadQR(r.code);
+      });
+    };
+    $('set-spies').onchange = () => socket.emit('spy:settings', { spyCount: Number($('set-spies').value) });
+    $('set-mins').onchange = () => socket.emit('spy:settings', { minutes: Number($('set-mins').value) });
+    $('btn-start').onclick = () => { $('locs-grid').innerHTML = ''; socket.emit('spy:start'); };
+    $('btn-again').onclick = () => { $('locs-grid').innerHTML = ''; socket.emit('spy:start'); };
+    $('btn-start-vote').onclick = () => socket.emit('spy:start_vote');
+    $('btn-back-lb').onclick = () => socket.emit('spy:back_lobby');
+    $('btn-leave').onclick = () => { socket.emit('spy:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

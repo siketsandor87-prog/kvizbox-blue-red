@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🤥 BLÖFFMESTER – Hazudj hihetően!</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🔴🔵 KVIZBOX</a>
+      <div class="pg-brand">🤥 BLÖFF<span class="pg-gold">MESTER</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero">
+        <h1>🤥 BLÖFFMESTER (FIBBAGE)</h1>
+        <p>Írj egy hihető kamuválaszt a bizarr tényhez — +1000 PT az igaziért, +500 PT minden átvert barátért!</p>
+      </div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Gabi..." />
+        <button id="btn-create" class="pg-btn pg-btn-pink">👑 ÚJ BLÖFF SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row">
+          <input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" />
+          <button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-grid-2">
+        <div class="pg-card">
+          <h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span>) – min. 2 fő</h3>
+          <ul id="lb-players" class="pg-chips"></ul>
+        </div>
+        <div class="pg-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="pg-setting"><span>Körök száma:</span>
+            <select id="set-rounds"><option value="5">5 kör</option><option value="7" selected>7 kör</option><option value="10">10 kör</option></select>
+          </label>
+        </div>
+      </div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-gold">🚀 INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+          <span id="g-round" class="pg-lbl">1 / 7. kör</span>
+          <span id="g-timer" class="pg-timer">45</span>
+        </div>
+        <div id="g-prompt" class="pg-prompt-box"></div>
+
+        <!-- WRITE PHASE -->
+        <div id="box-write" class="hidden" style="width:100%;max-width:460px;display:flex;flex-direction:column;gap:8px;">
+          <input id="in-bluff" class="pg-input" maxlength="48" placeholder="Írd be a hihető kamuválaszodat..." />
+          <button id="btn-submit-bluff" class="pg-btn pg-btn-pink">🤥 BEKÜLDÉS</button>
+          <p id="write-err" class="pg-err hidden"></p>
+        </div>
+        <div id="box-wait" class="pg-wait hidden">✅ Rögzítve! Várakozás a többiekre...</div>
+
+        <!-- VOTE / REVEAL -->
+        <div id="box-options" class="pg-opt-grid hidden"></div>
+        <button id="btn-next" class="pg-btn pg-btn-gold hidden">➡️ KÖVETKEZŐ</button>
+
+        <!-- SCOREBOARD -->
+        <div id="box-scores" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script>
+  (() => {
+    const socket = io('/bluff');
+    const $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin, lastPhase = null;
+
+    const saved = localStorage.getItem('kvizbox_player_name');
+    if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room');
+    if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function loadQR(code) {
+      const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin;
+      const url = `${base}/bluff.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+
+    socket.on('bluff:state', st => {
+      const me = st.players.find(p => p.id === myId);
+      const isHost = Boolean(me?.isHost);
+      if (st.phase === 'lobby') {
+        show('lobby');
+        $('lb-code').textContent = st.code;
+        $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🤥 '}${esc(p.name)}</li>`).join('');
+        $('set-rounds').disabled = !isHost;
+        $('btn-start').classList.toggle('hidden', !isHost);
+        $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2);
+      } else {
+        show('game');
+        $('g-round').textContent = st.phase === 'gameover' ? '🏆 VÉGEREDMÉNY' : `${st.round} / ${st.totalRounds}. kör`;
+        $('g-timer').textContent = st.phase === 'gameover' ? '🏆' : st.timeLeft;
+        $('g-prompt').textContent = st.phase === 'gameover'
+          ? `🏆 ${st.players[0]?.name || 'Valaki'} A BLÖFFMESTER (${st.players[0]?.score || 0} PT)!`
+          : st.prompt;
+
+        if (lastPhase !== st.phase && st.phase === 'write') { $('in-bluff').value = ''; $('write-err').classList.add('hidden'); }
+
+        const showWrite = st.phase === 'write' && !me?.hasWritten;
+        $('box-write').classList.toggle('hidden', !showWrite);
+        $('box-wait').classList.toggle('hidden', !((st.phase === 'write' && me?.hasWritten) || (st.phase === 'vote' && me?.hasVoted)));
+        $('box-options').classList.toggle('hidden', !(st.phase === 'vote' || st.phase === 'reveal'));
+        $('btn-next').classList.toggle('hidden', !(isHost && (st.phase === 'reveal' || st.phase === 'gameover')));
+
+        if (st.phase === 'vote' && st.options) {
+          $('box-options').innerHTML = st.options.map(o => `
+            <button class="pg-opt-btn" data-id="${o.id}" ${me?.hasVoted || o.id === 'p_' + myId ? 'disabled' : ''}>
+              ${esc(o.text)}${o.id === 'p_' + myId ? ' <small>(sajátod)</small>' : ''}
+            </button>
+          `).join('');
+          $('box-options').querySelectorAll('button').forEach(b => b.onclick = () => socket.emit('bluff:vote', { optionId: b.dataset.id }));
+        } else if (st.phase === 'reveal' && st.options) {
+          if (lastPhase !== 'reveal') window.kvizSound?.correct();
+          $('box-options').innerHTML = st.options.map(o => `
+            <div class="pg-opt-btn ${o.isTruth ? 'truth' : 'bluff'}" style="cursor:default;">
+              <div>${esc(o.text)}</div>
+              <div style="font-size:0.72rem;color:var(--gold);margin-top:4px;">${o.isTruth ? '✅ IGAZI VÁLASZ' : '🤥 Blöff: ' + esc(o.authorName)}</div>
+              ${o.voters?.length ? `<div style="font-size:0.7rem;opacity:0.85;margin-top:2px;">Tippelték: ${o.voters.map(esc).join(', ')}</div>` : ''}
+            </div>
+          `).join('');
+        }
+
+        $('box-scores').innerHTML = `<div class="pg-chips" style="justify-content:center;">${st.players.map((p, i) =>
+          `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${i === 0 ? '👑 ' : ''}${esc(p.name)}: ${p.score} PT</span>`
+        ).join('')}</div>`;
+      }
+      lastPhase = st.phase;
+    });
+
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => {
+      const name = $('in-name').value.trim(); if (!name) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('bluff:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } });
+    };
+    $('btn-join').onclick = () => {
+      const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase();
+      if (!name || code.length < 4) return;
+      localStorage.setItem('kvizbox_player_name', name);
+      socket.emit('bluff:join', { code, name }, r => {
+        if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; }
+        myId = r.playerId; loadQR(r.code);
+      });
+    };
+    $('btn-start').onclick = () => socket.emit('bluff:start', { rounds: Number($('set-rounds').value) });
+    $('btn-submit-bluff').onclick = () => {
+      socket.emit('bluff:submit', { text: $('in-bluff').value }, r => {
+        if (!r?.ok) { $('write-err').textContent = r?.error || 'Hiba'; $('write-err').classList.remove('hidden'); }
+      });
+    };
+    $('btn-next').onclick = () => socket.emit('bluff:next');
+    $('btn-leave').onclick = () => { socket.emit('bluff:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>
