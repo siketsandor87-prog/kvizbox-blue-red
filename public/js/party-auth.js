@@ -186,7 +186,10 @@
   }
 
   // ==================== 3. UNIVERSAL 1-PLAYER SOLO BOT MODE ====================
-  const BOT_NAMES = ['🤖 Béla', '🤖 Kata', '🤖 Peti'];
+  const BOT_NAMES = ['🤖 Béla', '🤖 Kata', '🤖 Peti', '🤖 Laci', '🤖 Anna'];
+  let botSpeedMult = 1; // 1.6 = slow, 1 = normal, 0.45 = fast
+  let customBotCount = null;
+  let botSeq = 0;
   const BOT_LINES = [
     'Elbújok a hűtő mögé és várom a csodát!',
     'Megpróbálok alkudni velük egy hideg lángossal.',
@@ -259,7 +262,8 @@
       if (busy || lastKey === key) return;
       lastKey = key;
       busy = true;
-      setTimeout(() => { busy = false; try { fn(); } catch {} }, delay + Math.floor(Math.random() * 500));
+      const ms = Math.max(250, Math.round((delay + Math.floor(Math.random() * 450)) * botSpeedMult));
+      setTimeout(() => { busy = false; try { fn(); } catch {} }, ms);
     };
 
     const cfg = SOLO_CONFIG[gameId];
@@ -550,27 +554,41 @@
     t._tm = setTimeout(() => t.classList.remove('show'), 4200);
   }
 
+  function spawnOneBot(gameId, code, onJoined) {
+    const cfg = SOLO_CONFIG[gameId];
+    if (!cfg || typeof window.io !== 'function') return;
+    const botName = BOT_NAMES[(botSeq++) % BOT_NAMES.length];
+    const botSock = window.io(cfg.nsp, { forceNew: true });
+    activeBots.push(botSock);
+    botSock.on('connect', () => {
+      botSock.emit(cfg.joinEv, { code, name: botName }, res => {
+        if (res?.ok) {
+          attachBotBrain(gameId, botSock, res.playerId || botSock.id);
+          if (onJoined) onJoined(true, botName);
+        } else {
+          try { botSock.disconnect(); } catch {}
+          if (onJoined) onJoined(false, res?.error || 'A szoba megtelt!');
+        }
+      });
+    });
+  }
+
   function spawnSoloBots(gameId, code) {
     const cfg = SOLO_CONFIG[gameId];
     if (!cfg || typeof window.io !== 'function') return;
-    // Disconnect any old bots
     while (activeBots.length) { try { activeBots.pop().disconnect(); } catch {} }
+    botSeq = 0;
 
+    const total = customBotCount || cfg.count;
     let joined = 0;
-    for (let i = 0; i < cfg.count; i++) {
-      const botName = BOT_NAMES[i % BOT_NAMES.length];
-      const botSock = window.io(cfg.nsp, { forceNew: true });
-      activeBots.push(botSock);
-      botSock.on('connect', () => {
-        botSock.emit(cfg.joinEv, { code, name: botName }, res => {
-          if (res?.ok) {
-            attachBotBrain(gameId, botSock, res.playerId || botSock.id);
-            joined++;
-            if (joined === cfg.count) {
-              showBotToast(`🤖 ${joined} bot csatlakozott — már indíthatod is a játékot!`);
-            }
+    for (let i = 0; i < total; i++) {
+      spawnOneBot(gameId, code, ok => {
+        if (ok) {
+          joined++;
+          if (joined === total) {
+            showBotToast(`🤖 ${joined} bot csatlakozott — már indíthatod is a játékot!`);
           }
-        });
+        }
       });
     }
   }
@@ -591,7 +609,6 @@
       const input = findNameInput();
       if (input && !input.value.trim()) input.value = getStored().name || 'Játékos';
       createBtn.click();
-      // Poll briefly for the generated 4-letter room code
       let tries = 0;
       const poll = setInterval(() => {
         tries++;
@@ -606,6 +623,136 @@
       }, 150);
     };
     createBtn.insertAdjacentElement('afterend', btn);
+
+    // Compact bot speed & count selector bar right below solo button
+    const optsBar = document.createElement('div');
+    optsBar.className = 'pa-bot-opts';
+    const isDuel = cfg.count === 1 && ['chess', 'connect4', 'battleship', 'scrabble'].includes(gameId);
+    optsBar.innerHTML = `
+      ${!isDuel ? `
+        <label class="pa-opt-lbl">Botok:
+          <select id="pa-bot-cnt" class="pa-opt-sel">
+            <option value="${cfg.count}" selected>${cfg.count} bot (ajánlott)</option>
+            ${cfg.count !== 1 ? '<option value="1">1 bot</option>' : ''}
+            ${cfg.count !== 2 ? '<option value="2">2 bot</option>' : ''}
+            ${cfg.count !== 3 ? '<option value="3">3 bot</option>' : ''}
+            <option value="4">4 bot</option>
+          </select>
+        </label>` : ''}
+      <label class="pa-opt-lbl">Tempó:
+        <select id="pa-bot-spd" class="pa-opt-sel">
+          <option value="1.6">🐢 Lassú</option>
+          <option value="1" selected>⚡ Normál</option>
+          <option value="0.42">🚀 Gyors</option>
+        </select>
+      </label>
+    `;
+    btn.insertAdjacentElement('afterend', optsBar);
+    const cntSel = optsBar.querySelector('#pa-bot-cnt');
+    if (cntSel) cntSel.onchange = () => { customBotCount = Number(cntSel.value) || cfg.count; };
+    const spdSel = optsBar.querySelector('#pa-bot-spd');
+    if (spdSel) spdSel.onchange = () => { botSpeedMult = Number(spdSel.value) || 1; };
+
+    // Enhance Lobby: 1-click Copy Room Code + Invite Link + "+1 BOT" button
+    const codeEl = document.querySelector(cfg.codeEl || '#lb-code');
+    if (codeEl && !document.getElementById('pa-lobby-tools')) {
+      codeEl.style.cursor = 'pointer';
+      codeEl.title = 'Kattints a szobakód másolásához';
+      codeEl.addEventListener('click', () => {
+        const c = codeEl.textContent.trim().toUpperCase();
+        if (!/^[A-Z0-9]{4}$/.test(c)) return;
+        navigator.clipboard?.writeText(c).catch(() => {});
+        showBotToast(`📋 Szobakód kimásolva: ${c}`);
+      });
+      const tools = document.createElement('div');
+      tools.id = 'pa-lobby-tools';
+      tools.className = 'pa-lobby-tools';
+      tools.innerHTML = `
+        <button type="button" class="pa-mini-btn" id="pa-copy-link">🔗 Meghívó link</button>
+        <button type="button" class="pa-mini-btn pa-mini-bot" id="pa-add-bot">➕ +1 Bot</button>
+      `;
+      codeEl.insertAdjacentElement('afterend', tools);
+      tools.querySelector('#pa-copy-link').onclick = () => {
+        const c = codeEl.textContent.trim().toUpperCase();
+        if (!/^[A-Z0-9]{4}$/.test(c)) return;
+        const url = `${location.origin}${location.pathname}?room=${c}`;
+        navigator.clipboard?.writeText(url).catch(() => {});
+        showBotToast('🔗 Meghívó link vágólapra másolva!');
+      };
+      tools.querySelector('#pa-add-bot').onclick = () => {
+        const c = codeEl.textContent.trim().toUpperCase();
+        if (!/^[A-Z0-9]{4}$/.test(c)) return;
+        spawnOneBot(gameId, c, (ok, info) => {
+          showBotToast(ok ? `🤖 ${info} csatlakozott a szobához!` : `⚠️ ${info}`);
+        });
+      };
+    }
+  }
+
+  // ==================== 4. UNIVERSAL IN-GAME "? SZABÁLY" BUTTON ====================
+  function loadGuideScript() {
+    return new Promise(resolve => {
+      if (window.PARTYBOX_GUIDES) return resolve(true);
+      const s = document.createElement('script');
+      s.src = '/js/game-guide.js';
+      s.onload = () => resolve(Boolean(window.PARTYBOX_GUIDES));
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+  }
+
+  function injectInGameRulesButton() {
+    const gameId = getGameId();
+    if (!gameId || gameId === 'index' || document.getElementById('pa-rules-btn')) return;
+    const hdr = document.querySelector('.pg-hdr, .act-header, .pk-header, .rm-header, header');
+    if (!hdr) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'pa-rules-btn';
+    btn.type = 'button';
+    btn.className = 'pa-rules-btn';
+    btn.textContent = '📖 Szabály';
+    btn.title = 'Játékleírás és szabályok';
+    btn.onclick = async () => {
+      await loadGuideScript();
+      const g = window.PARTYBOX_GUIDES?.[gameId];
+      if (!g) { showBotToast('📖 A játékszabály hamarosan elérhető!'); return; }
+      let modal = document.getElementById('pa-rules-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'pa-rules-modal';
+        modal.className = 'pa-rmodal-bg';
+        modal.innerHTML = `
+          <div class="pa-rmodal">
+            <button type="button" class="pa-rmodal-x" aria-label="Bezárás">✕</button>
+            <div class="pa-rmodal-grp"></div>
+            <h3 class="pa-rmodal-title"></h3>
+            <div class="pa-rmodal-pills"></div>
+            <p class="pa-rmodal-sum"></p>
+            <ul class="pa-rmodal-list"></ul>
+            <div class="pa-rmodal-tip"></div>
+          </div>`;
+        modal.querySelector('.pa-rmodal-x').onclick = () => modal.classList.remove('open');
+        modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+        document.body.appendChild(modal);
+      }
+      const brand = document.querySelector('.pg-brand, h1')?.textContent?.trim() || gameId.toUpperCase();
+      modal.querySelector('.pa-rmodal-grp').textContent = g.group || 'PARTYBOX';
+      modal.querySelector('.pa-rmodal-title').textContent = brand;
+      modal.querySelector('.pa-rmodal-pills').innerHTML = `
+        <span>👥 ${g.minP}–${g.maxP}${g.maxP >= 30 ? '+' : ''} fő</span>
+        <span>⏱️ ${g.time}</span>
+        <span>🎯 ${g.diff}</span>
+      `;
+      modal.querySelector('.pa-rmodal-sum').textContent = g.summary;
+      modal.querySelector('.pa-rmodal-list').innerHTML = (g.rules || []).map(r => `<li>${r}</li>`).join('');
+      modal.querySelector('.pa-rmodal-tip').textContent = `💡 Tipp: ${g.tip || 'Próbáld ki 1 játékos bot módban is!'}`;
+      modal.classList.add('open');
+    };
+
+    const muteBtn = hdr.querySelector('#btn-mute, .pg-icon-btn');
+    if (muteBtn) muteBtn.insertAdjacentElement('beforebegin', btn);
+    else hdr.appendChild(btn);
   }
 
   function injectStyles() {
@@ -658,6 +805,65 @@
         max-width: 92vw; text-align: center;
       }
       .pa-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .pa-bot-opts {
+        display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+        margin-top: 6px; padding: 6px 10px; border-radius: 10px;
+        background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+      }
+      .pa-opt-lbl { font-size: 0.75rem; font-weight: 800; color: #cbd5e1; display: inline-flex; align-items: center; gap: 5px; }
+      .pa-opt-sel {
+        background: rgba(6,9,23,0.9); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 8px; padding: 3px 7px; font-size: 0.75rem; font-weight: 800; font-family: inherit;
+      }
+      .pa-lobby-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+      .pa-mini-btn {
+        background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2);
+        color: #f8fafc; border-radius: 999px; padding: 4px 10px; font-size: 0.72rem;
+        font-weight: 800; cursor: pointer; font-family: inherit;
+      }
+      .pa-mini-btn:hover { background: rgba(56,189,248,0.25); border-color: #38bdf8; }
+      .pa-mini-bot:hover { background: rgba(120,214,36,0.25); border-color: #78d624; }
+      .pa-rules-btn {
+        background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.45);
+        color: #e0f2fe; border-radius: 999px; padding: 6px 12px; font-size: 0.78rem;
+        font-weight: 800; cursor: pointer; font-family: inherit; margin-left: auto; margin-right: 6px;
+      }
+      .pa-rules-btn:hover { background: rgba(56,189,248,0.3); }
+      .pa-rmodal-bg {
+        position: fixed; inset: 0; background: rgba(3,6,18,0.78); backdrop-filter: blur(10px);
+        display: none; align-items: center; justify-content: center; padding: 16px; z-index: 9995;
+      }
+      .pa-rmodal-bg.open { display: flex; }
+      .pa-rmodal {
+        width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; position: relative;
+        background: linear-gradient(165deg, rgba(16,22,50,0.97), rgba(8,12,30,0.98));
+        border: 1px solid rgba(255,255,255,0.2); border-radius: 22px; padding: 22px 20px;
+        color: #f8fafc; box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+      }
+      .pa-rmodal-x {
+        position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%;
+        border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08);
+        color: #fff; font-weight: 900; cursor: pointer;
+      }
+      .pa-rmodal-grp { font-size: 0.72rem; font-weight: 800; color: #7dd3fc; text-transform: uppercase; letter-spacing: 0.08em; }
+      .pa-rmodal-title { font-size: 1.15rem; font-weight: 900; margin: 4px 0 10px; padding-right: 32px; }
+      .pa-rmodal-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+      .pa-rmodal-pills span {
+        font-size: 0.74rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+        background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      }
+      .pa-rmodal-sum { font-size: 0.88rem; color: #e2e8f0; margin-bottom: 12px; line-height: 1.45; }
+      .pa-rmodal-list { list-style: none; display: flex; flex-direction: column; gap: 7px; margin: 0 0 12px; padding: 0; }
+      .pa-rmodal-list li {
+        padding: 8px 10px 8px 26px; border-radius: 10px; position: relative;
+        background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+        font-size: 0.82rem; color: #cbd5e1; line-height: 1.4;
+      }
+      .pa-rmodal-list li::before { content: '✦'; position: absolute; left: 9px; top: 8px; color: #78d624; }
+      .pa-rmodal-tip {
+        padding: 9px 12px; border-radius: 12px; background: rgba(245,158,11,0.14);
+        border: 1px solid rgba(245,158,11,0.36); color: #fde68a; font-size: 0.8rem; font-weight: 700;
+      }
     `;
     document.head.appendChild(st);
   }
@@ -679,6 +885,7 @@
   async function enhanceGamePage() {
     injectStyles();
     injectSoloButton();
+    injectInGameRulesButton();
     const input = findNameInput();
     if (!input) return;
 

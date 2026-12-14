@@ -84,11 +84,13 @@ module.exports = function attachClassics2(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitLD(r);
     });
-    socket.on('ld:start', () => {
+    socket.on('ld:start', ({ fastStart } = {}) => {
       const r = ldRooms.get(cur); if (!r || r.hostId !== socket.id || r.players.length < 2) return;
-      r.players.forEach((p, i) => { p.color = COLORS[i % 4]; p.pieces = [0, -1, -1, -1]; }); // 1 piece already on start for fast fun!
+      const fast = fastStart !== undefined ? Boolean(fastStart) : (r.fastStart !== undefined ? r.fastStart : true);
+      r.fastStart = fast;
+      r.players.forEach((p, i) => { p.color = COLORS[i % 4]; p.pieces = fast ? [0, -1, -1, -1] : [-1, -1, -1, -1]; });
       r.turnIdx = 0; r.hasRolled = false; r.phase = 'playing';
-      r.lastMsg = `🏃 Ki Nevet a Végén elindult! ${r.players[0].name} dob! (6-os = új bábu vagy extra dobás!)`;
+      r.lastMsg = `🏃 Ki Nevet a Végén elindult (${fast ? 'Gyors mód' : 'Klasszikus mód'})! ${r.players[0].name} dob!`;
       emitLD(r);
     });
     socket.on('ld:roll', () => {
@@ -442,11 +444,13 @@ module.exports = function attachClassics2(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitCHS(r);
     });
-    socket.on('chs:start', () => {
+    socket.on('chs:start', ({ minutes } = {}) => {
       const r = chsRooms.get(cur); if (!r || r.hostId !== socket.id || r.players.length < 2) return;
       stopChessClock(r);
-      r.board = initialChessBoard(); r.turn = 'w'; r.wTime = 300; r.bTime = 300; r.phase = 'playing';
-      r.lastMsg = `♟️ Villámsakk (5-5 perc) elindult! Fehér (${r.players[0].name}) lép!`;
+      const mins = [3, 5, 10].includes(Number(minutes)) ? Number(minutes) : (r.minutes || 5);
+      r.minutes = mins;
+      r.board = initialChessBoard(); r.turn = 'w'; r.wTime = mins * 60; r.bTime = mins * 60; r.phase = 'playing';
+      r.lastMsg = `♟️ Villámsakk (${mins}-${mins} perc) elindult! Fehér (${r.players[0].name}) lép!`;
       emitCHS(r);
       r.timer = setInterval(() => {
         if (r.phase !== 'playing') { stopChessClock(r); return; }

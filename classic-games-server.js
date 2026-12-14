@@ -327,7 +327,7 @@ module.exports = function attachClassicGames(io) {
     stopOVTimer(room);
     room.round++;
     room.letter = OV_LETTERS[Math.floor(Math.random() * OV_LETTERS.length)];
-    room.timeLeft = 60;
+    room.timeLeft = room.roundSec || 60;
     room.phase = 'playing';
     room.results = [];
     room.players.forEach(p => { p.answers = null; });
@@ -354,8 +354,9 @@ module.exports = function attachClassicGames(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitOV(r);
     });
-    socket.on('ov:start', () => {
+    socket.on('ov:start', ({ roundSec } = {}) => {
       const r = ovRooms.get(cur); if (!r || r.hostId !== socket.id) return;
+      if ([45, 60, 90].includes(Number(roundSec))) r.roundSec = Number(roundSec);
       startOVRound(r);
     });
     socket.on('ov:submit', ({ answers }) => {

@@ -1191,8 +1191,9 @@ module.exports = function attachSocialGames(io) {
   function startChaosRound(room) {
     stopChaosTimer(room);
     room.round++;
-    room.redTime = 20.0;
-    room.blueTime = 20.0;
+    const sec = room.clockSec || 20.0;
+    room.redTime = sec;
+    room.blueTime = sec;
     room.activeTeam = room.round % 2 === 1 ? 'red' : 'blue';
     room.phase = 'playing';
     room.lastResult = '';
@@ -1277,9 +1278,10 @@ module.exports = function attachSocialGames(io) {
       emitCH(r);
     });
 
-    socket.on('ch:start', () => {
+    socket.on('ch:start', ({ clockSec } = {}) => {
       const r = chRooms.get(cur);
       if (!r || r.hostId !== socket.id) return;
+      if ([15, 20, 30].includes(Number(clockSec))) r.clockSec = Number(clockSec);
       startChaosRound(r);
     });
 

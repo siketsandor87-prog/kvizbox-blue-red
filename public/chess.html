@@ -43,7 +43,18 @@
         <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
         <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
       </div>
-      <div class="pg-card" style="width:100%;"><h3>♟️ JÁTÉKOSOK (<span id="lb-cnt">0</span> / 2)</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-card" style="width:100%;">
+        <h3>♟️ JÁTÉKOSOK (<span id="lb-cnt">0</span> / 2)</h3>
+        <ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul>
+        <div id="host-opts" class="hidden" style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label class="pg-lbl" style="margin:0;">⏱️ Sakkóra:</label>
+          <select id="opt-mins" class="pg-input" style="width:auto;padding:7px 12px;">
+            <option value="3">⚡ 3–3 perc (Villám)</option>
+            <option value="5" selected>⏱️ 5–5 perc (Normál)</option>
+            <option value="10">🕰️ 10–10 perc (Klasszikus)</option>
+          </select>
+        </div>
+      </div>
       <div class="pg-footer">
         <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
         <button id="btn-start" class="pg-btn pg-btn-green">♟️ PARTI INDÍTÁSA</button>
@@ -89,6 +100,7 @@
         show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
         $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.color === 'w' ? '⬜ ' : '⬛ '}${esc(p.name)}</li>`).join('');
         $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('host-opts').classList.toggle('hidden', !isHost);
         $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
       }
       show('game');
@@ -163,9 +175,9 @@
     $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
     $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('chs:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
     $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('chs:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
-    $('btn-start').onclick = () => { sel = null; socket.emit('chs:start'); };
+    $('btn-start').onclick = () => { sel = null; socket.emit('chs:start', { minutes: Number($('opt-mins').value) }); };
     $('btn-resign').onclick = () => { if (confirm('Biztosan feladod a partit?')) socket.emit('chs:resign'); };
-    $('btn-again').onclick = () => { sel = null; socket.emit('chs:start'); };
+    $('btn-again').onclick = () => { sel = null; socket.emit('chs:start', { minutes: Number($('opt-mins').value) }); };
     $('btn-leave').onclick = () => { socket.emit('chs:leave'); show('home'); };
   })();
   </script>

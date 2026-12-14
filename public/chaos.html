@@ -56,6 +56,14 @@
       <div class="pg-card" style="width:100%;">
         <h3 style="margin-bottom:8px;">⚡ CSAPATOK (kattints a váltáshoz!) – 2–30+ fő</h3>
         <button id="btn-shuffle" class="pg-btn pg-btn-gold hidden" type="button" style="width:100%;margin-bottom:10px;padding:8px 12px;font-size:0.84rem;">🎲 CSAPATOK VÉLETLEN SORSOLÁSA (HOST)</button>
+        <div id="host-opts" class="hidden" style="margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label class="pg-lbl" style="margin:0;">⏱️ Csapatóra:</label>
+          <select id="opt-sec" class="pg-input" style="width:auto;padding:7px 12px;">
+            <option value="15">🔥 15 mp (Extrém)</option>
+            <option value="20" selected>⚡ 20 mp (Klasszikus)</option>
+            <option value="30">😌 30 mp (Kényelmes)</option>
+          </select>
+        </div>
         <div class="ch-teams-pick">
           <div id="pick-red" class="ch-tbox" style="border-color:#ef4444;">
             <h4 style="color:#f87171;margin-bottom:6px;">🔴 PIROS CSAPAT (<span id="cnt-red">0</span>)</h4>
@@ -147,6 +155,7 @@
         $('list-red').innerHTML = reds.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : ''}${esc(p.name)}</span>`).join('');
         $('list-blue').innerHTML = blues.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : ''}${esc(p.name)}</span>`).join('');
         $('btn-shuffle').classList.toggle('hidden', !isHost);
+        $('host-opts').classList.toggle('hidden', !isHost);
         $('btn-start').classList.toggle('hidden', !isHost);
         $('wait-msg').classList.toggle('hidden', isHost);
         return;
@@ -203,8 +212,8 @@
     $('pick-red').onclick = () => socket.emit('ch:switch_team', { team: 'red' });
     $('pick-blue').onclick = () => socket.emit('ch:switch_team', { team: 'blue' });
     $('btn-shuffle').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('ch:shuffle_teams'); };
-    $('btn-start').onclick = () => socket.emit('ch:start');
-    $('btn-next').onclick = () => socket.emit('ch:start');
+    $('btn-start').onclick = () => socket.emit('ch:start', { clockSec: Number($('opt-sec').value) });
+    $('btn-next').onclick = () => socket.emit('ch:start', { clockSec: Number($('opt-sec').value) });
     $('btn-pass').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('ch:pass'); };
     $('btn-back-lb').onclick = () => socket.emit('ch:back_lobby');
     $('btn-leave').onclick = () => { socket.emit('ch:leave'); show('home'); };

@@ -186,11 +186,13 @@ module.exports = function attachBoardGames(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitMN(r);
     });
-    socket.on('mn:start', () => {
+    socket.on('mn:start', ({ startMoney } = {}) => {
       const r = mnRooms.get(cur); if (!r || r.hostId !== socket.id || r.players.length < 2) return;
+      const cash = [1000, 1500, 2500].includes(Number(startMoney)) ? Number(startMoney) : (r.startMoney || 1500);
+      r.startMoney = cash;
       r.owners = {}; r.houses = {}; r.turnIdx = 0; r.hasRolled = false; r.phase = 'playing';
-      r.players.forEach((p, i) => { p.money = 1500; p.pos = 0; p.jail = 0; p.bankrupt = false; p.color = COLORS[i % COLORS.length]; });
-      r.lastMsg = `🎩 Indul a Magyar Ingatlanbáró! ${r.players[0].name} dob!`;
+      r.players.forEach((p, i) => { p.money = cash; p.pos = 0; p.jail = 0; p.bankrupt = false; p.color = COLORS[i % COLORS.length]; });
+      r.lastMsg = `🎩 Indul a Magyar Ingatlanbáró (${cash}M Ft kezdőtőke)! ${r.players[0].name} dob!`;
       emitMN(r);
     });
     socket.on('mn:roll', () => {
@@ -341,8 +343,10 @@ module.exports = function attachBoardGames(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitCT(r);
     });
-    socket.on('ct:start', () => {
+    socket.on('ct:start', ({ targetVp } = {}) => {
       const r = ctRooms.get(cur); if (!r || r.hostId !== socket.id || r.players.length < 2) return;
+      const goal = [6, 10, 12].includes(Number(targetVp)) ? Number(targetVp) : (r.targetVp || 10);
+      r.targetVp = goal;
       r.hexes = buildCatanBoard();
       r.robberIdx = r.hexes.findIndex(h => h.res === 'desert');
       const nonDesert = shuffle(r.hexes.filter(h => h.res !== 'desert'));
@@ -357,7 +361,7 @@ module.exports = function attachBoardGames(io) {
         h2.buildings.push({ playerId: p.id, color: p.color, type: 'settlement' });
       });
       r.turnIdx = 0; r.hasRolled = false; r.phase = 'playing';
-      r.lastMsg = `🏝️ Catan elindult (10 Győzelmi Pontig)! ${r.players[0].name} dob!`;
+      r.lastMsg = `🏝️ Catan elindult (${goal} Győzelmi Pontig)! ${r.players[0].name} dob!`;
       emitCT(r);
     });
     socket.on('ct:roll', () => {
@@ -418,7 +422,7 @@ module.exports = function attachBoardGames(io) {
         if (p.roads === 5) p.vp += 2; // Longest road bonus!
         r.lastMsg = `🛣️ ${p.name} utat épített (${p.roads} út${p.roads === 5 ? ' — 🏆 Leghosszabb út +2 GP!' : ''})!`;
       }
-      if (p.vp >= 10) {
+      if (p.vp >= (r.targetVp || 10)) {
         r.phase = 'gameover';
         r.lastMsg = `👑 CATAN URALKODÓJA: ${p.name} (${p.vp} Győzelmi Pont)!`;
       }
