@@ -39,7 +39,7 @@ function normHu(str) {
 const PRICE_ITEMS = [
   { icon: '🍾', name: 'Dom Pérignon Vintage pezsgő (0,75 l)', hint: 'Prémium francia szilveszteri pezsgő', price: 115000 },
   { icon: '📱', name: 'Apple iPhone 16 Pro Max (256 GB)', hint: 'Csúcskategóriás okostelefon', price: 599990 },
-  { icon: '☕', name: ' automata DeLonghi eszpresszó kávéfőző', hint: 'Középkategóriás darálós gép', price: 189900 },
+  { icon: '☕', name: 'Automata DeLonghi eszpresszó kávéfőző', hint: 'Középkategóriás darálós gép', price: 189900 },
   { icon: '🧱', name: 'LEGO Star Wars Millennium Falcon (UCS)', hint: '7 541 darabos óriás gyűjtői készlet', price: 349990 },
   { icon: '🥩', name: '1 kg japán A5 Wagyu marha hátszín', hint: 'A világ egyik legdrágább steak húsa', price: 165000 },
   { icon: '⌚', name: 'Rolex Submariner acél karóra', hint: 'Ikonikus svájci luxusóra (új ár)', price: 4200000 },

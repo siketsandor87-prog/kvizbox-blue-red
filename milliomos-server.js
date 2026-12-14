@@ -146,7 +146,7 @@ const QUESTIONS = [
   { t: 3, c: 'Földrajz', q: 'Melyik szigetország fővárosa Reykjavík?', a: ['Izland', 'Írország', 'Feröer-szigetek', 'Grönland'] },
   { t: 3, c: 'Tudomány', q: 'Hány kromoszómája van egy egészséges emberi testi sejtnek?', a: ['46', '23', '48', '44'] },
   { t: 3, c: 'Irodalom', q: 'Ki írta a „Bánk bán” című drámát?', a: ['Katona József', 'Kisfaludy Károly', 'Csokonai Vitéz Mihály', 'Berzsenyi Dániel'] },
-  { t: 3, c: 'Történelem', q: 'Melyik ókori csoda állt az egyiptomi Alexandria kikötőjében?', a: ['Pharoszi világítótorony', 'Rodoszi kolosszus', 'Szemicramisz függőkertje', 'Artemisz temploma'] },
+  { t: 3, c: 'Történelem', q: 'Melyik ókori csoda állt az egyiptomi Alexandria kikötőjében?', a: ['Pharoszi világítótorony', 'Rodoszi kolosszus', 'Szemiramisz függőkertje', 'Artemisz temploma'] },
   { t: 3, c: 'Tudomány', q: 'Melyik fém folyékony szobahőmérsékleten?', a: ['Higany', 'Gallium', 'Ólom', 'Cink'] },
   { t: 3, c: 'Földrajz', q: 'Melyik dél-amerikai országban beszélik hivatalos nyelvként a portugált?', a: ['Brazília', 'Argentína', 'Kolumbia', 'Uruguay'] },
   { t: 3, c: 'Zene', q: 'Melyik opera szerzője Giuseppe Verdi?', a: ['Aida', 'Carmen', 'Pillangókisasszony', 'A varázsfuvola'] },

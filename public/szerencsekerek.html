@@ -298,7 +298,7 @@
       const $ = id => document.getElementById(id);
       const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
       const fmtFt = n => Number(n || 0).toLocaleString('hu-HU') + ' Ft';
-      const HU_LETTERS = ['B','C','D','F','G','H','J','K','L','M','N','P','R','S','T','V','W','Z','A','Á','E','É','I','Í','O','Ó','Ö','Ő','U','Ú','Ü','Ű'];
+      const HU_LETTERS = ['B','C','D','F','G','H','J','K','L','M','N','P','R','S','T','V','W','X','Y','Z','A','Á','E','É','I','Í','O','Ó','Ö','Ő','U','Ú','Ü','Ű'];
       const VOWELS = new Set(['A','Á','E','É','I','Í','O','Ó','Ö','Ő','U','Ú','Ü','Ű']);
 
       let myId = null, state = null, wheelBuilt = false, netInfo = { lanUrl: location.origin };
