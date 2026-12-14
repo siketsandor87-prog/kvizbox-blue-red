@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#140c04" />
+  <title>💼 ÁLL AZ ALKU! – PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    body {
+      background: radial-gradient(circle at 50% 0%, #3d2204 0%, #160c05 55%, #07050a 100%) !important;
+    }
+    .dl-layout {
+      display: grid;
+      grid-template-columns: 155px 1fr 155px;
+      gap: 10px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .dl-layout { grid-template-columns: 1fr; }
+      .dl-val-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    }
+    .dl-val-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dl-val-pill {
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-align: center;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    .dl-val-pill.low {
+      background: linear-gradient(90deg, #0b4f8c, #102a52);
+      color: #a8e6ff;
+      border-color: #24e5ff;
+    }
+    .dl-val-pill.high {
+      background: linear-gradient(90deg, #9c5b00, #d48900);
+      color: #fff6cf;
+      border-color: #ffdf5e;
+    }
+    .dl-val-pill.gone {
+      opacity: 0.2;
+      text-decoration: line-through;
+      transform: scale(0.95);
+    }
+
+    .dl-cases-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 2px solid rgba(255, 223, 94, 0.35);
+    }
+    .dl-case {
+      position: relative;
+      padding: 12px 4px 8px;
+      border-radius: 10px;
+      background: linear-gradient(160deg, #e0e7ef 0%, #9aa8b8 48%, #5e6d7e 100%);
+      border: 2px solid #fff;
+      color: #111;
+      font-family: var(--font);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 70px;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55);
+      transition: transform 0.14s, box-shadow 0.16s, opacity 0.2s;
+    }
+    .dl-case::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      width: 28px;
+      height: 6px;
+      border: 2px solid #d5dde5;
+      border-bottom: none;
+      border-radius: 5px 5px 0 0;
+    }
+    .dl-case:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.04);
+      box-shadow: 0 0 18px rgba(255, 223, 94, 0.7);
+      border-color: #ffdf5e;
+    }
+    .dl-case.own {
+      background: linear-gradient(160deg, #fff1a8 0%, #f39c12 55%, #b56500 100%);
+      border-color: #fff;
+      box-shadow: 0 0 22px rgba(255, 223, 94, 0.8);
+    }
+    .dl-case.opened {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #ffdf5e;
+      opacity: 0.55;
+      cursor: default;
+      box-shadow: none;
+    }
+    .dl-case-num { font-size: 1.25rem; font-weight: 900; line-height: 1; }
+    .dl-case-holder { font-size: 0.62rem; font-weight: 800; opacity: 0.85; margin-top: 3px; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dl-case-val { font-size: 0.66rem; font-weight: 900; text-align: center; }
+
+    .dl-banker-card {
+      margin-bottom: 12px;
+      padding: 16px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(168, 22, 22, 0.92), rgba(50, 8, 8, 0.95));
+      border: 3px solid #ffdf5e;
+      text-align: center;
+      box-shadow: 0 0 32px rgba(255, 71, 87, 0.55);
+      animation: dlPop 0.3s ease-out;
+    }
+    @keyframes dlPop {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .dl-offer-amt {
+      font-size: clamp(1.7rem, 5vw, 2.7rem);
+      font-weight: 900;
+      color: #ffdf5e;
+      text-shadow: 0 0 18px rgba(255, 223, 94, 0.7);
+      margin: 6px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="p-app">
+    <header class="p-header">
+      <a href="/" class="p-back">← 🏠 FŐMENÜ</a>
+      <div class="p-brand">💼 <span class="p-gold">ÁLL AZ ALKU!</span></div>
+      <div class="p-hdr-right">
+        <button id="dl-mute" class="p-icon-btn" title="Hang ki/be">🔊</button>
+      </div>
+    </header>
+
+    <!-- 1. HOME -->
+    <section id="dl-home" class="p-screen active">
+      <div class="p-hero">
+        <h1>💼 ÁLL AZ ALKU!</h1>
+        <p>22 csillogó táska 1 Ft-tól 50 000 000 Ft-ig — nyissátok ki a táskákat és szavazzatok együtt a Bankár ajánlatáról!</p>
+      </div>
+      <div class="p-card p-home-card">
+        <label class="p-label" for="dl-name">A neved</label>
+        <input id="dl-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Peti..." autocomplete="off" />
+        <button id="dl-btn-create" class="p-btn p-btn-gold">🏆 ÚJ SZOBA (TÁRSASÁGGAL / AKÁR 30 FŐ)</button>
+        <button id="dl-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (SZÓLÓ STÚDIÓ)</button>
+        <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="p-join-row">
+          <input id="dl-code" class="p-input p-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+          <button id="dl-btn-join" class="p-btn p-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="dl-err" class="p-error hidden"></p>
+      </div>
+    </section>
+
+    <!-- 2. LOBBY -->
+    <section id="dl-lobby" class="p-screen">
+      <div class="p-lobby-top">
+        <div>
+          <div class="p-label">SZOBAKÓD</div>
+          <div id="dl-lobby-code" class="p-big-code">----</div>
+        </div>
+        <div class="p-qr-box">
+          <img id="dl-qr" alt="QR kód" />
+          <div id="dl-url" class="p-qr-url"></div>
+        </div>
+      </div>
+      <div class="p-grid-2">
+        <div class="p-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="p-setting">
+            <span>Táskák száma:</span>
+            <select id="dl-set-cnt">
+              <option value="22" selected>22 táska (Klasszikus 50M Ft)</option>
+              <option value="16">16 táska (Gyors)</option>
+            </select>
+          </label>
+          <p style="font-size:0.78rem;opacity:0.78;margin-top:8px;">Többjátékos buliban minden vendég kap saját őrzött táskát, közösen nyitogattok, és a Bankár hívásánál élőben szavaztok!</p>
+        </div>
+        <div class="p-card">
+          <h3>👥 JÁTÉKOSOK (<span id="dl-pcnt">0</span> / 30)</h3>
+          <div id="dl-players" class="p-chips"></div>
+        </div>
+      </div>
+      <div class="p-row" style="justify-content:space-between;">
+        <button id="dl-btn-leave" class="p-btn p-btn-dark">← KILÉPÉS</button>
+        <button id="dl-btn-start" class="p-btn p-btn-gold">💼 JÁTÉK INDÍTÁSA</button>
+        <div id="dl-wait" class="p-banner hidden">Várakozás a műsorvezető indítására...</div>
+      </div>
+    </section>
+
+    <!-- 3. GAME -->
+    <section id="dl-game" class="p-screen">
+      <div id="dl-banner" class="p-banner"></div>
+
+      <!-- Banker Call Panel -->
+      <div id="dl-banker" class="dl-banker-card hidden">
+        <div class="p-label" style="color:#ffdf5e;">📞 HÍV A BANKÁR!</div>
+        <div id="dl-offer" class="dl-offer-amt">0 Ft</div>
+        <div id="dl-quote" style="font-style:italic;font-size:0.86rem;opacity:0.92;margin-bottom:10px;"></div>
+        <div id="dl-votes-lbl" style="font-size:0.82rem;font-weight:800;margin-bottom:10px;"></div>
+        <div class="p-row" style="justify-content:center;">
+          <button id="dl-vote-deal" class="p-btn p-btn-green">🤝 ÁLL AZ ALKU!</button>
+          <button id="dl-vote-nodeal" class="p-btn p-btn-red">🔥 TOVÁBB!</button>
+        </div>
+        <div id="dl-host-decide" class="p-row hidden" style="justify-content:center;margin-top:10px;">
+          <button id="dl-dec-deal" class="p-btn p-btn-gold" style="font-size:0.76rem;padding:7px 12px;">👑 Végleges: Áll az alku</button>
+          <button id="dl-dec-nodeal" class="p-btn p-btn-blue" style="font-size:0.76rem;padding:7px 12px;">👑 Végleges: Tovább</button>
+        </div>
+      </div>
+
+      <!-- Final Swap Panel -->
+      <div id="dl-swap" class="dl-banker-card hidden">
+        <div class="p-label" style="color:#ffdf5e;">🔥 UTOLSÓ 2 TÁSKA!</div>
+        <div style="font-size:1.05rem;font-weight:900;margin:8px 0;">Megtartjátok a saját táskátokat, vagy elcserélitek az utolsó maradékra?</div>
+        <div class="p-row" style="justify-content:center;">
+          <button id="dl-btn-keep" class="p-btn p-btn-gold">💼 MEGTARTJUK A SAJÁTOT</button>
+          <button id="dl-btn-swap" class="p-btn p-btn-blue">🔄 CSERÉLÜNK!</button>
+        </div>
+      </div>
+
+      <div class="dl-layout">
+        <div id="dl-vals-low" class="dl-val-col"></div>
+        <div id="dl-cases" class="dl-cases-grid"></div>
+        <div id="dl-vals-high" class="dl-val-col"></div>
+      </div>
+    </section>
+
+    <!-- 4. GAMEOVER -->
+    <section id="dl-gameover" class="p-screen">
+      <div class="p-card" style="text-align:center;border-color:#ffdf5e;">
+        <h1 style="color:#ffdf5e;">🏆 NYEREMÉNYETEK</h1>
+        <div id="dl-won" class="dl-offer-amt">0 Ft</div>
+        <p id="dl-own-reveal" style="font-weight:800;margin-bottom:14px;opacity:0.9;"></p>
+        <div class="p-row" style="justify-content:center;">
+          <button id="dl-go-again" class="p-btn p-btn-gold hidden">🔄 ÚJ JÁTÉK</button>
+          <button id="dl-go-lobby" class="p-btn p-btn-blue hidden">⚙️ LOBBY</button>
+          <button id="dl-go-home" class="p-btn p-btn-dark">🏠 KILÉPÉS</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+    (() => {
+      const socket = io('/deal');
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const fmtFt = n => Number(n || 0).toLocaleString('hu-HU') + ' Ft';
+
+      let myId = null, state = null, netInfo = { lanUrl: location.origin };
+      fetch('/api/network-info').then(r => r.json()).then(d => { netInfo = d; }).catch(() => {});
+      const savedName = localStorage.getItem('kvizbox_player_name');
+      if (savedName) $('dl-name').value = savedName;
+      const urlRoom = new URLSearchParams(location.search).get('room');
+      if (urlRoom) $('dl-code').value = urlRoom.toUpperCase().slice(0, 4);
+
+      function showScreen(k) { ['home','lobby','game','gameover'].forEach(n => $('dl-' + n).classList.toggle('active', n === k)); }
+      function showErr(m) { $('dl-err').textContent = m || ''; $('dl-err').classList.toggle('hidden', !m); }
+
+      function loadQR(code) {
+        const base = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? (netInfo.lanUrl || location.origin) : location.origin;
+        const url = `${base}/allazalku.html?room=${code}`;
+        $('dl-url').textContent = url.replace(/^https?:\/\//, '');
+        fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('dl-qr').src = d.dataUrl; }).catch(() => {});
+      }
+
+      function renderState(st) {
+        state = st;
+        const me = st.players.find(p => p.id === myId);
+        const isHost = Boolean(me?.isHost);
+
+        if (st.phase === 'lobby') {
+          showScreen('lobby');
+          $('dl-lobby-code').textContent = st.code;
+          $('dl-pcnt').textContent = st.players.length;
+          $('dl-set-cnt').value = String(st.settings.caseCount || 22);
+          $('dl-set-cnt').disabled = !isHost;
+          $('dl-players').innerHTML = st.players.map(p => `<span class="p-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '💼 '}${esc(p.name)}</span>`).join('');
+          $('dl-btn-start').classList.toggle('hidden', !isHost);
+          $('dl-wait').classList.toggle('hidden', isHost);
+        } else if (st.phase === 'gameover') {
+          showScreen('gameover');
+          window.kvizSound?.victory();
+          $('dl-won').textContent = fmtFt(st.wonAmount);
+          $('dl-own-reveal').textContent = `A saját #${st.myCaseNum} táskában ${fmtFt(st.ownCaseValue)} volt!`;
+          $('dl-go-again').classList.toggle('hidden', !(isHost || st.settings.solo));
+          $('dl-go-lobby').classList.toggle('hidden', !isHost);
+        } else {
+          showScreen('game');
+          $('dl-banner').textContent = st.lastBanner;
+
+          // Value columns
+          const openedVals = new Set(st.cases.filter(c => c.opened).map(c => c.value));
+          const half = Math.ceil(st.values.length / 2);
+          $('dl-vals-low').innerHTML = st.values.slice(0, half).map(v =>
+            `<div class="dl-val-pill low ${openedVals.has(v) ? 'gone' : ''}">${fmtFt(v)}</div>`
+          ).join('');
+          $('dl-vals-high').innerHTML = st.values.slice(half).map(v =>
+            `<div class="dl-val-pill high ${openedVals.has(v) ? 'gone' : ''}">${fmtFt(v)}</div>`
+          ).join('');
+
+          // Briefcases
+          const canClick = st.phase === 'pick_own' || st.phase === 'opening';
+          $('dl-cases').innerHTML = st.cases.map(c => {
+            const cls = ['dl-case'];
+            if (c.isOwn) cls.push('own');
+            if (c.opened) cls.push('opened');
+            const disabled = !canClick || c.opened || (st.phase === 'opening' && c.isOwn);
+            return `
+              <button class="${cls.join(' ')}" data-num="${c.num}" ${disabled ? 'disabled' : ''}>
+                <div class="dl-case-num">${c.isOwn ? '⭐' : ''}${c.num}</div>
+                ${c.opened ? `<div class="dl-case-val">${fmtFt(c.value)}</div>` : (c.holderName ? `<div class="dl-case-holder">${esc(c.holderName)}</div>` : '')}
+              </button>`;
+          }).join('');
+          $('dl-cases').querySelectorAll('.dl-case').forEach(btn => {
+            btn.addEventListener('click', () => {
+              window.kvizSound?.buttonClick('blue');
+              socket.emit('dl:pick_case', { num: Number(btn.dataset.num) });
+            });
+          });
+
+          // Banker panel
+          $('dl-banker').classList.toggle('hidden', st.phase !== 'banker');
+          if (st.phase === 'banker') {
+            $('dl-offer').textContent = fmtFt(st.bankerOffer);
+            $('dl-quote').textContent = st.bankerQuote;
+            $('dl-votes-lbl').textContent = st.players.length > 1
+              ? `Szavazatok — 🤝 Áll az alku: ${st.dealVotes} fő  |  🔥 Tovább: ${st.noDealVotes} fő`
+              : 'Dönts bátran: elviszed a pénzt, vagy kinyitsz még táskákat?';
+            $('dl-host-decide').classList.toggle('hidden', !(isHost && st.players.length > 1));
+          }
+
+          // Final swap
+          $('dl-swap').classList.toggle('hidden', st.phase !== 'final_swap');
+        }
+      }
+
+      socket.on('dl:state', renderState);
+
+      $('dl-mute').addEventListener('click', () => { if (window.kvizSound) $('dl-mute').textContent = window.kvizSound.toggleMute() ? '🔇' : '🔊'; });
+      const getName = () => {
+        const n = $('dl-name').value.trim();
+        if (!n) { showErr('Add meg a neved!'); $('dl-name').focus(); return null; }
+        localStorage.setItem('kvizbox_player_name', n); showErr(''); return n;
+      };
+      $('dl-btn-create').addEventListener('click', () => {
+        const name = getName(); if (!name) return;
+        socket.emit('dl:create', { name, solo: false }, r => { if (!r?.ok) return showErr(r?.error); myId = r.playerId; loadQR(r.code); });
+      });
+      $('dl-btn-solo').addEventListener('click', () => {
+        const name = getName(); if (!name) return;
+        socket.emit('dl:create', { name, solo: true }, r => { if (!r?.ok) return showErr(r?.error); myId = r.playerId; });
+      });
+      $('dl-btn-join').addEventListener('click', () => {
+        const name = getName(); if (!name) return;
+        const code = $('dl-code').value.trim().toUpperCase();
+        if (code.length < 4) return showErr('Add meg a 4 betűs kódot!');
+        socket.emit('dl:join', { code, name }, r => { if (!r?.ok) return showErr(r?.error); myId = r.playerId; loadQR(r.code); });
+      });
+      $('dl-set-cnt').addEventListener('change', () => socket.emit('dl:settings', { caseCount: Number($('dl-set-cnt').value) }));
+      $('dl-btn-start').addEventListener('click', () => socket.emit('dl:start'));
+      $('dl-btn-leave').addEventListener('click', () => { socket.emit('dl:leave'); showScreen('home'); });
+      $('dl-vote-deal').addEventListener('click', () => { window.kvizSound?.correct(); socket.emit('dl:vote', { choice: 'deal' }); });
+      $('dl-vote-nodeal').addEventListener('click', () => { window.kvizSound?.buttonClick('red'); socket.emit('dl:vote', { choice: 'nodeal' }); });
+      $('dl-dec-deal').addEventListener('click', () => socket.emit('dl:banker_decide', { choice: 'deal' }));
+      $('dl-dec-nodeal').addEventListener('click', () => socket.emit('dl:banker_decide', { choice: 'nodeal' }));
+      $('dl-btn-keep').addEventListener('click', () => socket.emit('dl:final_choice', { swap: false }));
+      $('dl-btn-swap').addEventListener('click', () => socket.emit('dl:final_choice', { swap: true }));
+      $('dl-go-again').addEventListener('click', () => socket.emit('dl:start'));
+      $('dl-go-lobby').addEventListener('click', () => socket.emit('dl:back_lobby'));
+      $('dl-go-home').addEventListener('click', () => { socket.emit('dl:leave'); showScreen('home'); });
+    })();
+  </script>
+</body>
+</html>

@@ -16,6 +16,42 @@ window.PARTYBOX_GUIDES = {
     ],
     tip: '20 fős társaságnál állítsd 4 csapatra és használd a 🎲 Sorsolás gombot a lobbiban!'
   },
+  szerencsekerek: {
+    group: 'Kvíz & Szójáték', cats: ['crowd', 'party', 'quiz'],
+    minP: 1, maxP: 30, time: '10–20 perc', diff: 'Könnyű',
+    summary: 'A klasszikus TV-s Szerencsekerék 2–4 csapatra vagy szólóra: pörgess, tippelj betűket és fejtsd meg a magyar feladványokat!',
+    rules: [
+      'A soron lévő csapat vagy játékos megpörgeti az animált kereket (50 000 – 500 000 Ft, DUPLA, PASSZ vagy CSŐD).',
+      'Mássalhangzó tippelésével pénzt gyűjtesz minden találatért; 50 000 Ft-ért magánhangzót is vásárolhatsz.',
+      'Ha már tudod a teljes közmondást, filmcímet vagy slágert, írd be és kattints a 💡 Megfejtés gombra!',
+      '3, 5 vagy 7 kör végén a legtöbb forintot gyűjtő csapat nyer.'
+    ],
+    tip: 'Csapat módban használjátok a 🎲 Sorsolást, és üvöltsétek be közösen a betűket!'
+  },
+  allazalku: {
+    group: 'Buli & Humor', cats: ['crowd', 'party', 'strategy'],
+    minP: 1, maxP: 30, time: '10–15 perc', diff: 'Könnyű',
+    summary: '22 ezüst táska 1 Ft-tól 50 millióig — közös buli táskanyitogatás és élő szavazás a Bankár ajánlatáról!',
+    rules: [
+      'Először válasszátok ki a saját szerencsetáskátokat (többszereplős buliban minden vendég őriz 1-1 táskát!).',
+      'Körönként egyre kevesebb táskát nyittok ki — a cél, hogy a kis összegek essenek ki és a milliók benn maradjanak.',
+      'Minden kör végén hív a Bankár egy ajánlattal: mindenki szavazhat a telefonján (🤝 Áll az alku vs 🔥 Tovább!).',
+      'Ha a végéig elmentek, az utolsó 2 táskánál dönthettek: megtartjátok a sajátot vagy cseréltek!'
+    ],
+    tip: 'Tegyétek ki a TV-re, hogy az egész társaság együtt izguljon a 50 milliós táskáért!'
+  },
+  maradjtalpon: {
+    group: 'Kvíz & Szójáték', cats: ['crowd', 'party', 'quiz'],
+    minP: 1, maxP: 25, time: '10–15 perc', diff: 'Közepes',
+    summary: 'Villámgyors hiányos betűs párbajkvíz a csapóajtók fölött — 20 mp óra, 2 passz, csak egy maradhat talpon!',
+    rules: [
+      'A középen álló kihívó választ egy ellenfelet a körben álló játékosok (vagy szólóban 5 bot) közül.',
+      'Felváltva kaptok rövid meghatározásokat és hiányos betűs szavakat (pl. B _ L _ T _ N) — 20 másodperced van begépelni!',
+      'Ha elakadsz, használhatod a ⏭️ PASSZ gombot, amivel átadod a kört (korlátozott számú passz van!).',
+      'Aki kifut az időből, beesik a csapóajtón; a győztes növeli a nyereményalapot és új ellenfelet hív ki.'
+    ],
+    tip: 'Nem számít az ékezet vagy kis/nagybetű — csak legyél gyorsabb az óránál!'
+  },
   honfoglalo: {
     group: 'Kvíz & Szójáték', cats: ['crowd', 'party', 'quiz', 'strategy'],
     minP: 1, maxP: 30, time: '10–20 perc', diff: 'Közepes',

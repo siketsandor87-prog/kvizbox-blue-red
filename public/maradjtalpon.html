@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0720" />
+  <title>⏱️ MARADJ TALPON! – PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .tp-pot {
+      font-size: clamp(1.2rem, 3.8vw, 1.8rem);
+      font-weight: 900;
+      color: #ffdf5e;
+      text-align: center;
+      text-shadow: 0 0 16px rgba(255, 223, 94, 0.55);
+    }
+    .tp-arena {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .tp-pod {
+      padding: 10px 8px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(36, 229, 255, 0.14), rgba(12, 18, 46, 0.9));
+      border: 2px solid rgba(36, 229, 255, 0.45);
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.82rem;
+      transition: transform 0.25s, opacity 0.35s, border-color 0.2s;
+    }
+    .tp-pod.center {
+      border-color: #ffdf5e;
+      background: linear-gradient(180deg, rgba(255, 223, 94, 0.25), rgba(60, 35, 5, 0.9));
+      box-shadow: 0 0 18px rgba(255, 223, 94, 0.5);
+    }
+    .tp-pod.dueling {
+      border-color: #ff4757;
+      box-shadow: 0 0 18px rgba(255, 71, 87, 0.65);
+    }
+    .tp-pod.pickable {
+      cursor: pointer;
+      border-color: #2ed573;
+      animation: tpGlow 1.1s infinite alternate;
+    }
+    .tp-pod.pickable:hover { transform: translateY(-3px) scale(1.04); }
+    .tp-pod.fallen {
+      opacity: 0.25;
+      transform: scale(0.86) translateY(8px);
+      border-style: dashed;
+      border-color: #666;
+      text-decoration: line-through;
+    }
+    @keyframes tpGlow {
+      from { box-shadow: 0 0 8px rgba(46, 213, 115, 0.35); }
+      to { box-shadow: 0 0 20px rgba(46, 213, 115, 0.85); }
+    }
+
+    .tp-duel-card {
+      background: linear-gradient(180deg, #1b0c3b 0%, #0b061d 100%);
+      border: 2.5px solid #24e5ff;
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 0 28px rgba(36, 229, 255, 0.3);
+    }
+    .tp-clue {
+      font-size: clamp(1rem, 3vw, 1.35rem);
+      font-weight: 900;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+    .tp-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .tp-tile {
+      width: clamp(28px, 6.8vw, 44px);
+      height: clamp(36px, 8vw, 52px);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid #ffdf5e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.05rem, 3.2vw, 1.5rem);
+      font-weight: 900;
+      color: #ffdf5e;
+    }
+    .tp-tile.blank { color: rgba(255, 255, 255, 0.25); border-color: rgba(255, 255, 255, 0.3); }
+    .tp-timer-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .tp-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #2ed573, #ffdf5e, #ff4757);
+      transition: width 0.2s linear;
+    }
+  </style>
+</head>
+<body>
+  <div class="p-app">
+    <header class="p-header">
+      <a href="/" class="p-back">← 🏠 FŐMENÜ</a>
+      <div class="p-brand">⏱️ <span class="p-gold">MARADJ TALPON!</span></div>
+      <div class="p-hdr-right">
+        <button id="tp-mute" class="p-icon-btn" title="Hang ki/be">🔊</button>
+      </div>
+    </header>
+
+    <!-- 1. HOME -->
+    <section id="tp-home" class="p-screen active">
+      <div class="p-hero">
+        <h1>⏱️ MARADJ TALPON!</h1>
+        <p>Villámgyors hiányos betűs párbajkvíz a csapóajtók fölött — aki kifut az időből, leesik!</p>
+      </div>
+      <div class="p-card p-home-card">
+        <label class="p-label" for="tp-name">A neved</label>
+        <input id="tp-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Bence..." autocomplete="off" />
+        <button id="tp-btn-create" class="p-btn p-btn-gold">🏆 ÚJ PÁRBAJ ARÉNA (2–25 FŐ)</button>
+        <button id="tp-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (5 BOT ELLEN!)</button>
+        <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="p-join-row">
+          <input id="tp-code" class="p-input p-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+          <button id="tp-btn-join" class="p-btn p-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="tp-err" class="p-error hidden"></p>
+      </div>
+    </section>
+
+    <!-- 2. LOBBY -->
+    <section id="tp-lobby" class="p-screen">
+      <div class="p-lobby-top">
+        <div>
+          <div class="p-label">ARÉNA KÓD</div>
+          <div id="tp-lobby-code" class="p-big-code">----</div>
+        </div>
+        <div class="p-qr-box">
+          <img id="tp-qr" alt="QR kód" />
+          <div id="tp-url" class="p-qr-url"></div>
+        </div>
+      </div>
+      <div class="p-grid-2">
+        <div class="p-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="p-setting">
+            <span>Gondolkodási idő / kérdés:</span>
+            <select id="tp-set-time">
+              <option value="15">15 mp (Turbó)</option>
+              <option value="20" selected>20 mp (Klasszikus TV)</option>
+              <option value="30">30 mp (Kényelmes)</option>
+            </select>
+          </label>
+          <label class="p-setting">
+            <span>Passz segítségek száma:</span>
+            <select id="tp-set-passes">
+              <option value="1">1 passz</option>
+              <option value="2" selected>2 passz (Klasszikus)</option>
+              <option value="3">3 passz</option>
+            </select>
+          </label>
+        </div>
+        <div class="p-card">
+          <h3>👥 JÁTÉKOSOK (<span id="tp-pcnt">0</span> / 25)</h3>
+          <div id="tp-players" class="p-chips"></div>
+        </div>
+      </div>
+      <div class="p-row" style="justify-content:space-between;">
+        <button id="tp-btn-leave" class="p-btn p-btn-dark">← KILÉPÉS</button>
+        <button id="tp-btn-start" class="p-btn p-btn-gold">⏱️ ARÉNA INDÍTÁSA</button>
+        <div id="tp-wait" class="p-banner hidden">Várakozás a játékvezetőre (min. 2 fő)...</div>
+      </div>
+    </section>
+
+    <!-- 3. GAME -->
+    <section id="tp-game" class="p-screen">
+      <div class="tp-pot">💰 NYEREMÉNYALAP: <span id="tp-pot-val">100 000 Ft</span></div>
+      <div id="tp-banner" class="p-banner"></div>
+
+      <!-- Duel Card -->
+      <div id="tp-duel-box" class="tp-duel-card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong id="tp-turn-lbl" style="color:#ffdf5e;font-size:0.9rem;"></strong>
+          <strong id="tp-clock" style="color:#24e5ff;font-size:1.1rem;">⏱️ 20s</strong>
+        </div>
+        <div class="tp-timer-bar"><div id="tp-timer-fill" class="tp-timer-fill"></div></div>
+        <div id="tp-clue" class="tp-clue"></div>
+        <div id="tp-tiles" class="tp-tiles"></div>
+
+        <div id="tp-answer-row" class="p-row" style="justify-content:center;">
+          <input id="tp-ans-inp" class="p-input" type="text" placeholder="Írd be a választ + Enter!" autocomplete="off" style="max-width:340px;" />
+          <button id="tp-btn-ans" class="p-btn p-btn-green">✅ KÜLDÉS</button>
+          <button id="tp-btn-pass" class="p-btn p-btn-gold">⏭️ PASSZ</button>
+        </div>
+        <p id="tp-wrong-hint" class="p-error hidden" style="margin-top:6px;">❌ Nem talált! Próbáld újra, még van időd!</p>
+      </div>
+
+      <!-- Players Ring -->
+      <div class="p-label" id="tp-pick-hint" style="text-align:center;margin-top:6px;">ARÉNA</div>
+      <div id="tp-arena" class="tp-arena"></div>
+    </section>
+
+    <!-- 4. GAMEOVER -->
+    <section id="tp-gameover" class="p-screen">
+      <div class="p-card" style="text-align:center;border-color:#ffdf5e;">
+        <h1 style="color:#ffdf5e;margin-bottom:8px;">🏆 MARADJ TALPON GYŐZTES!</h1>
+        <p id="tp-go-msg" style="font-size:1.05rem;font-weight:900;margin-bottom:14px;"></p>
+        <div class="p-row" style="justify-content:center;">
+          <button id="tp-go-again" class="p-btn p-btn-gold hidden">🔄 ÚJ ARÉNA</button>
+          <button id="tp-go-lobby" class="p-btn p-btn-blue hidden">⚙️ LOBBY</button>
+          <button id="tp-go-home" class="p-btn p-btn-dark">🏠 KILÉPÉS</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+    (() => {
+      const socket = io('/talpon');
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const fmtFt = n => Number(n || 0).toLocaleString('hu-HU') + ' Ft';
+
+      let myId = null, state = null, tickInt = null, netInfo = { lanUrl: location.origin };
+      fetch('/api/network-info').then(r => r.json()).then(d => { netInfo = d; }).catch(() => {});
+      const savedName = localStorage.getItem('kvizbox_player_name');
+      if (savedName) $('tp-name').value = savedName;
+      const urlRoom = new URLSearchParams(location.search).get('room');
+      if (urlRoom) $('tp-code').value = urlRoom.toUpperCase().slice(0, 4);
+
+      function showScreen(k) { ['home','lobby','game','gameover'].forEach(n => $('tp-' + n).classList.toggle('active', n === k)); }
+      function showErr(m) { $('tp-err').textContent = m || ''; $('tp-err').classList.toggle('hidden', !m); }
+
+      function loadQR(code) {
+        const base = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? (netInfo.lanUrl || location.origin) : location.origin;
+        const url = `${base}/maradjtalpon.html?room=${code}`;
+        $('tp-url').textContent = url.replace(/^https?:\/\//, '');
+        fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('tp-qr').src = d.dataUrl; }).catch(() => {});
+      }
+
+      function startClock() {
+        clearInterval(tickInt);
+        const upd = () => {
+          if (!state || state.phase !== 'duel' || !state.timeEndsAt) return;
+          const total = (state.settings.turnTime || 20) * 1000;
+          const left = Math.max(0, state.timeEndsAt - Date.now());
+          $('tp-clock').textContent = `⏱️ ${Math.ceil(left / 1000)}s`;
+          $('tp-timer-fill').style.width = `${Math.max(0, Math.min(100, (left / total) * 100))}%`;
+        };
+        upd();
+        tickInt = setInterval(upd, 150);
+      }
+
+      function renderState(st) {
+        state = st;
+        const me = st.players.find(p => p.id === myId);
+        const isHost = Boolean(me?.isHost);
+
+        if (st.phase === 'lobby') {
+          showScreen('lobby');
+          clearInterval(tickInt);
+          $('tp-lobby-code').textContent = st.code;
+          $('tp-pcnt').textContent = st.players.length;
+          $('tp-set-time').value = String(st.settings.turnTime || 20);
+          $('tp-set-passes').value = String(st.settings.passes || 2);
+          $('tp-set-time').disabled = !isHost;
+          $('tp-set-passes').disabled = !isHost;
+          $('tp-players').innerHTML = st.players.map(p => `<span class="p-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🧍 '}${esc(p.name)}</span>`).join('');
+          $('tp-btn-start').classList.toggle('hidden', !isHost);
+          $('tp-btn-start').disabled = st.players.length < 2;
+          $('tp-wait').classList.toggle('hidden', isHost && st.players.length >= 2);
+        } else if (st.phase === 'gameover') {
+          showScreen('gameover');
+          clearInterval(tickInt);
+          window.kvizSound?.victory();
+          $('tp-go-msg').textContent = st.lastBanner;
+          $('tp-go-again').classList.toggle('hidden', !(isHost || st.settings.solo));
+          $('tp-go-lobby').classList.toggle('hidden', !isHost);
+        } else {
+          showScreen('game');
+          $('tp-pot-val').textContent = fmtFt(st.pot);
+          $('tp-banner').textContent = st.lastBanner;
+
+          const isDuel = st.phase === 'duel';
+          $('tp-duel-box').classList.toggle('hidden', !isDuel);
+          if (isDuel && st.clue) {
+            startClock();
+            const isMyTurn = st.turnPlayerId === myId;
+            $('tp-turn-lbl').textContent = isMyTurn ? '🎯 TE VÁLASZOLSZ!' : `⏳ ${st.turnPlayerName} válaszol...`;
+            $('tp-clue').textContent = st.clue.q;
+            $('tp-tiles').innerHTML = st.clue.mask.map(ch =>
+              `<div class="tp-tile ${ch === '_' ? 'blank' : ''}">${ch === '_' ? '•' : esc(ch)}</div>`
+            ).join('');
+            $('tp-answer-row').classList.toggle('hidden', !isMyTurn);
+            if (isMyTurn) {
+              $('tp-btn-pass').textContent = `⏭️ PASSZ (${me?.passes || 0})`;
+              $('tp-btn-pass').disabled = (me?.passes || 0) <= 0;
+              $('tp-ans-inp').focus();
+            }
+          } else {
+            clearInterval(tickInt);
+          }
+
+          const canPick = (st.phase === 'pick_opponent' || st.phase === 'fallen') && (myId === st.challengerId || isHost);
+          $('tp-pick-hint').textContent = canPick
+            ? '👇 KATTINTS EGY ZÖLDEN VILLOGÓ ELLENFÉLRE A PÁRBAJ INDÍTÁSÁHOZ!'
+            : '🏟️ CSAPÓAJTÓ ARÉNA';
+
+          $('tp-arena').innerHTML = st.players.map(p => {
+            const isCenter = p.id === st.challengerId;
+            const isDef = isDuel && p.id === st.defenderId;
+            const pickable = canPick && p.alive && !isCenter;
+            const cls = ['tp-pod'];
+            if (!p.alive) cls.push('fallen');
+            else if (isCenter) cls.push('center');
+            else if (isDef) cls.push('dueling');
+            if (pickable) cls.push('pickable');
+            return `
+              <div class="${cls.join(' ')}" data-pid="${esc(p.id)}">
+                <div>${!p.alive ? '🕳️ ' : isCenter ? '👑 ' : isDef ? '⚔️ ' : '🧍 '}${esc(p.name)}</div>
+                <div style="font-size:0.7rem;opacity:0.78;margin-top:3px;">${!p.alive ? 'Beesett!' : `Passz: ${p.passes} • Győzelem: ${p.wins}`}</div>
+              </div>`;
+          }).join('');
+
+          if (canPick) {
+            $('tp-arena').querySelectorAll('.tp-pod.pickable').forEach(el => {
+              el.addEventListener('click', () => {
+                window.kvizSound?.buttonClick('blue');
+                socket.emit('tp:pick_opponent', { opponentId: el.dataset.pid });
+              });
+            });
+          }
+        }
+      }
+
+      socket.on('tp:state', renderState);
+
+      $('tp-mute').addEventListener('click', () => { if (window.kvizSound) $('tp-mute').textContent = window.kvizSound.toggleMute() ? '🔇' : '🔊'; });
+      const getName = () => {
+        const n = $('tp-name').value.trim();
+        if (!n) { showErr('Add meg a neved!'); $('tp-name').focus(); return null; }
+        localStorage.setItem('kvizbox_player_name', n); showErr(''); return n;
+      };
+      $('tp-btn-create').addEventListener('click', () => {
+        const name = getName(); if (!name) return;
+        socket.emit('tp:create', { name, solo: false }, r => { if (!r?.ok) return showErr(r?.error); myId = r.playerId; loadQR(r.code); });
+      });
+      $('tp-btn-solo').addEventListener('click', () => {
+        const name = getName(); if (!name) return;
+        socket.emit('tp:create', { name, solo: true }, r => { if (!r?.ok) return showErr(r?.error); myId = r.playerId; });
+      });
+      $('tp-btn-join').addEventListener('click', () => {
+        const name = getName(); if (!name) return;
+        const code = $('tp-code').value.trim().toUpperCase();
+        if (code.length < 4) return showErr('Add meg a 4 betűs kódot!');
+        socket.emit('tp:join', { code, name }, r => { if (!r?.ok) return showErr(r?.error); myId = r.playerId; loadQR(r.code); });
+      });
+      const emitSet = () => socket.emit('tp:settings', { turnTime: Number($('tp-set-time').value), passes: Number($('tp-set-passes').value) });
+      $('tp-set-time').addEventListener('change', emitSet);
+      $('tp-set-passes').addEventListener('change', emitSet);
+      $('tp-btn-start').addEventListener('click', () => socket.emit('tp:start'));
+      $('tp-btn-leave').addEventListener('click', () => { socket.emit('tp:leave'); showScreen('home'); });
+
+      const submitAns = () => {
+        const text = $('tp-ans-inp').value.trim();
+        if (!text) return;
+        socket.emit('tp:answer', { text }, (r) => {
+          $('tp-ans-inp').value = '';
+          if (r?.correct) {
+            $('tp-wrong-hint').classList.add('hidden');
+            window.kvizSound?.correct();
+          } else {
+            $('tp-wrong-hint').classList.remove('hidden');
+            window.kvizSound?.wrong();
+          }
+        });
+      };
+      $('tp-btn-ans').addEventListener('click', submitAns);
+      $('tp-ans-inp').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAns(); });
+      $('tp-btn-pass').addEventListener('click', () => { window.kvizSound?.buttonClick('blue'); socket.emit('tp:pass'); });
+      $('tp-go-again').addEventListener('click', () => socket.emit('tp:start'));
+      $('tp-go-lobby').addEventListener('click', () => socket.emit('tp:back_lobby'));
+      $('tp-go-home').addEventListener('click', () => { socket.emit('tp:leave'); showScreen('home'); });
+    })();
+  </script>
+</body>
+</html>

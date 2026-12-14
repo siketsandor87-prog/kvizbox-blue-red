@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#100826" />
+  <title>🎡 SZERENCSEKERÉK – PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .wh-board-card {
+      background: linear-gradient(180deg, #0b2e33 0%, #071b24 100%);
+      border: 3px solid #ffdf5e;
+      border-radius: 18px;
+      padding: 14px;
+      text-align: center;
+      box-shadow: 0 0 28px rgba(255, 223, 94, 0.25);
+    }
+    .wh-cat-pill {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ffdf5e, #f39c12);
+      color: #1a0b00;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .wh-puzzle {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 14px;
+    }
+    .wh-word {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .wh-tile {
+      width: clamp(26px, 6.2vw, 42px);
+      height: clamp(34px, 7.6vw, 52px);
+      border-radius: 7px;
+      background: linear-gradient(180deg, #1b6b58, #0f3f36);
+      border: 2px solid #ffdf5e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1rem, 3vw, 1.45rem);
+      font-weight: 900;
+      color: #111;
+      transition: transform 0.28s, background 0.28s;
+    }
+    .wh-tile.shown {
+      background: linear-gradient(180deg, #ffffff, #e8f0f2);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+      transform: rotateY(360deg);
+    }
+
+    .wh-stage {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 14px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    @media (max-width: 780px) {
+      .wh-stage { grid-template-columns: 1fr; justify-items: center; }
+    }
+    .wh-wheel-wrap {
+      position: relative;
+      width: 268px;
+      height: 268px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wh-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid #ffdf5e;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7));
+      z-index: 5;
+    }
+    .wh-svg {
+      width: 256px;
+      height: 256px;
+      border-radius: 50%;
+      box-shadow: 0 0 26px rgba(255, 223, 94, 0.45), 0 8px 24px rgba(0, 0, 0, 0.6);
+      transition: transform 3.3s cubic-bezier(0.14, 0.85, 0.22, 1);
+    }
+
+    .wh-kb {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .wh-key {
+      min-width: 34px;
+      height: 36px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(255, 255, 255, 0.32);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-family: var(--font);
+      font-size: 0.82rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.14s;
+    }
+    .wh-key.vowel {
+      border-color: #ffdf5e;
+      background: rgba(255, 223, 94, 0.18);
+      color: #ffdf5e;
+    }
+    .wh-key:hover:not(:disabled) { transform: translateY(-2px); background: rgba(36, 229, 255, 0.3); }
+    .wh-key:disabled { opacity: 0.24; cursor: not-allowed; }
+
+    .wh-scores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .wh-sc-card {
+      flex: 1 1 150px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .wh-sc-card.is-turn {
+      border-color: #ffdf5e;
+      box-shadow: 0 0 16px rgba(255, 223, 94, 0.45);
+      background: rgba(255, 223, 94, 0.14);
+    }
+    .wh-team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 8px; }
+    .wh-team-card { padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(255, 255, 255, 0.2); cursor: pointer; }
+    .wh-team-card.active { background: rgba(255, 223, 94, 0.15); }
+  </style>
+</head>
+<body>
+  <div class="p-app">
+    <header class="p-header">
+      <a href="/" class="p-back">← 🏠 FŐMENÜ</a>
+      <div class="p-brand">🎡 <span class="p-gold">SZERENCSEKERÉK</span></div>
+      <div class="p-hdr-right">
+        <button id="wh-mute" class="p-icon-btn" title="Hang ki/be">🔊</button>
+      </div>
+    </header>
+
+    <!-- 1. HOME -->
+    <section id="wh-home" class="p-screen active">
+      <div class="p-hero">
+        <h1>🎡 SZERENCSEKERÉK</h1>
+        <p>Pörgesd meg a csillogó kereket, tippelj betűket, vegyél magánhangzót és fejtsd meg a feladványt!</p>
+      </div>
+      <div class="p-card p-home-card">
+        <label class="p-label" for="wh-name">A neved</label>
+        <input id="wh-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Anna..." autocomplete="off" />
+        <button id="wh-btn-create" class="p-btn p-btn-gold">🏆 ÚJ SZOBA (CSAPATOK / BULI)</button>
+        <button id="wh-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (SZÓLÓ STÚDIÓ)</button>
+        <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="p-join-row">
+          <input id="wh-code" class="p-input p-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+          <button id="wh-btn-join" class="p-btn p-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="wh-err" class="p-error hidden"></p>
+      </div>
+    </section>
+
+    <!-- 2. LOBBY -->
+    <section id="wh-lobby" class="p-screen">
+      <div class="p-lobby-top">
+        <div>
+          <div class="p-label">SZOBAKÓD</div>
+          <div id="wh-lobby-code" class="p-big-code">----</div>
+        </div>
+        <div class="p-qr-box">
+          <img id="wh-qr" alt="QR kód" />
+          <div id="wh-url" class="p-qr-url"></div>
+        </div>
+      </div>
+
+      <div class="p-grid-2">
+        <div class="p-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="p-setting">
+            <span>Játékmód:</span>
+            <select id="wh-set-mode">
+              <option value="teams">🏆 Csapatok (20–30 főhöz!)</option>
+              <option value="individual">🎯 Egyéni</option>
+            </select>
+          </label>
+          <label class="p-setting" id="wh-wrap-tc">
+            <span>Csapatok száma:</span>
+            <select id="wh-set-tc">
+              <option value="2">2 csapat</option>
+              <option value="3">3 csapat</option>
+              <option value="4">4 csapat</option>
+            </select>
+          </label>
+          <label class="p-setting">
+            <span>Körök száma:</span>
+            <select id="wh-set-rounds">
+              <option value="3" selected>3 kör (Gyors)</option>
+              <option value="5">5 kör (Klasszikus)</option>
+              <option value="7">7 kör (Maraton)</option>
+            </select>
+          </label>
+        </div>
+        <div class="p-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;">👥 JÁTÉKOSOK (<span id="wh-pcnt">0</span>)</h3>
+            <button id="wh-btn-rand" class="p-btn p-btn-blue" style="padding:6px 10px;font-size:0.74rem;">🎲 Sorsolás</button>
+          </div>
+          <div id="wh-teams-lobby" class="wh-team-grid"></div>
+          <div id="wh-players-plain" class="p-chips hidden" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="p-row" style="justify-content:space-between;">
+        <button id="wh-btn-leave" class="p-btn p-btn-dark">← KILÉPÉS</button>
+        <button id="wh-btn-start" class="p-btn p-btn-gold">🎡 JÁTÉK INDÍTÁSA</button>
+        <div id="wh-wait" class="p-banner hidden">Várakozás a játékvezetőre...</div>
+      </div>
+    </section>
+
+    <!-- 3. GAME -->
+    <section id="wh-game" class="p-screen">
+      <div id="wh-scores" class="wh-scores"></div>
+      <div id="wh-banner" class="p-banner"></div>
+
+      <div class="wh-board-card">
+        <div id="wh-cat" class="wh-cat-pill">KATEGÓRIA</div>
+        <div id="wh-puzzle" class="wh-puzzle"></div>
+      </div>
+
+      <div class="wh-stage">
+        <div class="wh-wheel-wrap">
+          <div class="wh-pointer"></div>
+          <svg id="wh-svg" class="wh-svg" viewBox="0 0 300 300"></svg>
+        </div>
+
+        <div class="p-card">
+          <div id="wh-turn-info" style="font-weight:900;color:#ffdf5e;margin-bottom:8px;text-align:center;"></div>
+          <div class="p-row" style="justify-content:center;margin-bottom:10px;">
+            <button id="wh-btn-spin" class="p-btn p-btn-gold">🎡 PÖRGETÉS!</button>
+            <button id="wh-btn-next" class="p-btn p-btn-green hidden">➡️ KÖVETKEZŐ KÖR</button>
+          </div>
+
+          <div class="p-label" style="text-align:center;">BETŰK (Sárga = Magánhangzó 50 000 Ft)</div>
+          <div id="wh-kb" class="wh-kb"></div>
+
+          <div class="p-row" style="margin-top:12px;">
+            <input id="wh-solve-inp" class="p-input" type="text" placeholder="Írd be a teljes megfejtést..." autocomplete="off" style="flex:1;" />
+            <button id="wh-btn-solve" class="p-btn p-btn-green">💡 MEGFEJTÉS</button>
+          </div>
+          <p id="wh-g-err" class="p-error hidden" style="margin-top:6px;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. GAMEOVER -->
+    <section id="wh-gameover" class="p-screen">
+      <div class="p-card" style="text-align:center;border-color:#ffdf5e;">
+        <h1 style="color:#ffdf5e;margin-bottom:8px;">🏆 SZERENCSEKERÉK VÉGEREDMÉNY</h1>
+        <div id="wh-podium" style="max-width:460px;margin:0 auto 14px;display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="p-row" style="justify-content:center;">
+          <button id="wh-go-again" class="p-btn p-btn-gold hidden">🔄 ÚJ JÁTÉK</button>
+          <button id="wh-go-lobby" class="p-btn p-btn-blue hidden">⚙️ LOBBY</button>
+          <button id="wh-go-home" class="p-btn p-btn-dark">🏠 KILÉPÉS</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+    (() => {
+      const socket = io('/wheel');
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const fmtFt = n => Number(n || 0).toLocaleString('hu-HU') + ' Ft';
+      const HU_LETTERS = ['B','C','D','F','G','H','J','K','L','M','N','P','R','S','T','V','W','Z','A','Á','E','É','I','Í','O','Ó','Ö','Ő','U','Ú','Ü','Ű'];
+      const VOWELS = new Set(['A','Á','E','É','I','Í','O','Ó','Ö','Ő','U','Ú','Ü','Ű']);
+
+      let myId = null, state = null, wheelBuilt = false, netInfo = { lanUrl: location.origin };
+      fetch('/api/network-info').then(r => r.json()).then(d => { netInfo = d; }).catch(() => {});
+      const savedName = localStorage.getItem('kvizbox_player_name');
+      if (savedName) $('wh-name').value = savedName;
+      const urlRoom = new URLSearchParams(location.search).get('room');
+      if (urlRoom) $('wh-code').value = urlRoom.toUpperCase().slice(0, 4);
+
+      function showScreen(k) { ['home','lobby','game','gameover'].forEach(n => $('wh-' + n).classList.toggle('active', n === k)); }
+      function showErr(m) { $('wh-err').textContent = m || ''; $('wh-err').classList.toggle('hidden', !m); }
+
+      function loadQR(code) {
+        const base = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? (netInfo.lanUrl || location.origin) : location.origin;
+        const url = `${base}/szerencsekerek.html?room=${code}`;
+        $('wh-url').textContent = url.replace(/^https?:\/\//, '');
+        fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('wh-qr').src = d.dataUrl; }).catch(() => {});
+      }
+
+      function buildWheelSvg(wedges) {
+        if (wheelBuilt || !wedges?.length) return;
+        wheelBuilt = true;
+        const n = wedges.length;
+        const step = 360 / n;
+        const cx = 150, cy = 150, r = 142;
+        let html = `<circle cx="${cx}" cy="${cy}" r="148" fill="#ffdf5e" />`;
+        wedges.forEach((w, i) => {
+          const a1 = (i * step - 90) * Math.PI / 180;
+          const a2 = ((i + 1) * step - 90) * Math.PI / 180;
+          const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+          const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+          const midDeg = i * step + step / 2;
+          html += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${w.color}" stroke="#fff" stroke-width="1.5"/>`;
+          html += `<g transform="rotate(${midDeg} ${cx} ${cy})"><text x="${cx}" y="44" fill="${w.color === '#f1c40f' ? '#111' : '#fff'}" font-size="11" font-weight="900" text-anchor="middle" font-family="Montserrat,sans-serif">${esc(w.label)}</text></g>`;
+        });
+        html += `<circle cx="${cx}" cy="${cy}" r="24" fill="#1a1038" stroke="#ffdf5e" stroke-width="4"/><text x="${cx}" y="${cy+6}" fill="#ffdf5e" font-size="18" text-anchor="middle">🎡</text>`;
+        $('wh-svg').innerHTML = html;
+      }
+
+      function renderPuzzle(puz) {
+        if (!puz) return;
+        $('wh-cat').textContent = `${puz.cat} • ${state.round} / ${state.totalRounds}. kör`;
+        const words = [];
+        let cur = [];
+        puz.chars.forEach(c => {
+          if (c.isSpace) { if (cur.length) words.push(cur); cur = []; }
+          else cur.push(c);
+        });
+        if (cur.length) words.push(cur);
+        $('wh-puzzle').innerHTML = words.map(w =>
+          `<div class="wh-word">${w.map(c => `<div class="wh-tile ${c.shown ? 'shown' : ''}">${esc(c.ch)}</div>`).join('')}</div>`
+        ).join('');
+      }
+
+      function renderState(st) {
+        state = st;
+        const me = st.players.find(p => p.id === myId);
+        const isHost = Boolean(me?.isHost);
+
+        if (st.phase === 'lobby') {
+          showScreen('lobby');
+          $('wh-lobby-code').textContent = st.code;
+          $('wh-pcnt').textContent = st.players.length;
+          $('wh-set-mode').value = st.settings.mode === 'solo' ? 'teams' : st.settings.mode;
+          $('wh-set-tc').value = String(st.settings.teamCount || 2);
+          $('wh-set-rounds').value = String(st.settings.totalRounds || 3);
+          ['wh-set-mode','wh-set-tc','wh-set-rounds'].forEach(id => $(id).disabled = !isHost);
+
+          const isTeams = st.settings.mode === 'teams';
+          $('wh-wrap-tc').classList.toggle('hidden', !isTeams);
+          $('wh-btn-rand').classList.toggle('hidden', !isTeams || !isHost);
+          $('wh-teams-lobby').classList.toggle('hidden', !isTeams);
+          $('wh-players-plain').classList.toggle('hidden', isTeams);
+
+          if (isTeams) {
+            $('wh-teams-lobby').innerHTML = st.teams.map(t => {
+              const members = st.players.filter(p => p.teamId === t.id);
+              return `
+                <div class="wh-team-card ${me?.teamId === t.id ? 'active' : ''}" data-tid="${t.id}" style="border-color:${t.color}">
+                  <div style="font-weight:900;color:${t.color};font-size:0.85rem;">${t.icon} ${esc(t.name)} (${members.length})</div>
+                  <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">
+                    ${members.length ? members.map(m => `<span class="p-chip ${m.id === myId ? 'me' : ''}" style="font-size:0.72rem;padding:3px 7px;">${esc(m.name)}</span>`).join('') : '<span style="opacity:0.5;font-size:0.74rem;">Kattints a belépéshez!</span>'}
+                  </div>
+                </div>`;
+            }).join('');
+            $('wh-teams-lobby').querySelectorAll('.wh-team-card').forEach(c => {
+              c.addEventListener('click', () => socket.emit('wh:pick_team', { teamId: Number(c.dataset.tid) }));
+            });
+          } else {
+            $('wh-players-plain').innerHTML = st.players.map(p => `<span class="p-chip ${p.id === myId ? 'me' : ''}">${esc(p.name)}</span>`).join('');
+          }
+          $('wh-btn-start').classList.toggle('hidden', !isHost);
+          $('wh-wait').classList.toggle('hidden', isHost);
+        } else if (st.phase === 'playing' || st.phase === 'round_over') {
+          showScreen('game');
+          buildWheelSvg(st.wedges);
+          $('wh-svg').style.transform = `rotate(${st.wheelAngle}deg)`;
+          $('wh-banner').textContent = st.lastBanner;
+          renderPuzzle(st.puzzle);
+
+          const ents = st.settings.mode === 'teams' ? st.teams.filter(t => t.active) : st.players;
+          $('wh-scores').innerHTML = ents.map(e => `
+            <div class="wh-sc-card ${e.id === st.turnEntityId ? 'is-turn' : ''}">
+              <div>${e.icon ? e.icon + ' ' : ''}${esc(e.name)}</div>
+              <div style="color:#ffdf5e;">Kör: ${fmtFt(e.roundCash)} • Össz: ${fmtFt(e.totalCash)}</div>
+            </div>`).join('');
+
+          const isMyTurn = st.phase === 'playing' && (
+            st.settings.mode === 'teams' ? (me && me.teamId === st.turnEntityId) : (myId === st.turnEntityId)
+          );
+          const myEnt = st.settings.mode === 'teams' ? st.teams.find(t => t.id === me?.teamId) : me;
+
+          $('wh-turn-info').textContent = st.phase === 'round_over'
+            ? '🎉 KÖR VÉGE!'
+            : (isMyTurn
+              ? (st.turnStep === 'spin' ? '🎯 TE JÖSSZ! Pörgess, vegyél magánhangzót, vagy fejtsd meg!' : '🔤 VÁLASSZ EGY MÁSSALHANGZÓT!')
+              : `⏳ ${st.turnEntityName} következik...`);
+
+          $('wh-btn-spin').disabled = !(isMyTurn && st.turnStep === 'spin');
+          $('wh-btn-spin').classList.toggle('hidden', st.phase !== 'playing');
+          $('wh-btn-next').classList.toggle('hidden', !(st.phase === 'round_over' && (isHost || st.settings.mode === 'solo')));
+          $('wh-btn-solve').disabled = !isMyTurn;
+          $('wh-solve-inp').disabled = !isMyTurn;
+
+          const used = new Set(st.usedLetters);
+          $('wh-kb').innerHTML = HU_LETTERS.map(ch => {
+            const isV = VOWELS.has(ch);
+            const canClick = isMyTurn && !used.has(ch) && (isV ? (myEnt?.roundCash || 0) >= 50000 : st.turnStep === 'guess');
+            return `<button class="wh-key ${isV ? 'vowel' : ''}" data-ch="${ch}" ${canClick ? '' : 'disabled'}>${ch}</button>`;
+          }).join('');
+          $('wh-kb').querySelectorAll('.wh-key').forEach(btn => {
+            btn.addEventListener('click', () => {
+              window.kvizSound?.buttonClick('blue');
+              socket.emit('wh:guess', { letter: btn.dataset.ch }, (res) => {
+                $('wh-g-err').textContent = res?.error || '';
+                $('wh-g-err').classList.toggle('hidden', !res?.error);
+              });
+            });
+          });
+        } else if (st.phase === 'gameover') {
+          showScreen('gameover');
+          window.kvizSound?.victory();
+          const ents = (st.settings.mode === 'teams' ? st.teams.filter(t => t.active) : st.players)
+            .slice().sort((a, b) => b.totalCash - a.totalCash);
+          $('wh-podium').innerHTML = ents.map((e, i) => `
+            <div class="wh-sc-card ${i === 0 ? 'is-turn' : ''}" style="display:flex;justify-content:space-between;">
+              <span>${i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'} ${e.icon ? e.icon + ' ' : ''}${esc(e.name)}</span>
+              <span style="color:#ffdf5e;">${fmtFt(e.totalCash)}</span>
+            </div>`).join('');
+          $('wh-go-again').classList.toggle('hidden', !(isHost || st.settings.mode === 'solo'));
+          $('wh-go-lobby').classList.toggle('hidden', !isHost);
+        }
+      }
+
+      socket.on('wh:state', renderState);
+
+      $('wh-mute').addEventListener('click', () => { if (window.kvizSound) $('wh-mute').textContent = window.kvizSound.toggleMute() ? '🔇' : '🔊'; });
+      const getName = () => {
+        const n = $('wh-name').value.trim();
+        if (!n) { showErr('Add meg a neved!'); $('wh-name').focus(); return null; }
+        localStorage.setItem('kvizbox_player_name', n); showErr(''); return n;
+      };
+      $('wh-btn-create').addEventListener('click', () => {
+        const name = getName(); if (!name) return;
+        socket.emit('wh:create', { name, solo: false }, r => { if (!r?.ok) return showErr(r?.error); myId = r.playerId; loadQR(r.code); });
+      });
+      $('wh-btn-solo').addEventListener('click', () => {
+        const name = getName(); if (!name) return;
+        socket.emit('wh:create', { name, solo: true }, r => { if (!r?.ok) return showErr(r?.error); myId = r.playerId; });
+      });
+      $('wh-btn-join').addEventListener('click', () => {
+        const name = getName(); if (!name) return;
+        const code = $('wh-code').value.trim().toUpperCase();
+        if (code.length < 4) return showErr('Add meg a 4 betűs kódot!');
+        socket.emit('wh:join', { code, name }, r => { if (!r?.ok) return showErr(r?.error); myId = r.playerId; loadQR(r.code); });
+      });
+      const emitSet = () => socket.emit('wh:settings', { mode: $('wh-set-mode').value, teamCount: Number($('wh-set-tc').value), totalRounds: Number($('wh-set-rounds').value) });
+      ['wh-set-mode','wh-set-tc','wh-set-rounds'].forEach(id => $(id).addEventListener('change', emitSet));
+      $('wh-btn-rand').addEventListener('click', () => socket.emit('wh:randomize_teams'));
+      $('wh-btn-start').addEventListener('click', () => socket.emit('wh:start'));
+      $('wh-btn-leave').addEventListener('click', () => { socket.emit('wh:leave'); showScreen('home'); });
+      $('wh-btn-spin').addEventListener('click', () => { window.kvizSound?.buttonClick('blue'); socket.emit('wh:spin'); });
+      $('wh-btn-solve').addEventListener('click', () => {
+        const guess = $('wh-solve-inp').value.trim(); if (!guess) return;
+        socket.emit('wh:solve', { guess }, (r) => {
+          $('wh-solve-inp').value = '';
+          if (r?.correct) window.kvizSound?.correct();
+          else window.kvizSound?.wrong();
+        });
+      });
+      $('wh-btn-next').addEventListener('click', () => socket.emit('wh:next_round'));
+      $('wh-go-again').addEventListener('click', () => socket.emit('wh:start'));
+      $('wh-go-lobby').addEventListener('click', () => socket.emit('wh:back_lobby'));
+      $('wh-go-home').addEventListener('click', () => { socket.emit('wh:leave'); showScreen('home'); });
+    })();
+  </script>
+</body>
+</html>

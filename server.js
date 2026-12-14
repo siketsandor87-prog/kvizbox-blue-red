@@ -1458,6 +1458,8 @@ const attachModernGames = require('./modern-games-server');
 attachModernGames(io);
 const attachMilliomos = require('./milliomos-server');
 attachMilliomos(io);
+const attachTvShows = require('./tvshows-server');
+attachTvShows(io);
 
 // ==================== GAME POPULARITY & ANALYTICS API ====================
 const GAME_STATS_PATH = path.join(__dirname, 'data', 'game_stats.json');
