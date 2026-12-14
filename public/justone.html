@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1430" />
+  <title>🧠 CSAK EGY SZÓ! (JUST ONE) – PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .jo-word-card {
+      background: linear-gradient(180deg, rgba(46,213,115,0.28), rgba(10,24,42,0.92));
+      border: 3px solid #2ed573; border-radius: 18px; padding: 18px; text-align: center;
+    }
+    .jo-secret { font-size: clamp(1.8rem, 6vw, 2.8rem); font-weight: 900; color: #ffdf5e; letter-spacing: 3px; text-shadow: 0 0 18px rgba(255,223,94,0.55); }
+    .jo-clues { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+    .jo-clue { padding: 10px 16px; border-radius: 14px; background: rgba(36,229,255,0.18); border: 2px solid #24e5ff; font-size: 1.05rem; font-weight: 900; text-align: center; }
+    .jo-clue.cancelled { background: rgba(255,71,87,0.15); border-color: #ff4757; color: rgba(255,255,255,0.45); text-decoration: line-through; }
+    .jo-clue small { display: block; font-size: 0.68rem; opacity: 0.75; margin-top: 2px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="p-app">
+    <header class="p-header">
+      <a href="/" class="p-back">← 🏠 FŐMENÜ</a>
+      <div class="p-brand">🧠 <span class="p-gold">CSAK EGY SZÓ!</span></div>
+      <div class="p-hdr-right"><button id="jo-mute" class="p-icon-btn">🔊</button></div>
+    </header>
+
+    <section id="jo-home" class="p-screen active">
+      <div class="p-hero">
+        <h1>🧠 CSAK EGY SZÓ! (JUST ONE)</h1>
+        <p>Kooperatív partijáték: írjatok 1-1 segítő szót a kitalálónak — de az AZONOS szavak megsemmisülnek!</p>
+      </div>
+      <div class="p-card p-home-card">
+        <label class="p-label" for="jo-name">A neved</label>
+        <input id="jo-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Eszter..." autocomplete="off" />
+        <button id="jo-btn-create" class="p-btn p-btn-gold">🏆 ÚJ SZOBA (2–25 FŐ)</button>
+        <button id="jo-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (4 BOT SEGÍT!)</button>
+        <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="p-join-row">
+          <input id="jo-code" class="p-input p-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+          <button id="jo-btn-join" class="p-btn p-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="jo-err" class="p-error hidden"></p>
+      </div>
+    </section>
+
+    <section id="jo-lobby" class="p-screen">
+      <div class="p-lobby-top">
+        <div><div class="p-label">SZOBAKÓD</div><div id="jo-lobby-code" class="p-big-code">----</div></div>
+        <div class="p-qr-box"><img id="jo-qr" alt="QR" /><div id="jo-url" class="p-qr-url"></div></div>
+      </div>
+      <div class="p-grid-2">
+        <div class="p-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="p-setting"><span>Körök száma:</span>
+            <select id="jo-set-r"><option value="6">6 szó</option><option value="8" selected>8 szó</option><option value="12">12 szó</option></select>
+          </label>
+        </div>
+        <div class="p-card">
+          <h3>👥 CSAPATTÁRSAK (<span id="jo-pcnt">0</span> / 25)</h3>
+          <div id="jo-players" class="p-chips"></div>
+        </div>
+      </div>
+      <div class="p-row" style="justify-content:space-between;">
+        <button id="jo-btn-leave" class="p-btn p-btn-dark">← KILÉPÉS</button>
+        <button id="jo-btn-start" class="p-btn p-btn-gold">🧠 INDÍTÁS!</button>
+        <div id="jo-wait" class="p-banner hidden">Várakozás a játékvezetőre (min. 2 fő)...</div>
+      </div>
+    </section>
+
+    <section id="jo-game" class="p-screen">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong id="jo-prog" style="color:#ffdf5e;">1 / 8</strong>
+        <strong id="jo-score" style="color:#2ed573;">Csapat pont: 0</strong>
+      </div>
+      <div id="jo-banner" class="p-banner" style="margin-bottom:10px;"></div>
+
+      <div class="jo-word-card">
+        <div id="jo-role-lbl" class="p-label" style="margin-bottom:6px;"></div>
+        <div id="jo-secret" class="jo-secret">? ? ?</div>
+
+        <!-- Clue input (for helpers) -->
+        <div id="jo-clue-row" class="p-row hidden" style="justify-content:center;margin-top:14px;">
+          <input id="jo-clue-inp" class="p-input" type="text" maxlength="20" placeholder="Írj 1 egyedi segítő szót..." style="max-width:260px;" />
+          <button id="jo-btn-clue" class="p-btn p-btn-gold">✍️ KÜLDÉS</button>
+        </div>
+        <div id="jo-clue-wait" class="p-banner hidden" style="margin-top:10px;"></div>
+        <button id="jo-btn-force" class="p-btn p-btn-blue hidden" style="margin-top:8px;font-size:0.78rem;">⚡ Szavak felfedése most</button>
+
+        <!-- Processed Clues Board -->
+        <div id="jo-clues" class="jo-clues"></div>
+
+        <!-- Guess input (for guesser) -->
+        <div id="jo-guess-row" class="p-row hidden" style="justify-content:center;margin-top:14px;">
+          <input id="jo-guess-inp" class="p-input" type="text" maxlength="24" placeholder="Mi a titkos szó?" style="max-width:260px;" />
+          <button id="jo-btn-guess" class="p-btn p-btn-green">🎯 TIPPELEK!</button>
+        </div>
+
+        <button id="jo-btn-next" class="p-btn p-btn-gold hidden" style="margin-top:14px;">➡️ KÖVETKEZŐ SZÓ</button>
+      </div>
+    </section>
+
+    <section id="jo-gameover" class="p-screen">
+      <div class="p-card" style="text-align:center;border-color:#ffdf5e;">
+        <h1 style="color:#ffdf5e;margin-bottom:8px;">🏆 CSAK EGY SZÓ — CSAPATEREDMÉNY</h1>
+        <p id="jo-go-msg" style="font-size:1.2rem;font-weight:900;margin-bottom:14px;"></p>
+        <div class="p-row" style="justify-content:center;">
+          <button id="jo-go-again" class="p-btn p-btn-gold hidden">🔄 ÚJ JÁTÉK</button>
+          <button id="jo-go-lobby" class="p-btn p-btn-blue hidden">⚙️ LOBBY</button>
+          <button id="jo-go-home" class="p-btn p-btn-dark">🏠 KILÉPÉS</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+    (() => {
+      const socket = io('/justone');
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      let myId=null, netInfo={lanUrl:location.origin};
+      fetch('/api/network-info').then(r=>r.json()).then(d=>{netInfo=d;}).catch(()=>{});
+      if (localStorage.getItem('kvizbox_player_name')) $('jo-name').value = localStorage.getItem('kvizbox_player_name');
+      const ur = new URLSearchParams(location.search).get('room'); if(ur) $('jo-code').value = ur.toUpperCase().slice(0,4);
+      const show = k => ['home','lobby','game','gameover'].forEach(n => $('jo-'+n).classList.toggle('active', n===k));
+      const err = m => { $('jo-err').textContent=m||''; $('jo-err').classList.toggle('hidden',!m); };
+      function loadQR(code) {
+        const base = (location.hostname==='localhost'||location.hostname==='127.0.0.1') ? (netInfo.lanUrl||location.origin) : location.origin;
+        const url = `${base}/justone.html?room=${code}`;
+        $('jo-url').textContent = url.replace(/^https?:\/\//,'');
+        fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r=>r.json()).then(d=>{if(d.dataUrl)$('jo-qr').src=d.dataUrl;}).catch(()=>{});
+      }
+      socket.on('jo:state', st => {
+        const me = st.players.find(p=>p.id===myId);
+        const isHost = Boolean(me?.isHost);
+        if (st.phase === 'lobby') {
+          show('lobby');
+          $('jo-lobby-code').textContent = st.code;
+          $('jo-pcnt').textContent = st.players.length;
+          $('jo-set-r').value = String(st.settings.totalRounds||8);
+          $('jo-set-r').disabled = !isHost;
+          $('jo-players').innerHTML = st.players.map(p=>`<span class="p-chip ${p.id===myId?'me':''}">${p.isHost?'👑 ':'🧠 '}${esc(p.name)}</span>`).join('');
+          $('jo-btn-start').classList.toggle('hidden', !isHost);
+          $('jo-btn-start').disabled = st.players.length < 2;
+          $('jo-wait').classList.toggle('hidden', isHost && st.players.length >= 2);
+        } else if (st.phase === 'gameover') {
+          show('gameover'); window.kvizSound?.victory();
+          $('jo-go-msg').textContent = st.lastBanner;
+          $('jo-go-again').classList.toggle('hidden', !(isHost||st.settings.solo));
+          $('jo-go-lobby').classList.toggle('hidden', !isHost);
+        } else {
+          show('game');
+          $('jo-prog').textContent = `🧠 ${st.round} / ${st.totalRounds}`;
+          $('jo-score').textContent = `Csapat pont: ${st.teamScore}`;
+          $('jo-banner').textContent = st.lastBanner;
+          const isGuesser = st.guesserId === myId;
+          $('jo-role-lbl').textContent = isGuesser ? '🎯 TE VAGY A KITALÁLÓ!' : `✍️ SEGÍTŐ VAGY (${st.guesserName} találja ki!)`;
+          $('jo-secret').textContent = st.secretWord ? st.secretWord : '🔒 TITKOS SZÓ';
+
+          $('jo-clue-row').classList.toggle('hidden', !(st.phase === 'clues' && !isGuesser && !st.mySubmitted));
+          $('jo-clue-wait').classList.toggle('hidden', !(st.phase === 'clues' && (isGuesser || st.mySubmitted)));
+          $('jo-clue-wait').textContent = `Beérkezett szavak: ${st.submittedCount} / ${st.expectedCount}...`;
+          $('jo-btn-force').classList.toggle('hidden', !(st.phase === 'clues' && isHost && st.submittedCount > 0));
+
+          $('jo-clues').innerHTML = (st.clues || []).map(c => `
+            <div class="jo-clue ${c.cancelled ? 'cancelled' : ''}">
+              ${c.cancelled ? '❌ ' : ''}${esc(c.word)}
+              <small>${esc(c.author)}${c.cancelled ? ' (kiesett!)' : ''}</small>
+            </div>`).join('');
+
+          $('jo-guess-row').classList.toggle('hidden', !(st.phase === 'guess' && isGuesser));
+          $('jo-btn-next').classList.toggle('hidden', !(st.phase === 'reveal' && (isHost||st.settings.solo)));
+        }
+      });
+      $('jo-mute').addEventListener('click',()=>{if(window.kvizSound)$('jo-mute').textContent=window.kvizSound.toggleMute()?'🔇':'🔊';});
+      const getName = () => { const n=$('jo-name').value.trim(); if(!n){err('Add meg a neved!');return null;} localStorage.setItem('kvizbox_player_name',n); err(''); return n; };
+      $('jo-btn-create').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('jo:create',{name,solo:false},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
+      $('jo-btn-solo').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('jo:create',{name,solo:true},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;});});
+      $('jo-btn-join').addEventListener('click',()=>{const name=getName();if(!name)return;const code=$('jo-code').value.trim().toUpperCase();if(code.length<4)return err('4 betűs kód!');socket.emit('jo:join',{code,name},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
+      $('jo-set-r').addEventListener('change',()=>socket.emit('jo:settings',{totalRounds:Number($('jo-set-r').value)}));
+      $('jo-btn-start').addEventListener('click',()=>socket.emit('jo:start'));
+      $('jo-btn-leave').addEventListener('click',()=>{socket.emit('jo:leave');show('home');});
+      const sendClue = () => { const w=$('jo-clue-inp').value.trim(); if(!w)return; window.kvizSound?.buttonClick('blue'); socket.emit('jo:clue',{word:w}); $('jo-clue-inp').value=''; };
+      $('jo-btn-clue').addEventListener('click',sendClue);
+      $('jo-clue-inp').addEventListener('keydown',e=>{if(e.key==='Enter')sendClue();});
+      $('jo-btn-force').addEventListener('click',()=>socket.emit('jo:force_clues'));
+      const sendGuess = () => { const w=$('jo-guess-inp').value.trim(); if(!w)return; window.kvizSound?.buttonClick('blue'); socket.emit('jo:guess',{word:w}); $('jo-guess-inp').value=''; };
+      $('jo-btn-guess').addEventListener('click',sendGuess);
+      $('jo-guess-inp').addEventListener('keydown',e=>{if(e.key==='Enter')sendGuess();});
+      $('jo-btn-next').addEventListener('click',()=>socket.emit('jo:next'));
+      $('jo-go-again').addEventListener('click',()=>socket.emit('jo:start'));
+      $('jo-go-lobby').addEventListener('click',()=>socket.emit('jo:back_lobby'));
+      $('jo-go-home').addEventListener('click',()=>{socket.emit('jo:leave');show('home');});
+    })();
+  </script>
+</body>
+</html>

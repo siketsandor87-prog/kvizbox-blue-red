@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f120b" />
+  <title>🔍 TITKOS KANCELLÁR – PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .kc-track { display: flex; gap: 6px; justify-content: center; margin: 6px 0 10px; }
+    .kc-slot { flex: 1; max-width: 72px; height: 48px; border-radius: 10px; border: 2px dashed rgba(255,255,255,0.28); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.15rem; }
+    .kc-slot.blue.on { background: linear-gradient(180deg, #29b6f6, #0277bd); border-style: solid; border-color: #fff; box-shadow: 0 0 14px rgba(41,182,246,0.65); }
+    .kc-slot.red.on { background: linear-gradient(180deg, #ff5252, #b81515); border-style: solid; border-color: #fff; box-shadow: 0 0 14px rgba(255,82,82,0.65); }
+    .kc-role-pill { display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 0.85rem; margin-bottom: 8px; }
+    .kc-role-pill.reform { background: rgba(41,182,246,0.25); border: 2px solid #29b6f6; color: #a8e6ff; }
+    .kc-role-pill.saboteur { background: rgba(255,82,82,0.25); border: 2px solid #ff5252; color: #ffb8bf; }
+    .kc-role-pill.kancellar { background: rgba(255,223,94,0.25); border: 2px solid #ffdf5e; color: #ffdf5e; }
+    .kc-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+    .kc-p { padding: 10px; border-radius: 12px; background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.18); text-align: center; font-weight: 800; font-size: 0.82rem; }
+    .kc-p.pickable { cursor: pointer; border-color: #ffdf5e; background: rgba(255,223,94,0.14); }
+    .kc-p.pickable:hover { transform: translateY(-2px); }
+    .kc-policy-btn { padding: 16px 22px; border-radius: 14px; border: 3px solid #fff; font-family: var(--font); font-size: 1rem; font-weight: 900; color: #fff; cursor: pointer; }
+    .kc-policy-btn.reform { background: linear-gradient(180deg, #29b6f6, #0277bd); }
+    .kc-policy-btn.sabotage { background: linear-gradient(180deg, #ff5252, #b81515); }
+  </style>
+</head>
+<body>
+  <div class="p-app">
+    <header class="p-header">
+      <a href="/" class="p-back">← 🏠 FŐMENÜ</a>
+      <div class="p-brand">🔍 <span class="p-gold">TITKOS KANCELLÁR</span></div>
+      <div class="p-hdr-right"><button id="kc-mute" class="p-icon-btn">🔊</button></div>
+    </header>
+
+    <section id="kc-home" class="p-screen active">
+      <div class="p-hero">
+        <h1>🔍 TITKOS KANCELLÁR (SECRET HITLER)</h1>
+        <p>Titkos szerepes parlamentáris blöffjáték: Reformerek vs. Szabotőrök + a Titkos Kancellár!</p>
+      </div>
+      <div class="p-card p-home-card">
+        <label class="p-label" for="kc-name">A neved</label>
+        <input id="kc-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Márton..." autocomplete="off" />
+        <button id="kc-btn-create" class="p-btn p-btn-gold">🏛️ ÚJ PARLAMENT (5–12 FŐ)</button>
+        <button id="kc-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (4 BOT ELLEN)</button>
+        <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="p-join-row">
+          <input id="kc-code" class="p-input p-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+          <button id="kc-btn-join" class="p-btn p-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="kc-err" class="p-error hidden"></p>
+      </div>
+    </section>
+
+    <section id="kc-lobby" class="p-screen">
+      <div class="p-lobby-top">
+        <div><div class="p-label">SZOBAKÓD</div><div id="kc-lobby-code" class="p-big-code">----</div></div>
+        <div class="p-qr-box"><img id="kc-qr" alt="QR" /><div id="kc-url" class="p-qr-url"></div></div>
+      </div>
+      <div class="p-card">
+        <h3>👥 KÉPVISELŐK (<span id="kc-pcnt">0</span> / 12 — min. 5 fő)</h3>
+        <div id="kc-players-lobby" class="p-chips"></div>
+      </div>
+      <div class="p-row" style="justify-content:space-between;">
+        <button id="kc-btn-leave" class="p-btn p-btn-dark">← KILÉPÉS</button>
+        <button id="kc-btn-start" class="p-btn p-btn-gold">🏛️ PARLAMENT INDÍTÁSA</button>
+        <div id="kc-wait" class="p-banner hidden">Várakozás a játékvezetőre (min. 5 fő)...</div>
+      </div>
+    </section>
+
+    <section id="kc-game" class="p-screen">
+      <div style="text-align:center;"><span id="kc-my-role" class="kc-role-pill"></span></div>
+      <div id="kc-banner" class="p-banner" style="margin-bottom:10px;"></div>
+
+      <div class="p-card">
+        <div class="p-label" style="text-align:center;color:#29b6f6;">🔵 REFORM TÖRVÉNYEK (5 = Reformerek nyernek)</div>
+        <div id="kc-reform-track" class="kc-track"></div>
+        <div class="p-label" style="text-align:center;color:#ff5252;">🔴 SZABOTÁZS TÖRVÉNYEK (6 = Szabotőrök nyernek • 3 után veszélyes a Kancellár!)</div>
+        <div id="kc-sab-track" class="kc-track"></div>
+        <div style="text-align:center;font-size:0.78rem;opacity:0.8;">⚡ Káosz mérő: <strong id="kc-chaos">0 / 3</strong></div>
+      </div>
+
+      <!-- Vote Panel -->
+      <div id="kc-vote-box" class="p-card hidden" style="text-align:center;margin-top:10px;border-color:#ffdf5e;">
+        <h3>🗳️ SZAVAZÁS A KORMÁNYRÓL</h3>
+        <div class="p-row" style="justify-content:center;">
+          <button id="kc-btn-ja" class="p-btn p-btn-green">✅ JA (ELFOGADOM)</button>
+          <button id="kc-btn-nein" class="p-btn p-btn-red">❌ NEIN (ELUTASÍTOM)</button>
+        </div>
+      </div>
+
+      <!-- Policy Hand Panel -->
+      <div id="kc-hand-box" class="p-card hidden" style="text-align:center;margin-top:10px;border-color:#24e5ff;">
+        <h3 id="kc-hand-title">📜 TÖRVÉNYKÁRTYÁK</h3>
+        <div id="kc-hand-btns" class="p-row" style="justify-content:center;"></div>
+      </div>
+
+      <div id="kc-players" class="kc-players"></div>
+
+      <div id="kc-over-row" class="p-row hidden" style="justify-content:center;margin-top:12px;">
+        <button id="kc-go-again" class="p-btn p-btn-gold">🔄 ÚJ PARLAMENT</button>
+        <button id="kc-go-lobby" class="p-btn p-btn-blue">⚙️ LOBBY</button>
+        <button id="kc-go-home" class="p-btn p-btn-dark">🏠 KILÉPÉS</button>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+    (() => {
+      const socket = io('/kancellar');
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      const ROLE_TXT = { reform: '🔵 REFORMER (Jó csapat)', saboteur: '🔴 SZABOTŐR (Titkos rossz)', kancellar: '👑 TITKOS KANCELLÁR' };
+      let myId=null, netInfo={lanUrl:location.origin};
+      fetch('/api/network-info').then(r=>r.json()).then(d=>{netInfo=d;}).catch(()=>{});
+      if (localStorage.getItem('kvizbox_player_name')) $('kc-name').value = localStorage.getItem('kvizbox_player_name');
+      const ur = new URLSearchParams(location.search).get('room'); if(ur) $('kc-code').value = ur.toUpperCase().slice(0,4);
+      const show = k => ['home','lobby','game'].forEach(n => $('kc-'+n).classList.toggle('active', n===k));
+      const err = m => { $('kc-err').textContent=m||''; $('kc-err').classList.toggle('hidden',!m); };
+      function loadQR(code) {
+        const base = (location.hostname==='localhost'||location.hostname==='127.0.0.1') ? (netInfo.lanUrl||location.origin) : location.origin;
+        const url = `${base}/kancellar.html?room=${code}`;
+        $('kc-url').textContent = url.replace(/^https?:\/\//,'');
+        fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r=>r.json()).then(d=>{if(d.dataUrl)$('kc-qr').src=d.dataUrl;}).catch(()=>{});
+      }
+      socket.on('kc:state', st => {
+        const me = st.players.find(p=>p.id===myId);
+        const isHost = Boolean(me?.isHost);
+        if (st.phase === 'lobby') {
+          show('lobby');
+          $('kc-lobby-code').textContent = st.code;
+          $('kc-pcnt').textContent = st.players.length;
+          $('kc-players-lobby').innerHTML = st.players.map(p=>`<span class="p-chip ${p.id===myId?'me':''}">${p.isHost?'👑 ':'🏛️ '}${esc(p.name)}</span>`).join('');
+          $('kc-btn-start').classList.toggle('hidden', !isHost);
+          $('kc-btn-start').disabled = st.players.length < 5;
+          $('kc-wait').classList.toggle('hidden', isHost && st.players.length >= 5);
+        } else {
+          show('game');
+          if (st.phase === 'gameover') window.kvizSound?.victory();
+          $('kc-banner').textContent = st.lastBanner;
+          $('kc-my-role').className = `kc-role-pill ${st.myRole || ''}`;
+          $('kc-my-role').textContent = ROLE_TXT[st.myRole] || '';
+          $('kc-reform-track').innerHTML = [1,2,3,4,5].map(i=>`<div class="kc-slot blue ${st.reformLaws>=i?'on':''}">${st.reformLaws>=i?'🔵':i}</div>`).join('');
+          $('kc-sab-track').innerHTML = [1,2,3,4,5,6].map(i=>`<div class="kc-slot red ${st.sabotageLaws>=i?'on':''}">${st.sabotageLaws>=i?'🔴':i}</div>`).join('');
+          $('kc-chaos').textContent = `${st.chaosTracker} / 3`;
+
+          $('kc-vote-box').classList.toggle('hidden', !(st.phase === 'vote' && !st.myVote));
+          $('kc-hand-box').classList.toggle('hidden', !st.hand);
+          if (st.hand) {
+            $('kc-hand-title').textContent = st.phase === 'pres_pick'
+              ? '📜 ELNÖK: Kattints arra az 1 törvényre, amelyet ELDOBSZ!'
+              : '📜 KANCELLÁR: Kattints arra a törvényre, amelyet ELFOGADSZ!';
+            $('kc-hand-btns').innerHTML = st.hand.map((law, i) => `
+              <button class="kc-policy-btn ${law}" data-i="${i}">${law === 'reform' ? '🔵 REFORM' : '🔴 SZABOTÁZS'}</button>`).join('');
+            $('kc-hand-btns').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+              window.kvizSound?.buttonClick('blue');
+              socket.emit(st.phase === 'pres_pick' ? 'kc:pres_discard' : 'kc:chanc_enact', { idx: Number(b.dataset.i) });
+            }));
+          }
+
+          const canNom = st.phase === 'nominate' && st.presId === myId;
+          $('kc-players').innerHTML = st.players.map(p => {
+            const pickable = canNom && p.id !== myId;
+            const badge = p.id === st.presId ? '🏛️ Elnök' : p.id === st.chancId ? '🎖️ Kancellár' : '';
+            const roleTag = p.knownRole ? (p.knownRole === 'kancellar' ? '👑' : p.knownRole === 'saboteur' ? '🔴' : '🔵') : '';
+            const voteTag = p.vote ? (p.vote === 'ja' ? '✅' : '❌') : (st.phase === 'vote' && p.voted ? '🗳️' : '');
+            return `<div class="kc-p ${pickable?'pickable':''}" data-pid="${esc(p.id)}">
+              <div>${roleTag} ${esc(p.name)} ${voteTag}</div>
+              <div style="font-size:0.7rem;color:#ffdf5e;margin-top:3px;">${badge || (pickable ? 'Kattints a jelöléshez!' : '')}</div>
+            </div>`;
+          }).join('');
+          if (canNom) {
+            $('kc-players').querySelectorAll('.kc-p.pickable').forEach(el=>el.addEventListener('click',()=>{
+              window.kvizSound?.buttonClick('blue');
+              socket.emit('kc:nominate', { targetId: el.dataset.pid });
+            }));
+          }
+          $('kc-over-row').classList.toggle('hidden', st.phase !== 'gameover');
+          $('kc-go-again').classList.toggle('hidden', !(isHost||st.settings.solo));
+          $('kc-go-lobby').classList.toggle('hidden', !isHost);
+        }
+      });
+      $('kc-mute').addEventListener('click',()=>{if(window.kvizSound)$('kc-mute').textContent=window.kvizSound.toggleMute()?'🔇':'🔊';});
+      const getName = () => { const n=$('kc-name').value.trim(); if(!n){err('Add meg a neved!');return null;} localStorage.setItem('kvizbox_player_name',n); err(''); return n; };
+      $('kc-btn-create').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('kc:create',{name,solo:false},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
+      $('kc-btn-solo').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('kc:create',{name,solo:true},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;});});
+      $('kc-btn-join').addEventListener('click',()=>{const name=getName();if(!name)return;const code=$('kc-code').value.trim().toUpperCase();if(code.length<4)return err('4 betűs kód!');socket.emit('kc:join',{code,name},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
+      $('kc-btn-start').addEventListener('click',()=>socket.emit('kc:start'));
+      $('kc-btn-leave').addEventListener('click',()=>{socket.emit('kc:leave');show('home');});
+      $('kc-btn-ja').addEventListener('click',()=>{window.kvizSound?.correct();socket.emit('kc:vote',{choice:'ja'});});
+      $('kc-btn-nein').addEventListener('click',()=>{window.kvizSound?.wrong();socket.emit('kc:vote',{choice:'nein'});});
+      $('kc-go-again').addEventListener('click',()=>socket.emit('kc:start'));
+      $('kc-go-lobby').addEventListener('click',()=>socket.emit('kc:back_lobby'));
+      $('kc-go-home').addEventListener('click',()=>{socket.emit('kc:leave');show('home');});
+    })();
+  </script>
+</body>
+</html>

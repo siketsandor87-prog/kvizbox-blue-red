@@ -52,6 +52,75 @@ window.PARTYBOX_GUIDES = {
     ],
     tip: 'Nem számít az ékezet vagy kis/nagybetű — csak legyél gyorsabb az óránál!'
   },
+  feud: {
+    group: 'Kvíz & Szójáték', cats: ['crowd', 'party', 'quiz'],
+    minP: 1, maxP: 30, time: '10–15 perc', diff: 'Könnyű',
+    summary: 'A legendás 100-ból 1 / Family Feud 2–4 csapatra: tippeljétek meg a 6 leggyakoribb magyar választ!',
+    rules: [
+      'Minden körben 100 megkérdezett ember top 6 válaszát kell megtalálni a táblán.',
+      'A soron lévő csapat addig tippelhet, amíg ki nem pucolja a táblát vagy össze nem gyűjt 3 piros X-et.',
+      '3 X után a következő csapat egyetlen tippel elrabolhatja a kör teljes pontszámát!',
+      '3, 4 vagy 6 kör végén a legtöbb pontot gyűjtő csapat nyer.'
+    ],
+    tip: 'Használjátok a 🎲 Sorsolás gombot 20 fős társaságnál!'
+  },
+  jeopardy: {
+    group: 'Kvíz & Szójáték', cats: ['crowd', 'party', 'quiz'],
+    minP: 1, maxP: 30, time: '15–20 perc', diff: 'Közepes',
+    summary: '5 témakör × 5 pontértékű (100 → 500 pt) klasszikus TV kvíztábla rejtett Napi Duplázóval!',
+    rules: [
+      'A soron lévő csapat választ egy témakört és pontértéket (100-tól 500 pontig).',
+      'Helyes válasszal megkapják a pontot; hibánál a pontérték fele levonódik.',
+      'A táblán el van rejtve egy 🌟 Napi Duplázó mező, amely dupla pontot ér!',
+      'A tábla végén a legtöbb ponttal rendelkező csapat nyer.'
+    ],
+    tip: 'A 400–500 pontos mezők nehezebbek, de gyorsan megfordítják a meccset!'
+  },
+  lyrics: {
+    group: 'Buli & Humor', cats: ['crowd', 'party', 'quiz'],
+    minP: 1, maxP: 30, time: '8–12 perc', diff: 'Könnyű',
+    summary: 'Magyar és külföldi bulislágerek: folytasd a dalszöveget időre, akár 30 fővel egyszerre!',
+    rules: [
+      'Minden körben kapsz egy híres sláger sort (pl. Reptér, Gyöngyhajú lány, Az éjjel soha nem érhet véget).',
+      'Válaszd ki a 4 opció közül a pontos folytatást, mielőtt lejár az óra!',
+      'A gyorsabb válasz és a 3+ hibátlan sorozat extra bónuszpontot ér.'
+    ],
+    tip: 'Bátran énekeljétek közben hangosan a refrént!'
+  },
+  priceisright: {
+    group: 'Buli & Humor', cats: ['crowd', 'party', 'quiz'],
+    minP: 1, maxP: 30, time: '10–15 perc', diff: 'Könnyű',
+    summary: 'Tippeld meg meglepő tárgyak és luxuscikkek árát Ft-ban — de ne lőj fölé!',
+    rules: [
+      'Mindenki egyszerre beírja a telefonján, szerinte hány forintba kerül a képernyőn látható tárgy.',
+      'Aki a valódi ár fölé tippel, kiesik abból a körből!',
+      'Aki alulról a legközelebb jár, megnyeri a kört (+100 pt, 5%-on belül +200 pt telitalálat!).'
+    ],
+    tip: 'Inkább tippelj picit óvatosabban, mint hogy 1000 Ft-tal fölé lőj!'
+  },
+  kancellar: {
+    group: 'Blöff & Titkos Szerep', cats: ['crowd', 'party', 'bluff', 'strategy'],
+    minP: 1, maxP: 12, time: '15–25 perc', diff: 'Közepes',
+    summary: 'Secret Hitler magyarul: Reformerek vs. Szabotőrök + a Titkos Kancellár a parlamentben!',
+    rules: [
+      'Mindenki titkos szerepet kap: 🔵 Reformer, 🔴 Szabotőr vagy 👑 Titkos Kancellár.',
+      'Az Elnök jelöl egy Kancellárt, a parlament pedig ✅ JA / ❌ NEIN szavazással dönt.',
+      'A megalakult kormány 3 törvénykártyából 1-et eldob, 1-et elfogad (Reform vagy Szabotázs).',
+      '5 Reform törvénnyel a Reformerek nyernek; 6 Szabotázs törvénnyel (vagy ha 3 Szabotázs után a Titkos Kancellárt megválasztják) a Szabotőrök győznek!'
+    ],
+    tip: '1 játékos módban 4 okos Bot ellen is kipróbálhatod!'
+  },
+  justone: {
+    group: 'Buli & Humor', cats: ['crowd', 'party', 'creative'],
+    minP: 1, maxP: 25, time: '10–15 perc', diff: 'Könnyű',
+    summary: 'Kooperatív partijáték: írjatok 1-1 segítő szót a kitalálónak — az azonos szavak megsemmisülnek!',
+    rules: [
+      'Egy játékos a Kitaláló (ő nem látja a titkos szót), mindenki más titokban ír 1 egyedi segítő szót.',
+      'Mielőtt a Kitaláló látná őket, a rendszer automatikusan kihúzza az összes egyforma szót!',
+      'A megmaradt egyedi nyomokból a Kitaláló megpróbálja eltalálni a titkos szót — közösen gyűjtitek a csapatpontot.'
+    ],
+    tip: 'Kerüld a legkézenfekvőbb szót, mert azt biztosan más is beírja!'
+  },
   honfoglalo: {
     group: 'Kvíz & Szójáték', cats: ['crowd', 'party', 'quiz', 'strategy'],
     minP: 1, maxP: 30, time: '10–20 perc', diff: 'Közepes',

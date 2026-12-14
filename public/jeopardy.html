@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#071036" />
+  <title>🧩 KOCKÁZAT / JEOPARDY! – PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .jp-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+    .jp-col { display: flex; flex-direction: column; gap: 6px; }
+    .jp-cat { padding: 8px 4px; border-radius: 10px; background: linear-gradient(180deg, #102a7a, #081647); border: 2px solid #24e5ff; text-align: center; font-size: clamp(0.62rem, 1.8vw, 0.8rem); font-weight: 900; min-height: 48px; display: flex; align-items: center; justify-content: center; }
+    .jp-cell { padding: 12px 4px; border-radius: 10px; background: linear-gradient(180deg, #163ba8, #0c2169); border: 2px solid rgba(255,223,94,0.45); color: #ffdf5e; font-family: var(--font); font-size: clamp(0.9rem, 2.6vw, 1.3rem); font-weight: 900; cursor: pointer; transition: transform 0.12s, box-shadow 0.14s; }
+    .jp-cell:hover:not(:disabled) { transform: scale(1.04); border-color: #fff; box-shadow: 0 0 16px rgba(255,223,94,0.65); }
+    .jp-cell:disabled { opacity: 0.15; cursor: default; }
+    .jp-qbox { background: linear-gradient(180deg, #0d2266, #061036); border: 3px solid #ffdf5e; border-radius: 18px; padding: 18px; text-align: center; margin-top: 10px; }
+    .jp-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    @media (max-width: 560px) { .jp-opts { grid-template-columns: 1fr; } }
+    .jp-opt { padding: 12px; border-radius: 12px; border: 2px solid #4895ef; background: rgba(255,255,255,0.08); color: #fff; font-family: var(--font); font-weight: 800; cursor: pointer; }
+    .jp-opt:hover:not(:disabled) { border-color: #ffdf5e; background: rgba(255,223,94,0.18); }
+    .jp-opt.ok { background: #1e9e52 !important; border-color: #fff !important; }
+    .jp-opt.bad { background: #c02432 !important; border-color: #fff !important; }
+    .jp-scores { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .jp-sc { flex: 1 1 130px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.18); font-weight: 800; font-size: 0.84rem; display: flex; justify-content: space-between; }
+    .jp-sc.turn { border-color: #ffdf5e; background: rgba(255,223,94,0.16); }
+    .jp-team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-top: 8px; }
+    .jp-team-card { padding: 10px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.2); cursor: pointer; }
+    .jp-team-card.active { background: rgba(255,223,94,0.15); }
+  </style>
+</head>
+<body>
+  <div class="p-app">
+    <header class="p-header">
+      <a href="/" class="p-back">← 🏠 FŐMENÜ</a>
+      <div class="p-brand">🧩 <span class="p-gold">KOCKÁZAT / JEOPARDY!</span></div>
+      <div class="p-hdr-right"><button id="jp-mute" class="p-icon-btn">🔊</button></div>
+    </header>
+
+    <section id="jp-home" class="p-screen active">
+      <div class="p-hero">
+        <h1>🧩 KOCKÁZAT / JEOPARDY!</h1>
+        <p>5 témakör × 5 nehézségi szint (100 → 500 pont) + rejtett Napi Duplázó 2–4 csapatra vagy szólóra!</p>
+      </div>
+      <div class="p-card p-home-card">
+        <label class="p-label" for="jp-name">A neved</label>
+        <input id="jp-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Réka..." autocomplete="off" />
+        <button id="jp-btn-create" class="p-btn p-btn-gold">🏆 ÚJ SZOBA (CSAPATOK / 20–30 FŐ)</button>
+        <button id="jp-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (SZÓLÓ)</button>
+        <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="p-join-row">
+          <input id="jp-code" class="p-input p-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+          <button id="jp-btn-join" class="p-btn p-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="jp-err" class="p-error hidden"></p>
+      </div>
+    </section>
+
+    <section id="jp-lobby" class="p-screen">
+      <div class="p-lobby-top">
+        <div><div class="p-label">SZOBAKÓD</div><div id="jp-lobby-code" class="p-big-code">----</div></div>
+        <div class="p-qr-box"><img id="jp-qr" alt="QR" /><div id="jp-url" class="p-qr-url"></div></div>
+      </div>
+      <div class="p-grid-2">
+        <div class="p-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="p-setting"><span>Csapatok száma:</span>
+            <select id="jp-set-tc"><option value="2">2 csapat</option><option value="3">3 csapat</option><option value="4">4 csapat</option></select>
+          </label>
+        </div>
+        <div class="p-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;">👥 JÁTÉKOSOK (<span id="jp-pcnt">0</span>)</h3>
+            <button id="jp-btn-rand" class="p-btn p-btn-blue" style="padding:6px 10px;font-size:0.74rem;">🎲 Sorsolás</button>
+          </div>
+          <div id="jp-teams-lobby" class="jp-team-grid"></div>
+        </div>
+      </div>
+      <div class="p-row" style="justify-content:space-between;">
+        <button id="jp-btn-leave" class="p-btn p-btn-dark">← KILÉPÉS</button>
+        <button id="jp-btn-start" class="p-btn p-btn-gold">🧩 TÁBLA INDÍTÁSA</button>
+        <div id="jp-wait" class="p-banner hidden">Várakozás a játékvezetőre...</div>
+      </div>
+    </section>
+
+    <section id="jp-game" class="p-screen">
+      <div id="jp-scores" class="jp-scores"></div>
+      <div id="jp-banner" class="p-banner"></div>
+      <div id="jp-board" class="jp-board"></div>
+      <div id="jp-qbox" class="jp-qbox hidden">
+        <div id="jp-qmeta" class="p-label" style="color:#ffdf5e;margin-bottom:8px;"></div>
+        <div id="jp-qtxt" style="font-size:clamp(1.05rem,3vw,1.4rem);font-weight:900;"></div>
+        <div id="jp-opts" class="jp-opts"></div>
+        <button id="jp-btn-backboard" class="p-btn p-btn-gold hidden" style="margin-top:12px;">➡️ VISSZA A TÁBLÁRA</button>
+      </div>
+    </section>
+
+    <section id="jp-gameover" class="p-screen">
+      <div class="p-card" style="text-align:center;border-color:#ffdf5e;">
+        <h1 style="color:#ffdf5e;margin-bottom:10px;">🏆 JEOPARDY VÉGEREDMÉNY</h1>
+        <div id="jp-podium" style="max-width:440px;margin:0 auto 14px;display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="p-row" style="justify-content:center;">
+          <button id="jp-go-again" class="p-btn p-btn-gold hidden">🔄 ÚJ TÁBLA</button>
+          <button id="jp-go-lobby" class="p-btn p-btn-blue hidden">⚙️ LOBBY</button>
+          <button id="jp-go-home" class="p-btn p-btn-dark">🏠 KILÉPÉS</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+    (() => {
+      const socket = io('/jeopardy');
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      let myId = null, netInfo = { lanUrl: location.origin };
+      fetch('/api/network-info').then(r=>r.json()).then(d=>{netInfo=d;}).catch(()=>{});
+      if (localStorage.getItem('kvizbox_player_name')) $('jp-name').value = localStorage.getItem('kvizbox_player_name');
+      const ur = new URLSearchParams(location.search).get('room'); if(ur) $('jp-code').value = ur.toUpperCase().slice(0,4);
+      const show = k => ['home','lobby','game','gameover'].forEach(n => $('jp-'+n).classList.toggle('active', n===k));
+      const err = m => { $('jp-err').textContent=m||''; $('jp-err').classList.toggle('hidden',!m); };
+      function loadQR(code) {
+        const base = (location.hostname==='localhost'||location.hostname==='127.0.0.1') ? (netInfo.lanUrl||location.origin) : location.origin;
+        const url = `${base}/jeopardy.html?room=${code}`;
+        $('jp-url').textContent = url.replace(/^https?:\/\//,'');
+        fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r=>r.json()).then(d=>{if(d.dataUrl)$('jp-qr').src=d.dataUrl;}).catch(()=>{});
+      }
+      socket.on('jp:state', st => {
+        const me = st.players.find(p=>p.id===myId);
+        const isHost = Boolean(me?.isHost);
+        if (st.phase === 'lobby') {
+          show('lobby');
+          $('jp-lobby-code').textContent = st.code;
+          $('jp-pcnt').textContent = st.players.length;
+          $('jp-set-tc').value = String(st.settings.teamCount||2);
+          $('jp-set-tc').disabled = !isHost;
+          $('jp-btn-rand').classList.toggle('hidden', !isHost);
+          $('jp-teams-lobby').innerHTML = st.teams.map(t => {
+            const mem = st.players.filter(p=>p.teamId===t.id);
+            return `<div class="jp-team-card ${me?.teamId===t.id?'active':''}" data-tid="${t.id}" style="border-color:${t.color}">
+              <div style="font-weight:900;color:${t.color};font-size:0.85rem;">${t.icon} ${esc(t.name)} (${mem.length})</div>
+              <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">${mem.length ? mem.map(m=>`<span class="p-chip ${m.id===myId?'me':''}" style="font-size:0.72rem;padding:3px 7px;">${esc(m.name)}</span>`).join('') : '<span style="opacity:0.5;font-size:0.72rem;">Kattints!</span>'}</div>
+            </div>`;
+          }).join('');
+          $('jp-teams-lobby').querySelectorAll('.jp-team-card').forEach(c=>c.addEventListener('click',()=>socket.emit('jp:pick_team',{teamId:Number(c.dataset.tid)})));
+          $('jp-btn-start').classList.toggle('hidden', !isHost);
+          $('jp-wait').classList.toggle('hidden', isHost);
+        } else if (st.phase === 'gameover') {
+          show('gameover'); window.kvizSound?.victory();
+          const sorted = st.teams.filter(t=>t.active).slice().sort((a,b)=>b.score-a.score);
+          $('jp-podium').innerHTML = sorted.map((t,i)=>`<div class="jp-sc ${i===0?'turn':''}"><span>${i===0?'🥇':i===1?'🥈':'🥉'} ${t.icon} ${esc(t.name)}</span><span style="color:#ffdf5e;">${t.score} pt</span></div>`).join('');
+          $('jp-go-again').classList.toggle('hidden', !(isHost||st.settings.solo));
+          $('jp-go-lobby').classList.toggle('hidden', !isHost);
+        } else {
+          show('game');
+          $('jp-banner').textContent = st.lastBanner;
+          $('jp-scores').innerHTML = st.teams.filter(t=>t.active).map(t=>`<div class="jp-sc ${t.id===st.turnTeamId?'turn':''}"><span>${t.icon} ${esc(t.name)}</span><span style="color:#ffdf5e;">${t.score} pt</span></div>`).join('');
+          const canAct = st.settings.solo || isHost || me?.teamId === st.turnTeamId;
+          $('jp-board').classList.toggle('hidden', st.phase !== 'board');
+          $('jp-qbox').classList.toggle('hidden', st.phase === 'board');
+
+          if (st.phase === 'board') {
+            $('jp-board').innerHTML = st.board.map(col => `
+              <div class="jp-col">
+                <div class="jp-cat">${esc(col.cat)}</div>
+                ${col.cells.map(c => `<button class="jp-cell" data-ci="${c.ci}" data-ri="${c.ri}" ${c.used||!canAct?'disabled':''}>${c.used?'—':c.pts}</button>`).join('')}
+              </div>`).join('');
+            $('jp-board').querySelectorAll('.jp-cell').forEach(b=>b.addEventListener('click',()=>{
+              window.kvizSound?.buttonClick('blue');
+              socket.emit('jp:pick_cell',{ci:Number(b.dataset.ci),ri:Number(b.dataset.ri)});
+            }));
+          } else if (st.activeCell) {
+            const ac = st.activeCell;
+            $('jp-qmeta').textContent = `${ac.cat} • ${ac.pts} PONT ${ac.dailyDouble ? '🌟 NAPI DUPLÁZÓ!' : ''}`;
+            $('jp-qtxt').textContent = ac.q;
+            $('jp-opts').innerHTML = ac.options.map((txt,i) => {
+              let cls = 'jp-opt';
+              if (st.phase === 'reveal') {
+                if (i === ac.correctIdx) cls += ' ok';
+                else if (i === ac.pickedIdx) cls += ' bad';
+              }
+              return `<button class="${cls}" data-i="${i}" ${st.phase!=='question'||!canAct?'disabled':''}>${esc(txt)}</button>`;
+            }).join('');
+            if (st.phase === 'question' && canAct) {
+              $('jp-opts').querySelectorAll('.jp-opt').forEach(b=>b.addEventListener('click',()=>{
+                window.kvizSound?.buttonClick('blue');
+                socket.emit('jp:answer',{opt:Number(b.dataset.i)});
+              }));
+            }
+            $('jp-btn-backboard').classList.toggle('hidden', !(st.phase==='reveal' && (isHost||st.settings.solo)));
+          }
+        }
+      });
+      $('jp-mute').addEventListener('click',()=>{if(window.kvizSound)$('jp-mute').textContent=window.kvizSound.toggleMute()?'🔇':'🔊';});
+      const getName = () => { const n=$('jp-name').value.trim(); if(!n){err('Add meg a neved!');return null;} localStorage.setItem('kvizbox_player_name',n); err(''); return n; };
+      $('jp-btn-create').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('jp:create',{name,solo:false},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
+      $('jp-btn-solo').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('jp:create',{name,solo:true},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;});});
+      $('jp-btn-join').addEventListener('click',()=>{const name=getName();if(!name)return;const code=$('jp-code').value.trim().toUpperCase();if(code.length<4)return err('4 betűs kód!');socket.emit('jp:join',{code,name},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
+      $('jp-set-tc').addEventListener('change',()=>socket.emit('jp:settings',{teamCount:Number($('jp-set-tc').value)}));
+      $('jp-btn-rand').addEventListener('click',()=>socket.emit('jp:randomize_teams'));
+      $('jp-btn-start').addEventListener('click',()=>socket.emit('jp:start'));
+      $('jp-btn-leave').addEventListener('click',()=>{socket.emit('jp:leave');show('home');});
+      $('jp-btn-backboard').addEventListener('click',()=>socket.emit('jp:next_board'));
+      $('jp-go-again').addEventListener('click',()=>socket.emit('jp:start'));
+      $('jp-go-lobby').addEventListener('click',()=>socket.emit('jp:back_lobby'));
+      $('jp-go-home').addEventListener('click',()=>{socket.emit('jp:leave');show('home');});
+    })();
+  </script>
+</body>
+</html>

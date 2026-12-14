@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#091538" />
+  <title>👨‍👩‍👧‍👦 100-BÓL 1 / CSALÁDI VISZÁLY – PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .fd-board {
+      background: linear-gradient(180deg, #0b236b, #061238);
+      border: 3px solid #ffdf5e;
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 0 28px rgba(255, 223, 94, 0.25);
+    }
+    .fd-q { text-align: center; font-size: clamp(1rem, 3vw, 1.3rem); font-weight: 900; color: #ffdf5e; margin-bottom: 12px; }
+    .fd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 600px) { .fd-grid { grid-template-columns: 1fr; } }
+    .fd-slot {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-radius: 10px;
+      background: linear-gradient(180deg, #163b9c, #0c2161);
+      border: 2px solid #4895ef; font-weight: 900; min-height: 50px;
+      transition: transform 0.25s, background 0.25s;
+    }
+    .fd-slot.rev {
+      background: linear-gradient(180deg, #ffdf5e, #d98e04);
+      color: #1a0b00; border-color: #fff3b0;
+      box-shadow: 0 0 14px rgba(255, 223, 94, 0.55);
+    }
+    .fd-pts { padding: 3px 9px; border-radius: 7px; background: rgba(0, 0, 0, 0.25); color: #fff; font-size: 0.9rem; }
+    .fd-slot.rev .fd-pts { background: #1a0b00; color: #ffdf5e; }
+    .fd-strikes { display: flex; justify-content: center; gap: 10px; margin: 10px 0; font-size: 1.7rem; font-weight: 900; }
+    .fd-x { width: 42px; height: 42px; border-radius: 10px; border: 2px solid rgba(255,71,87,0.35); display: flex; align-items: center; justify-content: center; color: rgba(255,71,87,0.2); }
+    .fd-x.on { background: #ff4757; color: #fff; border-color: #fff; box-shadow: 0 0 18px #ff4757; }
+    .fd-scores { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .fd-sc { flex: 1 1 140px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.18); font-weight: 800; font-size: 0.84rem; display: flex; justify-content: space-between; }
+    .fd-sc.turn { border-color: #ffdf5e; background: rgba(255,223,94,0.16); }
+    .fd-team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-top: 8px; }
+    .fd-team-card { padding: 10px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.2); cursor: pointer; }
+    .fd-team-card.active { background: rgba(255,223,94,0.15); }
+  </style>
+</head>
+<body>
+  <div class="p-app">
+    <header class="p-header">
+      <a href="/" class="p-back">← 🏠 FŐMENÜ</a>
+      <div class="p-brand">👨‍👩‍👧‍👦 <span class="p-gold">100-BÓL 1</span></div>
+      <div class="p-hdr-right"><button id="fd-mute" class="p-icon-btn">🔊</button></div>
+    </header>
+
+    <section id="fd-home" class="p-screen active">
+      <div class="p-hero">
+        <h1>👨‍👩‍👧‍👦 100-BÓL 1 / CSALÁDI VISZÁLY</h1>
+        <p>Megkérdeztünk 100 embert! Tippeljétek meg a 6 leggyakoribb választ — 3 X után az ellenfél rabolhat!</p>
+      </div>
+      <div class="p-card p-home-card">
+        <label class="p-label" for="fd-name">A neved</label>
+        <input id="fd-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Dávid..." autocomplete="off" />
+        <button id="fd-btn-create" class="p-btn p-btn-gold">🏆 ÚJ SZOBA (CSAPATOK / 20–30 FŐ)</button>
+        <button id="fd-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (SZÓLÓ)</button>
+        <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="p-join-row">
+          <input id="fd-code" class="p-input p-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+          <button id="fd-btn-join" class="p-btn p-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="fd-err" class="p-error hidden"></p>
+      </div>
+    </section>
+
+    <section id="fd-lobby" class="p-screen">
+      <div class="p-lobby-top">
+        <div><div class="p-label">SZOBAKÓD</div><div id="fd-lobby-code" class="p-big-code">----</div></div>
+        <div class="p-qr-box"><img id="fd-qr" alt="QR" /><div id="fd-url" class="p-qr-url"></div></div>
+      </div>
+      <div class="p-grid-2">
+        <div class="p-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="p-setting"><span>Csapatok száma:</span>
+            <select id="fd-set-tc"><option value="2">2 csapat</option><option value="3">3 csapat</option><option value="4">4 csapat</option></select>
+          </label>
+          <label class="p-setting"><span>Körök száma:</span>
+            <select id="fd-set-rounds"><option value="3">3 kör</option><option value="4" selected>4 kör</option><option value="6">6 kör</option></select>
+          </label>
+        </div>
+        <div class="p-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;">👥 JÁTÉKOSOK (<span id="fd-pcnt">0</span>)</h3>
+            <button id="fd-btn-rand" class="p-btn p-btn-blue" style="padding:6px 10px;font-size:0.74rem;">🎲 Sorsolás</button>
+          </div>
+          <div id="fd-teams-lobby" class="fd-team-grid"></div>
+        </div>
+      </div>
+      <div class="p-row" style="justify-content:space-between;">
+        <button id="fd-btn-leave" class="p-btn p-btn-dark">← KILÉPÉS</button>
+        <button id="fd-btn-start" class="p-btn p-btn-gold">🎬 INDÍTÁS!</button>
+        <div id="fd-wait" class="p-banner hidden">Várakozás a játékvezetőre...</div>
+      </div>
+    </section>
+
+    <section id="fd-game" class="p-screen">
+      <div id="fd-scores" class="fd-scores"></div>
+      <div id="fd-banner" class="p-banner"></div>
+      <div class="fd-board">
+        <div id="fd-q" class="fd-q"></div>
+        <div style="text-align:center;font-weight:900;color:#24e5ff;margin-bottom:8px;">Kör pontja: <span id="fd-pot">0</span> pt • <span id="fd-rnd">1/4</span></div>
+        <div id="fd-grid" class="fd-grid"></div>
+        <div id="fd-strikes" class="fd-strikes"></div>
+      </div>
+      <div id="fd-input-bar" class="p-row" style="justify-content:center;margin-top:10px;">
+        <input id="fd-inp" class="p-input" type="text" placeholder="Írd be a tipped (pl. pezsgő, tej, kulcs)..." autocomplete="off" style="max-width:360px;" />
+        <button id="fd-btn-guess" class="p-btn p-btn-gold">✅ TIPP!</button>
+      </div>
+      <div style="text-align:center;margin-top:10px;">
+        <button id="fd-btn-next" class="p-btn p-btn-green hidden">➡️ KÖVETKEZŐ KÖR</button>
+      </div>
+    </section>
+
+    <section id="fd-gameover" class="p-screen">
+      <div class="p-card" style="text-align:center;border-color:#ffdf5e;">
+        <h1 style="color:#ffdf5e;margin-bottom:10px;">🏆 100-BÓL 1 VÉGEREDMÉNY</h1>
+        <div id="fd-podium" style="max-width:440px;margin:0 auto 14px;display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="p-row" style="justify-content:center;">
+          <button id="fd-go-again" class="p-btn p-btn-gold hidden">🔄 ÚJ JÁTÉK</button>
+          <button id="fd-go-lobby" class="p-btn p-btn-blue hidden">⚙️ LOBBY</button>
+          <button id="fd-go-home" class="p-btn p-btn-dark">🏠 KILÉPÉS</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+    (() => {
+      const socket = io('/feud');
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      let myId = null, netInfo = { lanUrl: location.origin };
+      fetch('/api/network-info').then(r => r.json()).then(d => { netInfo = d; }).catch(() => {});
+      if (localStorage.getItem('kvizbox_player_name')) $('fd-name').value = localStorage.getItem('kvizbox_player_name');
+      const ur = new URLSearchParams(location.search).get('room'); if (ur) $('fd-code').value = ur.toUpperCase().slice(0,4);
+      const show = k => ['home','lobby','game','gameover'].forEach(n => $('fd-'+n).classList.toggle('active', n===k));
+      const err = m => { $('fd-err').textContent = m||''; $('fd-err').classList.toggle('hidden', !m); };
+      function loadQR(code) {
+        const base = (location.hostname==='localhost'||location.hostname==='127.0.0.1') ? (netInfo.lanUrl||location.origin) : location.origin;
+        const url = `${base}/feud.html?room=${code}`;
+        $('fd-url').textContent = url.replace(/^https?:\/\//,'');
+        fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r=>r.json()).then(d=>{ if(d.dataUrl) $('fd-qr').src=d.dataUrl; }).catch(()=>{});
+      }
+      socket.on('fd:state', st => {
+        const me = st.players.find(p => p.id === myId);
+        const isHost = Boolean(me?.isHost);
+        if (st.phase === 'lobby') {
+          show('lobby');
+          $('fd-lobby-code').textContent = st.code;
+          $('fd-pcnt').textContent = st.players.length;
+          $('fd-set-tc').value = String(st.settings.teamCount||2);
+          $('fd-set-rounds').value = String(st.settings.totalRounds||4);
+          $('fd-set-tc').disabled = !isHost; $('fd-set-rounds').disabled = !isHost;
+          $('fd-btn-rand').classList.toggle('hidden', !isHost);
+          $('fd-teams-lobby').innerHTML = st.teams.map(t => {
+            const mem = st.players.filter(p => p.teamId === t.id);
+            return `<div class="fd-team-card ${me?.teamId===t.id?'active':''}" data-tid="${t.id}" style="border-color:${t.color}">
+              <div style="font-weight:900;color:${t.color};font-size:0.85rem;">${t.icon} ${esc(t.name)} (${mem.length})</div>
+              <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">${mem.length ? mem.map(m=>`<span class="p-chip ${m.id===myId?'me':''}" style="font-size:0.72rem;padding:3px 7px;">${esc(m.name)}</span>`).join('') : '<span style="opacity:0.5;font-size:0.72rem;">Kattints!</span>'}</div>
+            </div>`;
+          }).join('');
+          $('fd-teams-lobby').querySelectorAll('.fd-team-card').forEach(c => c.addEventListener('click', () => socket.emit('fd:pick_team', { teamId: Number(c.dataset.tid) })));
+          $('fd-btn-start').classList.toggle('hidden', !isHost);
+          $('fd-wait').classList.toggle('hidden', isHost);
+        } else if (st.phase === 'gameover') {
+          show('gameover'); window.kvizSound?.victory();
+          const sorted = st.teams.filter(t=>t.active).slice().sort((a,b)=>b.score-a.score);
+          $('fd-podium').innerHTML = sorted.map((t,i)=>`<div class="fd-sc ${i===0?'turn':''}"><span>${i===0?'🥇':i===1?'🥈':'🥉'} ${t.icon} ${esc(t.name)}</span><span style="color:#ffdf5e;">${t.score} pt</span></div>`).join('');
+          $('fd-go-again').classList.toggle('hidden', !(isHost||st.settings.solo));
+          $('fd-go-lobby').classList.toggle('hidden', !isHost);
+        } else {
+          show('game');
+          $('fd-banner').textContent = st.lastBanner;
+          $('fd-scores').innerHTML = st.teams.filter(t=>t.active).map(t=>`<div class="fd-sc ${t.id===st.turnTeamId?'turn':''}"><span>${t.icon} ${esc(t.name)}</span><span style="color:#ffdf5e;">${t.score} pt</span></div>`).join('');
+          $('fd-q').textContent = st.survey?.q || '';
+          $('fd-pot').textContent = st.roundPot;
+          $('fd-rnd').textContent = `${st.round} / ${st.totalRounds}`;
+          $('fd-grid').innerHTML = (st.survey?.answers||[]).map(a => `
+            <div class="fd-slot ${a.revealed?'rev':''}">
+              <span>${a.revealed ? `${a.idx+1}. ${esc(a.text)}` : `#${a.idx+1} — ? ? ?`}</span>
+              <span class="fd-pts">${a.revealed ? a.pts : '??'}</span>
+            </div>`).join('');
+          $('fd-strikes').innerHTML = [1,2,3].map(i=>`<div class="fd-x ${st.strikes>=i?'on':''}">✕</div>`).join('');
+          const canGuess = (st.phase==='playing'||st.phase==='steal') && (st.settings.solo || isHost || me?.teamId===st.turnTeamId);
+          $('fd-input-bar').classList.toggle('hidden', !canGuess);
+          $('fd-btn-next').classList.toggle('hidden', !(st.phase==='round_over' && (isHost||st.settings.solo)));
+        }
+      });
+      $('fd-mute').addEventListener('click', () => { if (window.kvizSound) $('fd-mute').textContent = window.kvizSound.toggleMute()?'🔇':'🔊'; });
+      const getName = () => { const n=$('fd-name').value.trim(); if(!n){err('Add meg a neved!');return null;} localStorage.setItem('kvizbox_player_name',n); err(''); return n; };
+      $('fd-btn-create').addEventListener('click', () => { const name=getName(); if(!name) return; socket.emit('fd:create',{name,solo:false},r=>{if(!r?.ok)return err(r?.error); myId=r.playerId; loadQR(r.code);}); });
+      $('fd-btn-solo').addEventListener('click', () => { const name=getName(); if(!name) return; socket.emit('fd:create',{name,solo:true},r=>{if(!r?.ok)return err(r?.error); myId=r.playerId;}); });
+      $('fd-btn-join').addEventListener('click', () => { const name=getName(); if(!name) return; const code=$('fd-code').value.trim().toUpperCase(); if(code.length<4)return err('4 betűs kód!'); socket.emit('fd:join',{code,name},r=>{if(!r?.ok)return err(r?.error); myId=r.playerId; loadQR(r.code);}); });
+      const emitSet = () => socket.emit('fd:settings', { teamCount: Number($('fd-set-tc').value), totalRounds: Number($('fd-set-rounds').value) });
+      $('fd-set-tc').addEventListener('change', emitSet); $('fd-set-rounds').addEventListener('change', emitSet);
+      $('fd-btn-rand').addEventListener('click', () => socket.emit('fd:randomize_teams'));
+      $('fd-btn-start').addEventListener('click', () => socket.emit('fd:start'));
+      $('fd-btn-leave').addEventListener('click', () => { socket.emit('fd:leave'); show('home'); });
+      const sendGuess = () => { const t=$('fd-inp').value.trim(); if(!t) return; socket.emit('fd:guess',{text:t},r=>{ $('fd-inp').value=''; if(r?.hit) window.kvizSound?.correct(); else window.kvizSound?.wrong(); }); };
+      $('fd-btn-guess').addEventListener('click', sendGuess);
+      $('fd-inp').addEventListener('keydown', e => { if(e.key==='Enter') sendGuess(); });
+      $('fd-btn-next').addEventListener('click', () => socket.emit('fd:next_round'));
+      $('fd-go-again').addEventListener('click', () => socket.emit('fd:start'));
+      $('fd-go-lobby').addEventListener('click', () => socket.emit('fd:back_lobby'));
+      $('fd-go-home').addEventListener('click', () => { socket.emit('fd:leave'); show('home'); });
+    })();
+  </script>
+</body>
+</html>

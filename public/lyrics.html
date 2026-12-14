@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a062c" />
+  <title>🎶 ÉNEKELD TOVÁBB! – PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .ly-stage {
+      background: linear-gradient(180deg, rgba(114,9,183,0.45), rgba(15,8,34,0.94));
+      border: 2.5px solid #ff4dff;
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 0 28px rgba(255,77,255,0.28);
+    }
+    .ly-artist { display: inline-block; padding: 4px 14px; border-radius: 999px; background: rgba(255,223,94,0.2); border: 1px solid #ffdf5e; color: #ffdf5e; font-size: 0.78rem; font-weight: 900; margin-bottom: 10px; }
+    .ly-line { font-size: clamp(1.1rem, 3.2vw, 1.5rem); font-weight: 900; font-style: italic; color: #fff; margin-bottom: 14px; }
+    .ly-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .ly-opts { grid-template-columns: 1fr; } }
+    .ly-opt { padding: 14px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); color: #fff; font-family: var(--font); font-size: 0.9rem; font-weight: 800; cursor: pointer; transition: transform 0.12s, border-color 0.14s; }
+    .ly-opt:hover:not(:disabled) { transform: translateY(-2px); border-color: #ffdf5e; }
+    .ly-opt.picked { background: rgba(255,223,94,0.28); border-color: #ffdf5e; }
+    .ly-opt.ok { background: #1e9e52 !important; border-color: #fff !important; }
+    .ly-opt.bad { background: #c02432 !important; border-color: #fff !important; }
+    .ly-lb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .ly-p { flex: 1 1 130px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.16); font-size: 0.8rem; font-weight: 800; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="p-app">
+    <header class="p-header">
+      <a href="/" class="p-back">← 🏠 FŐMENÜ</a>
+      <div class="p-brand">🎶 <span class="p-gold">ÉNEKELD TOVÁBB!</span></div>
+      <div class="p-hdr-right"><button id="ly-mute" class="p-icon-btn">🔊</button></div>
+    </header>
+
+    <section id="ly-home" class="p-screen active">
+      <div class="p-hero">
+        <h1>🎶 ÉNEKELD TOVÁBB!</h1>
+        <p>Magyar és világsiker bulislágerek! Folytasd a dalszöveget időre — akár 30 fővel egyszerre!</p>
+      </div>
+      <div class="p-card p-home-card">
+        <label class="p-label" for="ly-name">A neved</label>
+        <input id="ly-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Gabi..." autocomplete="off" />
+        <button id="ly-btn-create" class="p-btn p-btn-gold">🎤 ÚJ BULI SZOBA (AKÁR 30 FŐ)</button>
+        <button id="ly-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (SZÓLÓ)</button>
+        <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="p-join-row">
+          <input id="ly-code" class="p-input p-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+          <button id="ly-btn-join" class="p-btn p-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="ly-err" class="p-error hidden"></p>
+      </div>
+    </section>
+
+    <section id="ly-lobby" class="p-screen">
+      <div class="p-lobby-top">
+        <div><div class="p-label">SZOBAKÓD</div><div id="ly-lobby-code" class="p-big-code">----</div></div>
+        <div class="p-qr-box"><img id="ly-qr" alt="QR" /><div id="ly-url" class="p-qr-url"></div></div>
+      </div>
+      <div class="p-grid-2">
+        <div class="p-card">
+          <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="p-setting"><span>Dalok száma:</span>
+            <select id="ly-set-q"><option value="8">8 dal</option><option value="10" selected>10 dal</option><option value="15">15 dal</option></select>
+          </label>
+          <label class="p-setting"><span>Idő / dal:</span>
+            <select id="ly-set-t"><option value="15">15 mp</option><option value="20" selected>20 mp</option><option value="30">30 mp</option></select>
+          </label>
+        </div>
+        <div class="p-card">
+          <h3>👥 ÉNEKESEK (<span id="ly-pcnt">0</span> / 30)</h3>
+          <div id="ly-players" class="p-chips"></div>
+        </div>
+      </div>
+      <div class="p-row" style="justify-content:space-between;">
+        <button id="ly-btn-leave" class="p-btn p-btn-dark">← KILÉPÉS</button>
+        <button id="ly-btn-start" class="p-btn p-btn-gold">🎶 INDUL A KONCERT!</button>
+        <div id="ly-wait" class="p-banner hidden">Várakozás a DJ indítására...</div>
+      </div>
+    </section>
+
+    <section id="ly-game" class="p-screen">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong id="ly-prog" style="color:#ffdf5e;">1 / 10</strong>
+        <strong id="ly-clock" style="color:#24e5ff;">⏱️ 20s</strong>
+      </div>
+      <div id="ly-banner" class="p-banner" style="margin-bottom:10px;"></div>
+      <div class="ly-stage">
+        <div id="ly-artist" class="ly-artist"></div>
+        <div id="ly-line" class="ly-line"></div>
+        <div id="ly-opts" class="ly-opts"></div>
+        <button id="ly-btn-next" class="p-btn p-btn-gold hidden" style="margin-top:12px;">➡️ KÖVETKEZŐ DAL</button>
+      </div>
+      <div id="ly-lb" class="ly-lb"></div>
+    </section>
+
+    <section id="ly-gameover" class="p-screen">
+      <div class="p-card" style="text-align:center;border-color:#ffdf5e;">
+        <h1 style="color:#ffdf5e;margin-bottom:10px;">🏆 SLÁGERBAJNOK VÉGEREDMÉNY</h1>
+        <div id="ly-podium" style="max-width:440px;margin:0 auto 14px;display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="p-row" style="justify-content:center;">
+          <button id="ly-go-again" class="p-btn p-btn-gold hidden">🔄 ÚJ KONCERT</button>
+          <button id="ly-go-lobby" class="p-btn p-btn-blue hidden">⚙️ LOBBY</button>
+          <button id="ly-go-home" class="p-btn p-btn-dark">🏠 KILÉPÉS</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+    (() => {
+      const socket = io('/lyrics');
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      let myId=null, state=null, tickInt=null, netInfo={lanUrl:location.origin};
+      fetch('/api/network-info').then(r=>r.json()).then(d=>{netInfo=d;}).catch(()=>{});
+      if (localStorage.getItem('kvizbox_player_name')) $('ly-name').value = localStorage.getItem('kvizbox_player_name');
+      const ur = new URLSearchParams(location.search).get('room'); if(ur) $('ly-code').value = ur.toUpperCase().slice(0,4);
+      const show = k => ['home','lobby','game','gameover'].forEach(n => $('ly-'+n).classList.toggle('active', n===k));
+      const err = m => { $('ly-err').textContent=m||''; $('ly-err').classList.toggle('hidden',!m); };
+      function loadQR(code) {
+        const base = (location.hostname==='localhost'||location.hostname==='127.0.0.1') ? (netInfo.lanUrl||location.origin) : location.origin;
+        const url = `${base}/lyrics.html?room=${code}`;
+        $('ly-url').textContent = url.replace(/^https?:\/\//,'');
+        fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r=>r.json()).then(d=>{if(d.dataUrl)$('ly-qr').src=d.dataUrl;}).catch(()=>{});
+      }
+      function startClock() {
+        clearInterval(tickInt);
+        tickInt = setInterval(() => {
+          if (!state || !state.timeEndsAt) { $('ly-clock').textContent = '⏸️'; return; }
+          $('ly-clock').textContent = `⏱️ ${Math.max(0, Math.ceil((state.timeEndsAt - Date.now())/1000))}s`;
+        }, 200);
+      }
+      socket.on('ly:state', st => {
+        state = st;
+        const me = st.players.find(p=>p.id===myId);
+        const isHost = Boolean(me?.isHost);
+        if (st.phase === 'lobby') {
+          show('lobby'); clearInterval(tickInt);
+          $('ly-lobby-code').textContent = st.code;
+          $('ly-pcnt').textContent = st.players.length;
+          $('ly-set-q').value = String(st.settings.totalQ||10);
+          $('ly-set-t').value = String(st.settings.timeLimit||20);
+          $('ly-set-q').disabled = !isHost; $('ly-set-t').disabled = !isHost;
+          $('ly-players').innerHTML = st.players.map(p=>`<span class="p-chip ${p.id===myId?'me':''}">${p.isHost?'👑 ':'🎤 '}${esc(p.name)}</span>`).join('');
+          $('ly-btn-start').classList.toggle('hidden', !isHost);
+          $('ly-wait').classList.toggle('hidden', isHost);
+        } else if (st.phase === 'gameover') {
+          show('gameover'); clearInterval(tickInt); window.kvizSound?.victory();
+          const sorted = st.players.slice().sort((a,b)=>b.score-a.score);
+          $('ly-podium').innerHTML = sorted.map((p,i)=>`<div class="ly-p"><span>${i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}.`} ${esc(p.name)}</span><span style="color:#ffdf5e;">${p.score} pt</span></div>`).join('');
+          $('ly-go-again').classList.toggle('hidden', !(isHost||st.settings.solo));
+          $('ly-go-lobby').classList.toggle('hidden', !isHost);
+        } else {
+          show('game'); startClock();
+          $('ly-prog').textContent = `🎶 ${st.qNum} / ${st.totalQ}`;
+          $('ly-banner').textContent = st.lastBanner;
+          if (st.question) {
+            $('ly-artist').textContent = st.question.artist;
+            $('ly-line').textContent = st.question.line;
+            $('ly-opts').innerHTML = st.question.options.map((txt,i) => {
+              let cls = 'ly-opt';
+              if (st.phase === 'reveal') {
+                if (i === st.question.correctIdx) cls += ' ok';
+                else if (i === st.myPick) cls += ' bad';
+              } else if (i === st.myPick) cls += ' picked';
+              return `<button class="${cls}" data-i="${i}" ${st.phase!=='question'||st.myPick!==null?'disabled':''}>${esc(txt)}</button>`;
+            }).join('');
+            if (st.phase === 'question' && st.myPick === null) {
+              $('ly-opts').querySelectorAll('.ly-opt').forEach(b=>b.addEventListener('click',()=>{
+                window.kvizSound?.buttonClick('blue');
+                socket.emit('ly:pick',{opt:Number(b.dataset.i)});
+              }));
+            }
+          }
+          $('ly-btn-next').classList.toggle('hidden', !(st.phase==='reveal' && (isHost||st.settings.solo)));
+          $('ly-lb').innerHTML = st.players.slice().sort((a,b)=>b.score-a.score).map(p=>`<div class="ly-p"><span>${esc(p.name)} ${p.answered?'✅':'⏳'}</span><span style="color:#ffdf5e;">${p.score} pt</span></div>`).join('');
+        }
+      });
+      $('ly-mute').addEventListener('click',()=>{if(window.kvizSound)$('ly-mute').textContent=window.kvizSound.toggleMute()?'🔇':'🔊';});
+      const getName = () => { const n=$('ly-name').value.trim(); if(!n){err('Add meg a neved!');return null;} localStorage.setItem('kvizbox_player_name',n); err(''); return n; };
+      $('ly-btn-create').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('ly:create',{name,solo:false},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
+      $('ly-btn-solo').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('ly:create',{name,solo:true},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;});});
+      $('ly-btn-join').addEventListener('click',()=>{const name=getName();if(!name)return;const code=$('ly-code').value.trim().toUpperCase();if(code.length<4)return err('4 betűs kód!');socket.emit('ly:join',{code,name},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
+      const emitSet = () => socket.emit('ly:settings',{totalQ:Number($('ly-set-q').value),timeLimit:Number($('ly-set-t').value)});
+      $('ly-set-q').addEventListener('change',emitSet); $('ly-set-t').addEventListener('change',emitSet);
+      $('ly-btn-start').addEventListener('click',()=>socket.emit('ly:start'));
+      $('ly-btn-leave').addEventListener('click',()=>{socket.emit('ly:leave');show('home');});
+      $('ly-btn-next').addEventListener('click',()=>socket.emit('ly:next'));
+      $('ly-go-again').addEventListener('click',()=>socket.emit('ly:start'));
+      $('ly-go-lobby').addEventListener('click',()=>socket.emit('ly:back_lobby'));
+      $('ly-go-home').addEventListener('click',()=>{socket.emit('ly:leave');show('home');});
+    })();
+  </script>
+</body>
+</html>

@@ -1460,6 +1460,10 @@ const attachMilliomos = require('./milliomos-server');
 attachMilliomos(io);
 const attachTvShows = require('./tvshows-server');
 attachTvShows(io);
+const attachTvShows2 = require('./tvshows2-server');
+attachTvShows2(io);
+const attachParty2 = require('./party2-server');
+attachParty2(io);
 
 // ==================== GAME POPULARITY & ANALYTICS API ====================
 const GAME_STATS_PATH = path.join(__dirname, 'data', 'game_stats.json');
