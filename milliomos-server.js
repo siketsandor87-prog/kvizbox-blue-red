@@ -67,6 +67,19 @@ const QUESTIONS = [
   { t: 1, c: 'Általános', q: 'Melyik hangszeren játszik egy zongorista?', a: ['Zongora', 'Hegedű', 'Fuvola', 'Dob'] },
   { t: 1, c: 'Földrajz', q: 'Mi Magyarország legmagasabb hegycsúcsa?', a: ['Kékes', 'Dobogókő', 'Írott-kő', 'Zengő'] },
   { t: 1, c: 'Film', q: 'Melyik mesében szerepel Hófehérke és a hét...?', a: ['Törpe', 'Sárkány', 'Királyfi', 'Macska'] },
+  { t: 1, c: 'Földrajz', q: 'Mi Spanyolország fővárosa?', a: ['Madrid', 'Barcelona', 'Sevilla', 'Valencia'] },
+  { t: 1, c: 'Állatvilág', q: 'Melyik állat adja a gyapjút?', a: ['Juh (birka)', 'Tehén', 'Kecske', 'Ló'] },
+  { t: 1, c: 'Tudomány', q: 'Melyik bolygón élünk?', a: ['Föld', 'Mars', 'Vénusz', 'Jupiter'] },
+  { t: 1, c: 'Gasztronómia', q: 'Melyik zöldségből készül a sült krumpli?', a: ['Burgonya', 'Sárgarépa', 'Cékla', 'Zeller'] },
+  { t: 1, c: 'Sport', q: 'Milyen színű a labdarúgásban a kiállítást jelentő lap?', a: ['Piros', 'Sárga', 'Zöld', 'Kék'] },
+  { t: 1, c: 'Általános', q: 'Hány perc egy óra?', a: ['60', '50', '100', '30'] },
+  { t: 1, c: 'Földrajz', q: 'Melyik ország fővárosa Berlin?', a: ['Németország', 'Ausztria', 'Svájc', 'Hollandia'] },
+  { t: 1, c: 'Állatvilág', q: 'Melyik állatnak van ormánya?', a: ['Elefánt', 'Orrszarvú', 'Víziló', 'Zsiráf'] },
+  { t: 1, c: 'Zene', q: 'Hány hangból áll egy alap zenei oktáv (dó-tól dó-ig)?', a: ['8', '6', '10', '12'] },
+  { t: 1, c: 'Gasztronómia', q: 'Melyik olasz étel készül rétegzett tésztából, húsos szósszal és besamellel?', a: ['Lasagne', 'Rizottó', 'Gnocchi', 'Tiramisu'] },
+  { t: 1, c: 'Földrajz', q: 'Melyik kontinensen fekszik Magyarország?', a: ['Európa', 'Ázsia', 'Afrika', 'Amerika'] },
+  { t: 1, c: 'Történelem', q: 'Melyik hónapban ünnepeljük az államalapítást (Szent István napját)?', a: ['Augusztus', 'Március', 'Október', 'Május'] },
+  { t: 1, c: 'Általános', q: 'Milyen színű lesz, ha a kéket és a sárgát összekeverjük?', a: ['Zöld', 'Lila', 'Narancs', 'Barna'] },
 
   // ==================== TIER 2: MEDIUM (40) ====================
   { t: 2, c: 'Történelem', q: 'Melyik évben volt a mohácsi csata?', a: ['1526', '1541', '1456', '1552'] },
@@ -109,6 +122,19 @@ const QUESTIONS = [
   { t: 2, c: 'Művészet', q: 'Ki festette a Csillagos éj (Starry Night) című képet?', a: ['Vincent van Gogh', 'Claude Monet', 'Pablo Picasso', 'Salvador Dalí'] },
   { t: 2, c: 'Földrajz', q: 'Melyik két országot köti össze a Csalagút?', a: ['Egyesült Királyság és Franciaország', 'Dánia és Svédország', 'Spanyolország és Marokkó', 'Olaszország és Görögország'] },
   { t: 2, c: 'Általános', q: 'Hány mezőből áll egy klasszikus sakktábla?', a: ['64', '49', '81', '100'] },
+  { t: 2, c: 'Földrajz', q: 'Melyik a világ leghosszabb folyója Afrikában?', a: ['Nílus', 'Kongó', 'Niger', 'Zambézi'] },
+  { t: 2, c: 'Történelem', q: 'Melyik városban koronázták meg a középkori magyar királyok többségét?', a: ['Székesfehérvár', 'Esztergom', 'Buda', 'Pozsony'] },
+  { t: 2, c: 'Tudomány', q: 'Melyik fémből készül az acél fő alkotóeleme?', a: ['Vas', 'Réz', 'Alumínium', 'Nikkel'] },
+  { t: 2, c: 'Zene', q: 'Melyik zeneszerző írta az „Örömódát” (IX. szimfónia)?', a: ['Ludwig van Beethoven', 'Wolfgang Amadeus Mozart', 'Franz Schubert', 'Johannes Brahms'] },
+  { t: 2, c: 'Földrajz', q: 'Melyik ország zászlajában látható juharlevél?', a: ['Kanada', 'Egyesült Államok', 'Új-Zéland', 'Írország'] },
+  { t: 2, c: 'Gasztronómia', q: 'Melyik országból származik a szusi (sushi)?', a: ['Japán', 'Kína', 'Thaiföld', 'Dél-Korea'] },
+  { t: 2, c: 'Sport', q: 'Hány pontot ér egy sikeres kosár a hárompontos vonalon túlról kosárlabdában?', a: ['3', '2', '4', '1'] },
+  { t: 2, c: 'Irodalom', q: 'Ki írta a Toldi című elbeszélő költeményt?', a: ['Arany János', 'Petőfi Sándor', 'Vörösmarty Mihály', 'Jókai Mór'] },
+  { t: 2, c: 'Tudomány', q: 'Hány bolygó található jelenleg a Naprendszerben (a Plútó törpebolygóként való besorolása óta)?', a: ['8', '9', '7', '10'] },
+  { t: 2, c: 'Földrajz', q: 'Mi Görögország fővárosa?', a: ['Athén', 'Szaloniki', 'Rodosz', 'Kréta'] },
+  { t: 2, c: 'Film', q: 'Melyik filmben hangzik el a híres mondat: „Az Erő legyen veled!”?', a: ['Csillagok háborúja', 'A Gyűrűk Ura', 'Mátrix', 'Dűne'] },
+  { t: 2, c: 'Állatvilág', q: 'Melyik kontinensen élnek vadon a koalák?', a: ['Ausztrália', 'Afrika', 'Dél-Amerika', 'Ázsia'] },
+  { t: 2, c: 'Történelem', q: 'Melyik évben ért véget a második világháború Európában?', a: ['1945', '1944', '1946', '1943'] },
 
   // ==================== TIER 3: HARD (40) ====================
   { t: 3, c: 'Történelem', q: 'Melyik évben adta ki II. András az Aranybullát?', a: ['1222', '1241', '1301', '1196'] },
@@ -150,7 +176,20 @@ const QUESTIONS = [
   { t: 3, c: 'Tudomány', q: 'Melyik fém folyékony szobahőmérsékleten?', a: ['Higany', 'Gallium', 'Ólom', 'Cink'] },
   { t: 3, c: 'Földrajz', q: 'Melyik dél-amerikai országban beszélik hivatalos nyelvként a portugált?', a: ['Brazília', 'Argentína', 'Kolumbia', 'Uruguay'] },
   { t: 3, c: 'Zene', q: 'Melyik opera szerzője Giuseppe Verdi?', a: ['Aida', 'Carmen', 'Pillangókisasszony', 'A varázsfuvola'] },
-  { t: 3, c: 'Általános', q: 'Hány négyzetkilométer megközelítőleg Magyarország területe?', a: ['93 030 km²', '83 870 km²', '105 400 km²', '78 860 km²'] }
+  { t: 3, c: 'Általános', q: 'Hány négyzetkilométer megközelítőleg Magyarország területe?', a: ['93 030 km²', '83 870 km²', '105 400 km²', '78 860 km²'] },
+  { t: 3, c: 'Történelem', q: 'Melyik évben zajlott a nándorfehérvári diadal?', a: ['1456', '1526', '1490', '1444'] },
+  { t: 3, c: 'Tudomány', q: 'Melyik kémiai elem vegyjele a „Na”?', a: ['Nátrium', 'Nitrogén', 'Neon', 'Nikkel'] },
+  { t: 3, c: 'Földrajz', q: 'Mi Új-Zéland fővárosa?', a: ['Wellington', 'Auckland', 'Christchurch', 'Queenstown'] },
+  { t: 3, c: 'Irodalom', q: 'Ki írta „Az arany ember” című regényt?', a: ['Jókai Mór', 'Mikszáth Kálmán', 'Gárdonyi Géza', 'Móricz Zsigmond'] },
+  { t: 3, c: 'Tudomány', q: 'Melyik magyar fizikus kapott Nobel-díjat 1963-ban az atommag elméletéért?', a: ['Wigner Jenő', 'Teller Ede', 'Szilárd Leó', 'Neumann János'] },
+  { t: 3, c: 'Művészet', q: 'Ki festette a „Honfoglalás” című monumentális képet az Országházban?', a: ['Munkácsy Mihály', 'Benczúr Gyula', 'Székely Bertalan', 'Lotz Károly'] },
+  { t: 3, c: 'Földrajz', q: 'Melyik ország fővárosa Bern?', a: ['Svájc', 'Ausztria', 'Liechtenstein', 'Luxemburg'] },
+  { t: 3, c: 'Történelem', q: 'Melyik évben egyesült Pest, Buda és Óbuda Budapest néven?', a: ['1873', '1867', '1848', '1896'] },
+  { t: 3, c: 'Tudomány', q: 'Melyik a legnagyobb szerve az emberi testnek?', a: ['Bőr', 'Máj', 'Tüdő', 'Vékonybél'] },
+  { t: 3, c: 'Zene', q: 'Melyik operát szerezte Erkel Ferenc?', a: ['Bánk bán', 'Tosca', 'Traviata', 'Rigoletto'] },
+  { t: 3, c: 'Földrajz', q: 'Melyik a világ legnagyobb szigete (kontinenseket nem számítva)?', a: ['Grönland', 'Madagaszkár', 'Borneó', 'Új-Guinea'] },
+  { t: 3, c: 'Történelem', q: 'Melyik évben csatlakozott Magyarország az Európai Unióhoz?', a: ['2004', '2000', '2007', '1999'] },
+  { t: 3, c: 'Tudomány', q: 'Melyik a legkönnyebb kémiai elem a periódusos rendszerben?', a: ['Hidrogén', 'Hélium', 'Lítium', 'Oxigén'] }
 ];
 
 const PHONE_ADVISORS = [

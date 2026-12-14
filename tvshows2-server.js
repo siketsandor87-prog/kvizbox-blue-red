@@ -153,6 +153,171 @@ const FEUD_SURVEYS = [
       { text: 'Szemüveg', pts: 8, keys: ['szemuveg'] },
       { text: 'Pénztárca / Töltő', pts: 5, keys: ['penztarca', 'tolto', 'toll', 'oll'] }
     ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Mit csinálnak az emberek dugóban ülve az autóban?',
+    answers: [
+      { text: 'Zenét / rádiót hallgatnak', pts: 32, keys: ['zene', 'radio', 'enekel', 'hallgat'] },
+      { text: 'Idegeskednek / káromkodnak', pts: 24, keys: ['ideges', 'karomkod', 'szid', 'duhos', 'duda'] },
+      { text: 'Telefonoznak / üzenetet írnak', pts: 18, keys: ['telefon', 'mobil', 'sms', 'chat'] },
+      { text: 'Énekelnek', pts: 12, keys: ['enek'] },
+      { text: 'Nézik a többi autóst', pts: 8, keys: ['nez', 'bamul', 'masik'] },
+      { text: 'Isznak / esznek / sminkelnek', pts: 6, keys: ['iszik', 'eszik', 'kave', 'smink', 'orr'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Melyik gyümölcs a legnépszerűbb nyáron?',
+    answers: [
+      { text: 'Görögdinnye', pts: 35, keys: ['dinnye', 'gorogdinnye'] },
+      { text: 'Eper', pts: 22, keys: ['eper', 'szamoca'] },
+      { text: 'Cseresznye / Meggy', pts: 16, keys: ['cseresznye', 'meggy'] },
+      { text: 'Őszibarack / Sárgabarack', pts: 13, keys: ['barack', 'oszibarack', 'sargabarack'] },
+      { text: 'Málna', pts: 8, keys: ['malna'] },
+      { text: 'Szőlő / Sárgadinnye', pts: 6, keys: ['szolo', 'sargadinnye', 'szilva'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Mi az első dolog, amit reggel ébredés után csinálsz?',
+    answers: [
+      { text: 'Megnézed a telefonod / kikapcsolod az ébresztőt', pts: 31, keys: ['telefon', 'ebreszto', 'mobil', 'ora'] },
+      { text: 'WC-re mész / mosdóba mész', pts: 25, keys: ['wc', 'mosdo', 'pisil', 'furdo'] },
+      { text: 'Kávét főzöl / iszol', pts: 19, keys: ['kave'] },
+      { text: 'Fogat mosol / arcot mosol', pts: 12, keys: ['fog', 'arc', 'mos', 'zuhany'] },
+      { text: 'Visszafekszel / szundi', pts: 8, keys: ['szundi', 'alszik', 'visszafek'] },
+      { text: 'Iszol egy pohár vizet / nyújtózkodsz', pts: 5, keys: ['viz', 'nyujtoz', 'reggeli'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Melyik a legnépszerűbb pizza feltét?',
+    answers: [
+      { text: 'Sonka', pts: 29, keys: ['sonka'] },
+      { text: 'Sajt / Mozzarella', pts: 24, keys: ['sajt', 'mozzarella', 'parmezan'] },
+      { text: 'Szalámi / Pepperoni', pts: 18, keys: ['szalami', 'pepperoni', 'kolbasz'] },
+      { text: 'Kukorica', pts: 13, keys: ['kukorica'] },
+      { text: 'Gomba', pts: 10, keys: ['gomba'] },
+      { text: 'Ananász / Bacon / Olívabogyó', pts: 6, keys: ['ananasz', 'bacon', 'oliva', 'paradicsom', 'jalapeno'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Melyik háziállatot tartják a legtöbben otthon?',
+    answers: [
+      { text: 'Kutya', pts: 42, keys: ['kutya', 'eb'] },
+      { text: 'Macska / Cica', pts: 34, keys: ['macska', 'cica'] },
+      { text: 'Hal / Akváriumi hal', pts: 9, keys: ['hal', 'akvarium'] },
+      { text: 'Papagáj / Madár', pts: 6, keys: ['papagaj', 'madar', 'kanari'] },
+      { text: 'Hörcsög / Tengerimalac', pts: 5, keys: ['horcsog', 'tengerimalac', 'nyul'] },
+      { text: 'Teknős / Nyúl', pts: 4, keys: ['teknos', 'nyuszi', 'nyul'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Mit viszel magaddal egy hosszú repülőútra?',
+    answers: [
+      { text: 'Útlevél / Igazolvány / Repjegy', pts: 30, keys: ['utlevel', 'jegy', 'igazolvany', 'iratok'] },
+      { text: 'Fülhallgató / Fejhallgató', pts: 24, keys: ['fulhallgato', 'fejhallgato', 'airpods'] },
+      { text: 'Nyakpárna', pts: 16, keys: ['nyakparna', 'parna'] },
+      { text: 'Telefon / Powerbank / Töltő', pts: 13, keys: ['telefon', 'tolto', 'powerbank'] },
+      { text: 'Könyv / Magazin', pts: 10, keys: ['konyv', 'ujsag', 'magazin'] },
+      { text: 'Rágó / Pulóver / Víz', pts: 7, keys: ['rago', 'pulover', 'viz', 'kaja', 'szemmaszk'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Mi az, amitől sokan félnek (fóbia)?',
+    answers: [
+      { text: 'Pók', pts: 33, keys: ['pok'] },
+      { text: 'Magasság / Tériszony', pts: 24, keys: ['magas', 'teriszony'] },
+      { text: 'Kígyó', pts: 16, keys: ['kigyo'] },
+      { text: 'Bezártság / Klausztrofóbia', pts: 12, keys: ['bezart', 'klausztro', 'lift'] },
+      { text: 'Fogorvos / Tű / Vér', pts: 9, keys: ['fogorvos', 'orvos', 'tu', 'ver', 'injekcio'] },
+      { text: 'Sötétség / Repülés / Bohóc', pts: 6, keys: ['sotet', 'repul', 'bohoc', 'viz'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Melyik a legnépszerűbb sütemény egy magyar cukrászdában?',
+    answers: [
+      { text: 'Krémes', pts: 29, keys: ['kremes'] },
+      { text: 'Somlói galuska', pts: 22, keys: ['somloi'] },
+      { text: 'Dobos torta', pts: 17, keys: ['dobos'] },
+      { text: 'Eszterházy torta', pts: 13, keys: ['eszterhazy'] },
+      { text: 'Sajttorta / Csokitorta', pts: 11, keys: ['sajttorta', 'csoki', 'torta', 'zserbo'] },
+      { text: 'Isler / Rigó Jancsi / Puncstorta', pts: 8, keys: ['isler', 'rigo', 'puncs', 'zserbo', 'mignon'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Mi az, ami egy jó házibuliból NEM hiányozhat?',
+    answers: [
+      { text: 'Zene / Hangszóró', pts: 31, keys: ['zene', 'hangszoro', 'dj', 'slager'] },
+      { text: 'Italok / Alkohol / Pezsgő', pts: 27, keys: ['ital', 'alkohol', 'sor', 'bor', 'pezsgo', 'pia', 'palinka'] },
+      { text: 'Jó társaság / Barátok', pts: 18, keys: ['tarsasag', 'barat', 'haver', 'ember'] },
+      { text: 'Kaja / Pogácsa / Chips / Pizza', pts: 13, keys: ['kaja', 'etel', 'pogacsa', 'chips', 'pizza', 'rago', 'szendvics'] },
+      { text: 'Társasjáték / Kvíz', pts: 7, keys: ['jatek', 'tarsas', 'kviz', 'partybox'] },
+      { text: 'Tánc / Fények', pts: 4, keys: ['tanc', 'feny', 'diszko'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Melyik sportot nézik a legtöbben a TV-ben?',
+    answers: [
+      { text: 'Foci / Labdarúgás', pts: 40, keys: ['foci', 'labdarug', 'futball'] },
+      { text: 'Forma–1 / Autóverseny', pts: 21, keys: ['forma', 'f1', 'auto'] },
+      { text: 'Kézilabda', pts: 14, keys: ['kezilabda', 'kezi'] },
+      { text: 'Vízilabda / Úszás', pts: 11, keys: ['vizilabda', 'uszas'] },
+      { text: 'Tenisz', pts: 8, keys: ['tenisz'] },
+      { text: 'Kosárlabda / Boksz / Atlétika', pts: 6, keys: ['kosar', 'boksz', 'atletika', 'olimpia'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Melyik országba utaznak a magyarok legtöbbször nyaralni?',
+    answers: [
+      { text: 'Horvátország', pts: 38, keys: ['horvat'] },
+      { text: 'Olaszország', pts: 22, keys: ['olasz'] },
+      { text: 'Görögország', pts: 18, keys: ['gorog'] },
+      { text: 'Spanyolország', pts: 10, keys: ['spanyol'] },
+      { text: 'Törökország', pts: 7, keys: ['torok'] },
+      { text: 'Ausztria / Egyiptom / Ciprus', pts: 5, keys: ['ausztria', 'egyiptom', 'ciprus', 'montenegro'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Milyen italt rendelnek leggyakrabban egy kávézóban?',
+    answers: [
+      { text: 'Cappuccino', pts: 30, keys: ['cappuccino', 'kapucsino'] },
+      { text: 'Eszpresszó / Hosszú kávé', pts: 26, keys: ['eszpresszo', 'espresso', 'hosszu', 'kave', 'fekete'] },
+      { text: 'Latte / Tejeskávé', pts: 20, keys: ['latte', 'tejeskave', 'melange'] },
+      { text: 'Limonádé', pts: 11, keys: ['limonade'] },
+      { text: 'Forró csoki / Tea', pts: 8, keys: ['csoki', 'tea'] },
+      { text: 'Jegeskávé / Americano', pts: 5, keys: ['jeges', 'americano', 'flat'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Mi az, amit mindenki csinál, ha egyedül van otthon?',
+    answers: [
+      { text: 'Hangosan énekel / táncol', pts: 28, keys: ['enek', 'tanc', 'zene'] },
+      { text: 'Filmet / sorozatot néz', pts: 24, keys: ['film', 'sorozat', 'netflix', 'tv'] },
+      { text: 'Meztelenül / pizsamában mászkál', pts: 20, keys: ['meztelen', 'pizsama', 'alsogaty', 'ruha'] },
+      { text: 'Magában beszél', pts: 12, keys: ['beszel', 'maga'] },
+      { text: 'Ágyban eszik / rendel valamit', pts: 10, keys: ['eszik', 'agyban', 'rendel', 'kaja'] },
+      { text: 'Alszik / telefonozik / játszik', pts: 6, keys: ['alszik', 'telefon', 'jatszik', 'wc'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Melyik tárgyat visszük magunkkal szinte bárhová, ha elmegyünk otthonról?',
+    answers: [
+      { text: 'Telefon', pts: 38, keys: ['telefon', 'mobil'] },
+      { text: 'Kulcs', pts: 25, keys: ['kulcs'] },
+      { text: 'Pénztárca / Bankkártya', pts: 20, keys: ['penztarca', 'kartya', 'penz', 'iratok'] },
+      { text: 'Papír zsebkendő', pts: 8, keys: ['zsebkendo', 'zsepi'] },
+      { text: 'Fülhallgató / Napszemüveg', pts: 5, keys: ['fulhallgato', 'szemuveg', 'napszemuveg'] },
+      { text: 'Víz / Táska / Rágó', pts: 4, keys: ['viz', 'taska', 'rago', 'ajakir'] }
+    ]
+  },
+  {
+    q: 'Megkérdeztünk 100 embert: Melyik magyar város jut eszedbe legelőször Budapesten kívül?',
+    answers: [
+      { text: 'Debrecen', pts: 26, keys: ['debrecen'] },
+      { text: 'Szeged', pts: 23, keys: ['szeged'] },
+      { text: 'Pécs', pts: 19, keys: ['pecs'] },
+      { text: 'Győr', pts: 14, keys: ['gyor'] },
+      { text: 'Eger', pts: 10, keys: ['eger'] },
+      { text: 'Sopron / Miskolc / Siófok', pts: 8, keys: ['sopron', 'miskolc', 'siofok', 'szekesfehervar'] }
+    ]
   }
 ];
 
@@ -466,6 +631,56 @@ const JEOPARDY_BOARD = [
       { pts: 400, q: 'Hány aranyat nyert Hosszú Katinka a 2016-os olimpián?', a: ['3', '2', '4', '1'] },
       { pts: 500, q: 'Melyik évben nyerte Hajós Alfréd az első magyar olimpiai aranyat?', a: ['1896', '1900', '1904', '1908'] }
     ]
+  },
+  {
+    cat: '🏛️ Történelem',
+    items: [
+      { pts: 100, q: 'Ki volt Magyarország első királya?', a: ['Szent István', 'Mátyás király', 'Árpád fejedelem', 'Szent László'] },
+      { pts: 200, q: 'Melyik évben volt a mohácsi csata?', a: ['1526', '1541', '1456', '1552'] },
+      { pts: 300, q: 'Melyik évben lépett először ember a Holdra?', a: ['1969', '1965', '1971', '1961'] },
+      { pts: 400, q: 'Melyik évben dőlt le a berlini fal?', a: ['1989', '1991', '1987', '1990'] },
+      { pts: 500, q: 'Melyik évben adta ki II. András az Aranybullát?', a: ['1222', '1241', '1301', '1196'] }
+    ]
+  },
+  {
+    cat: '🐾 Állatvilág',
+    items: [
+      { pts: 100, q: 'Melyik a leggyorsabb szárazföldi emlős?', a: ['Gepárd', 'Oroszlán', 'Antilop', 'Agár'] },
+      { pts: 200, q: 'Hány lába van egy póknak?', a: ['8', '6', '10', '4'] },
+      { pts: 300, q: 'Hány szíve van egy polipnak?', a: ['3', '1', '2', '4'] },
+      { pts: 400, q: 'Melyik a világ legnagyobb ma élő emlősállata?', a: ['Kék bálna', 'Afrikai elefánt', 'Kardszárnyú delfin', 'Zsiráf'] },
+      { pts: 500, q: 'Melyik az egyetlen emlős, amely aktív repülésre képes?', a: ['Denevér', 'Repülő mókus', 'Repülő maki', 'Cukormókus'] }
+    ]
+  },
+  {
+    cat: '📚 Irodalom & Művészet',
+    items: [
+      { pts: 100, q: 'Ki írta a Nemzeti dalt?', a: ['Petőfi Sándor', 'Arany János', 'Vörösmarty Mihály', 'Ady Endre'] },
+      { pts: 200, q: 'Ki festette a Mona Lisát?', a: ['Leonardo da Vinci', 'Michelangelo', 'Raffaello', 'Botticelli'] },
+      { pts: 300, q: 'Ki írta A Pál utcai fiúk című regényt?', a: ['Molnár Ferenc', 'Gárdonyi Géza', 'Móra Ferenc', 'Jókai Mór'] },
+      { pts: 400, q: 'Ki festette a Csillagos éj című világhírű képet?', a: ['Vincent van Gogh', 'Claude Monet', 'Pablo Picasso', 'Salvador Dalí'] },
+      { pts: 500, q: 'Melyik magyar író kapott irodalmi Nobel-díjat 2002-ben?', a: ['Kertész Imre', 'Nádas Péter', 'Esterházy Péter', 'Márai Sándor'] }
+    ]
+  },
+  {
+    cat: '💻 Tech & Találmányok',
+    items: [
+      { pts: 100, q: 'Melyik magyar feltaláló alkotta meg a bűvös kockát?', a: ['Rubik Ernő', 'Bíró László', 'Neumann János', 'Jedlik Ányos'] },
+      { pts: 200, q: 'Ki találta fel a golyóstollat?', a: ['Bíró László József', 'Puskás Tivadar', 'Teller Ede', 'Gábor Dénes'] },
+      { pts: 300, q: 'Melyik bolygó forog a tengelye körül ellentétes irányban?', a: ['Vénusz', 'Mars', 'Merkúr', 'Jupiter'] },
+      { pts: 400, q: 'Mi a fény sebessége vákuumban megközelítőleg?', a: ['300 000 km/s', '150 000 km/s', '30 000 km/s', '1 000 000 km/s'] },
+      { pts: 500, q: 'Melyik évben kapott Nobel-díjat Karikó Katalin és Krausz Ferenc?', a: ['2023', '2022', '2024', '2021'] }
+    ]
+  },
+  {
+    cat: '🥂 Buli & Szilveszter',
+    items: [
+      { pts: 100, q: 'Melyik főzelék hoz a hagyomány szerint sok pénzt újévkor?', a: ['Lencsefőzelék', 'Borsófőzelék', 'Babfőzelék', 'Tökfőzelék'] },
+      { pts: 200, q: 'Melyik állat túrja ki a szerencsét a magyar szilveszteri hagyomány szerint?', a: ['Malac', 'Csirke', 'Kacsa', 'Pulyka'] },
+      { pts: 300, q: 'Melyik magyar borvidék világhírű az aszúboráról?', a: ['Tokaj', 'Villány', 'Eger', 'Badacsony'] },
+      { pts: 400, q: 'Melyik országból származik a Champagne (pezsgő) eredeti neve?', a: ['Franciaország', 'Olaszország', 'Spanyolország', 'Németország'] },
+      { pts: 500, q: 'Melyik szigetország ünnepli elsőként az újévet a Földön?', a: ['Kiribati', 'Japán', 'Ausztrália', 'Fidzsi-szigetek'] }
+    ]
   }
 ];
 
@@ -485,9 +700,10 @@ function attachJeopardyServer(io) {
   }
 
   function buildBoard() {
-    const ddCat = Math.floor(Math.random() * JEOPARDY_BOARD.length);
+    const pickedCols = shuffle(JEOPARDY_BOARD).slice(0, 5);
+    const ddCat = Math.floor(Math.random() * pickedCols.length);
     const ddRow = 1 + Math.floor(Math.random() * 4);
-    return JEOPARDY_BOARD.map((col, ci) => ({
+    return pickedCols.map((col, ci) => ({
       cat: col.cat,
       cells: col.items.map((it, ri) => {
         const mixed = shuffle(it.a.map((t, i) => ({ t, ok: i === 0 })));
@@ -728,7 +944,17 @@ const LYRIC_QUESTIONS = [
   { artist: 'Bódi Guszti — Aranyeső', line: '„Drága Isten, arra kérlek...”', a: ['Aranyeső hulljon nékem!', 'Add meg nékem a boldogságot!', 'Vigyázz mindig a családomra!', 'Hozd el nékem a szebb holnapot!'] },
   { artist: 'Queen — Bohemian Rhapsody', line: '„Mama, just killed a man, put a gun against his head...”', a: ['Pulled my trigger, now he\'s dead.', 'I didn\'t mean to make you cry.', 'Life had just begun for me.', 'Carry on as if nothing really matters.'] },
   { artist: 'ABBA — Dancing Queen', line: '„You can dance, you can jive...”', a: ['Having the time of your life!', 'Under the neon lights tonight!', 'Feeling the music inside!', 'Moving your feet to the beat!'] },
-  { artist: 'Bon Jovi — Livin\' on a Prayer', line: '„Whoa, we\'re half way there...”', a: ['Whoa-oh, livin\' on a prayer!', 'Whoa-oh, take my hand tonight!', 'Whoa-oh, never gonna stop!', 'Whoa-oh, dancing in the dark!'] }
+  { artist: 'Bon Jovi — Livin\' on a Prayer', line: '„Whoa, we\'re half way there...”', a: ['Whoa-oh, livin\' on a prayer!', 'Whoa-oh, take my hand tonight!', 'Whoa-oh, never gonna stop!', 'Whoa-oh, dancing in the dark!'] },
+  { artist: 'Ákos — Ilyenek voltunk', line: '„Ilyenek voltunk, vadak és jók...”', a: ['Bűnösök közt is ártatlanok.', 'Örökre fiatalok és szabadok.', 'Nem féltünk semmitől ezen a világon.', 'Csak a szél hallotta a dalunkat.'] },
+  { artist: 'Takáts Tamás — Pocsolyába léptem', line: '„Pocsolyába léptem, sáros lett az új cipőm...”', a: ['Hiába keféltem, elhagyott a nőm!', 'De nem bánom én, mert ma bulizni jöttem!', 'A barátaim csak nevettek rajtam egész este!', 'Haza kellett mennem száraz zokniért!'] },
+  { artist: 'Koncz Zsuzsa — Ha én rózsa volnék', line: '„Ha én rózsa volnék, nemcsak egyszer nyílnék...”', a: ['Minden évben négyszer virágba borulnék.', 'Minden reggel újra illatot árasztanék.', 'Soha el nem hervadnék a téli fagyban.', 'Egész nyáron át csak neked ragyognék.'] },
+  { artist: 'Magna Cum Laude — Pálinka dal', line: '„Álmaim kéklő egén, gyümölcsfáim tetején...”', a: ['Pálinka, szerelmem, légy az enyém!', 'Érik már a szilva a nyári napsütésben!', 'Töltsd tele a poharam még egyszer!', 'Szóljon a zene egész éjszaka!'] },
+  { artist: 'Kovács Kati — Úgy szeretném meghálálni', line: '„Úgy szeretném meghálálni, vagy legalább megpróbálni...”', a: ['Mind, mind azt a jót, mit értem tett az én anyám.', 'Azt a sok szeretetet, amit tőled kaptam régen.', 'Hogy mindig mellettem álltál a nehéz napokon.', 'Minden szép emléket, amit együtt átéltünk.'] },
+  { artist: 'LGT — Neked írom a dalt', line: '„Neked szól a gitár, neked zörög a dob, neked gyúlnak a fények...”', a: ['És csak neked írom a dalt, neked énekelek!', 'Mert ma este te vagy a színpad királynője!', 'Hogy soha ne felejtsd el ezt a szép nyarat!', 'És együtt táncolunk majd a hajnal fényében!'] },
+  { artist: 'Neoton Família — Holnap hajnalig', line: '„Holnap hajnalig ébren őrizzük álmunk...”', a: ['Holnap hajnalig mindent rendben találunk.', 'Holnap hajnalig együtt táncolunk még.', 'Holnap hajnalig szól a zene a szívünkben.', 'Holnap hajnalig nem engedem el a kezed.'] },
+  { artist: 'Balázs Fecó (Korál) — Maradj velem', line: '„Maradj velem, segíts nekem, vigyél haza, fogd a kezem...”', a: ['Szeress nagyon, fáradt vagyok, s nehéz a szívem.', 'Ne menj el még, mert hideg van odakint.', 'Mondd, hogy minden jó lesz majd holnap reggel.', 'Csak téged vártalak egész hosszú éjszaka.'] },
+  { artist: 'Zoltán Erika — Szerelemre születtem', line: '„Szerelemre születtem, sokan mondták már nekem...”', a: ['Nem is tudtam mit jelent, csak játék volt még.', 'De én csak nevettem és táncoltam tovább.', 'Hogy egyszer majd megtalálom az igazit.', 'És a szívem mindig a zenére dobogott.'] },
+  { artist: 'Magna Cum Laude — Vidéki sanzon', line: '„S ha utad egyszer a végéhez ér...”', a: ['Ne felejtsd el, hogy honnan jöttél!', 'Nézz vissza még egyszer mosolyogva!', 'Tudd, hogy mindig hazavárnak téged!', 'Maradj mindig ugyanaz, aki voltál!'] }
 ];
 
 function attachLyricsServer(io) {
