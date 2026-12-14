@@ -9,6 +9,8 @@
   const NAME_KEY = 'kvizbox_player_name';
   const PIC_KEY = 'kvizbox_auth_picture';
   const GOOGLE_KEY = 'kvizbox_auth_is_google';
+  const AVATAR_KEY = 'partybox_avatar_emoji';
+  const AVATARS = ['🦊', '🦁', '👽', '🦄', '🦖', '👑', '🍺', '🔥', '😎', '🐼', '🐙', '🤖'];
 
   const INPUT_SELECTORS = [
     '#in-name',
@@ -64,8 +66,13 @@
       token: localStorage.getItem(TOKEN_KEY) || '',
       name: (localStorage.getItem(NAME_KEY) || '').trim(),
       picture: localStorage.getItem(PIC_KEY) || '',
+      avatar: localStorage.getItem(AVATAR_KEY) || '🦊',
       isGoogle: localStorage.getItem(GOOGLE_KEY) === '1'
     };
+  }
+
+  function saveAvatar(emoji) {
+    if (emoji) localStorage.setItem(AVATAR_KEY, emoji);
   }
 
   function saveGoogleUser(token, user) {
@@ -1283,8 +1290,15 @@
           sessionStorage.removeItem(lastRoomKey);
           setTimeout(() => location.reload(), 1400);
         });
+        plSock.on('pl:fireworks', d => {
+          celebrate();
+          setTimeout(celebrate, 900);
+          showBotToast(d?.title || '🎆 BOLDOG ÚJ ÉVET! 🥂');
+        });
       }
-      const name = findNameInput()?.value?.trim() || getStored().name || 'Játékos';
+      const st = getStored();
+      const rawName = findNameInput()?.value?.trim() || st.name || 'Játékos';
+      const name = st.avatar ? `${st.avatar} ${rawName}` : rawName;
       plSock.emit('pl:join', { roomKey: key, name });
     }
 
@@ -1342,6 +1356,8 @@
     getStored,
     saveGoogleUser,
     saveGuestName,
+    saveAvatar,
+    AVATARS,
     logout,
     verifySession,
     renderGoogleButton,

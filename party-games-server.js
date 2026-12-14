@@ -759,7 +759,8 @@ module.exports = function attachPartyGames(io) {
   }
 
   function nextMLRound(room) {
-    const pool = [...MOST_LIKELY_CLASSIC, ...(room.settings.adult ? MOST_LIKELY_ADULT : [])];
+    const custom = (global.PARTYBOX_CUSTOM_QUESTIONS?.mostlikely || []).map(x => `⭐ ${x.text}`);
+    const pool = [...custom, ...MOST_LIKELY_CLASSIC, ...(room.settings.adult ? MOST_LIKELY_ADULT : [])];
     let avail = pool.filter(q => !room.used.has(q));
     if (avail.length === 0) { room.used.clear(); avail = pool; }
     const q = avail[Math.floor(Math.random() * avail.length)];

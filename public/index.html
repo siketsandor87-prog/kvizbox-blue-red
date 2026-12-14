@@ -749,6 +749,7 @@
           <button id="btn-random-game" class="hero-cta hero-cta-primary" type="button">🎲 MIT JÁTSSZUNK? (SORSOLÁS)</button>
           <button id="btn-evening-cup" class="hero-cta hero-cta-glass" type="button">🏆 ESTI BAJNOKSÁG</button>
           <button id="btn-share-qr" class="hero-cta hero-cta-glass" type="button">📲 QR MEGOSZTÁS</button>
+          <a href="/host.html" class="hero-cta hero-cta-glass" style="text-decoration:none;border-color:rgba(232,30,134,0.55);color:#f9a8d4;">🎛️ ADMIN / TV</a>
           <button id="btn-install-pwa" class="hero-cta hero-cta-glass hidden" type="button" style="border-color:rgba(120,214,36,0.55);color:#bef264;">⬇️ APP TELEPÍTÉSE</button>
         </div>
         <div class="hero-pills">
@@ -771,6 +772,7 @@
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <div id="hub-avatar-picker" style="display:flex;gap:4px;flex-wrap:wrap;" title="Válassz profil ikont"></div>
           <div id="hub-gsi-upgrade"></div>
           <button id="hub-btn-logout" class="auth-btn" type="button">Kilépés / Névcsere</button>
         </div>
@@ -1844,8 +1846,15 @@
             $('hub-avatar-fallback').classList.add('hidden');
           } else {
             $('hub-avatar').classList.add('hidden');
+            $('hub-avatar-fallback').textContent = st.avatar || '🦊';
             $('hub-avatar-fallback').classList.remove('hidden');
           }
+          const avList = window.partyAuth.AVATARS || ['🦊','🦁','👽','🦄','🦖','👑','🍺','🔥'];
+          $('hub-avatar-picker').innerHTML = avList.map(a => `<button type="button" class="auth-btn" style="padding:4px 7px;font-size:0.95rem;${a === st.avatar ? 'border-color:var(--lime);background:rgba(120,214,36,0.22);' : ''}" data-av="${a}">${a}</button>`).join('');
+          $('hub-avatar-picker').querySelectorAll('button').forEach(b => b.onclick = () => {
+            window.partyAuth.saveAvatar(b.dataset.av);
+            refreshHubAuth();
+          });
           $('hub-gsi-upgrade').innerHTML = '';
           if (!st.isGoogle) window.partyAuth.renderGoogleButton($('hub-gsi-upgrade'), () => refreshHubAuth());
         } else {

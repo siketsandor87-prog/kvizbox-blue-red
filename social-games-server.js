@@ -216,7 +216,8 @@ module.exports = function attachSocialGames(io) {
       if (!r || r.hostId !== socket.id) return;
       if (typeof adult === 'boolean') {
         r.settings.adult = adult;
-        r.deck = shuffle(adult ? [...BAD_CHOICES_NORMAL, ...BAD_CHOICES_ADULT] : [...BAD_CHOICES_NORMAL]);
+        const custom = (global.PARTYBOX_CUSTOM_QUESTIONS?.badchoices || []).map(x => `⭐ ${x.text}`);
+        r.deck = shuffle(adult ? [...custom, ...BAD_CHOICES_NORMAL, ...BAD_CHOICES_ADULT] : [...custom, ...BAD_CHOICES_NORMAL]);
       }
       if (typeof drinks === 'boolean') r.settings.drinks = drinks;
       emitBC(r);
@@ -225,6 +226,8 @@ module.exports = function attachSocialGames(io) {
     socket.on('bc:start', () => {
       const r = bcRooms.get(cur);
       if (!r || r.hostId !== socket.id || r.players.length < 2) return;
+      const custom = (global.PARTYBOX_CUSTOM_QUESTIONS?.badchoices || []).map(x => `⭐ ${x.text}`);
+      r.deck = shuffle(r.settings.adult ? [...custom, ...BAD_CHOICES_NORMAL, ...BAD_CHOICES_ADULT] : [...custom, ...BAD_CHOICES_NORMAL]);
       r.round = 0;
       r.turnIdx = 0;
       r.players.forEach(p => { p.score = 0; p.passLeft = 1; p.hand = drawCards(r, 4); });
@@ -570,7 +573,10 @@ module.exports = function attachSocialGames(io) {
 
   function startTRRound(room) {
     if (!room.players.length) return;
-    if (!room.deck.length) room.deck = shuffle(TRUTH_PROMPTS);
+    if (!room.deck.length) {
+      const custom = (global.PARTYBOX_CUSTOM_QUESTIONS?.truth || []).map(x => `⭐ ${x.text}`);
+      room.deck = shuffle([...custom, ...TRUTH_PROMPTS]);
+    }
     room.turnIdx = room.turnIdx % room.players.length;
     const speaker = room.players[room.turnIdx];
     room.round++;

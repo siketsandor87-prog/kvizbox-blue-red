@@ -1552,7 +1552,8 @@ app.post('/api/games/like', (req, res) => {
 });
 
 // ============================================================================
-// PARTY LIVE ENGINE: Emoji Reactions, Quick Room Chat, Host Kick & Evening Cup
+// PARTY LIVE ENGINE: Emoji Reactions, Quick Room Chat, Host Kick, Evening Cup,
+// Dual-Screen TV/Admin Sync, Soundboard, Challenge Wheel & Custom Questions
 // ============================================================================
 const CUP_FILE = path.join(__dirname, 'data', 'party_cup.json');
 let partyCup = { players: {}, history: [], startedAt: new Date().toISOString() };
@@ -1573,6 +1574,61 @@ function getCupLeaderboard() {
     .sort((a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name, 'hu'));
 }
 
+// Custom Inside-Joke Questions ("Belsős Poénok")
+const CUSTOM_Q_FILE = path.join(__dirname, 'data', 'custom_questions.json');
+let customQuestions = { mostlikely: [], badchoices: [], truth: [] };
+try {
+  if (fs.existsSync(CUSTOM_Q_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(CUSTOM_Q_FILE, 'utf8'));
+    if (parsed && typeof parsed === 'object') {
+      customQuestions = {
+        mostlikely: Array.isArray(parsed.mostlikely) ? parsed.mostlikely : [],
+        badchoices: Array.isArray(parsed.badchoices) ? parsed.badchoices : [],
+        truth: Array.isArray(parsed.truth) ? parsed.truth : []
+      };
+    }
+  }
+} catch { /* ignore */ }
+
+function saveCustomQuestions() {
+  try { fs.writeFileSync(CUSTOM_Q_FILE, JSON.stringify(customQuestions, null, 2), 'utf8'); } catch { /* ignore */ }
+}
+global.PARTYBOX_CUSTOM_QUESTIONS = customQuestions;
+
+// Shared TV / Admin State
+const WHEEL_PACKS = {
+  family: [
+    '💃 Táncolj 10 másodpercet zene nélkül!',
+    '🎤 Énekelj el egy ismert refrént!',
+    '🦖 Utánozz egy dinoszauruszt 5 mp-ig!',
+    '👏 Mondj 3 bókot a győztesnek!',
+    '🤪 Készíts egy vicces szelfit a csapattal!',
+    '🐸 Ugrálj békaként 3-szor!',
+    '🎭 Beszélj akcentussal a következő kör végéig!',
+    '🎁 Szerencséd van! Megúsztad büntetés nélkül!'
+  ],
+  party18: [
+    '🍻 2 korty a vesztesnek!',
+    '🥂 Koccints a győztessel és igyál egyet!',
+    '💃 10 mp tánc VAGY 3 korty!',
+    '🎤 Énekelj egy sort VAGY 2 korty!',
+    '🔥 Válassz valakit, aki veled együtt iszik!',
+    '🍻 Mindenki iszik 1 kortyot!',
+    '🤫 Vallj be egy vicces kínos sztorit VAGY 2 korty!',
+    '👑 Immunitás! Te választod ki, ki igyon helyetted!'
+  ]
+};
+
+let tvState = {
+  mode: 'welcome', // 'welcome' | 'game' | 'countdown' | 'wheel' | 'message'
+  bannerText: '🎉 Üdv a PARTYBOX buliban!',
+  featuredGame: null, // { id, title, icon, roomCode }
+  countdownTarget: `${new Date().getFullYear()}-12-31T23:59:59`,
+  countdownTitle: '🎆 VISSZASZÁMLÁLÁS ÉJFÉLIG',
+  wheelPack: 'family',
+  wheelLast: null
+};
+
 const plNsp = io.of('/party-live');
 const plRooms = new Map(); // roomKey -> { members: Map<socketId, { id, name, isHost }>, chat: [] }
 const ALLOWED_EMOJIS = new Set(['👏', '😂', '🔥', '😱', '🤯', '💀', '🍻', '🎉', '❤️', '👑']);
@@ -1587,6 +1643,9 @@ plNsp.on('connection', socket => {
   let curKey = null;
   let myName = 'Vendég';
 
+  // Send current TV state on connect (used by /tv.html & /host.html)
+  socket.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS });
+
   socket.on('pl:join', ({ roomKey, name, isHost } = {}) => {
     const cleanKey = String(roomKey || '').trim().slice(0, 48);
     if (!cleanKey) return;
@@ -1596,7 +1655,7 @@ plNsp.on('connection', socket => {
       if (old) { old.members.delete(socket.id); if (!old.members.size) plRooms.delete(curKey); else emitPLMembers(curKey); }
     }
     curKey = cleanKey;
-    myName = String(name || 'Vendég').trim().slice(0, 18) || 'Vendég';
+    myName = String(name || 'Vendég').trim().slice(0, 22) || 'Vendég';
     socket.join(curKey);
     if (!plRooms.has(curKey)) plRooms.set(curKey, { members: new Map(), chat: [] });
     const r = plRooms.get(curKey);
@@ -1606,8 +1665,10 @@ plNsp.on('connection', socket => {
   });
 
   socket.on('pl:react', ({ emoji } = {}) => {
-    if (!curKey || !ALLOWED_EMOJIS.has(emoji)) return;
-    plNsp.to(curKey).emit('pl:react', { emoji, name: myName });
+    if (!ALLOWED_EMOJIS.has(emoji)) return;
+    if (curKey) plNsp.to(curKey).emit('pl:react', { emoji, name: myName });
+    // Always mirror reactions to the Big-Screen TV room!
+    plNsp.to('TV_SCREEN').emit('pl:react', { emoji, name: myName });
   });
 
   socket.on('pl:chat', ({ text } = {}) => {
@@ -1635,6 +1696,40 @@ plNsp.on('connection', socket => {
     emitPLMembers(curKey);
   });
 
+  // Admin -> TV & Phones controls
+  socket.on('pl:tv_update', patch => {
+    if (!patch || typeof patch !== 'object') return;
+    if (['welcome', 'game', 'countdown', 'wheel', 'message'].includes(patch.mode)) tvState.mode = patch.mode;
+    if (typeof patch.bannerText === 'string') tvState.bannerText = patch.bannerText.trim().slice(0, 120);
+    if (patch.featuredGame !== undefined) tvState.featuredGame = patch.featuredGame;
+    if (typeof patch.countdownTarget === 'string') tvState.countdownTarget = patch.countdownTarget;
+    if (typeof patch.countdownTitle === 'string') tvState.countdownTitle = patch.countdownTitle.trim().slice(0, 60);
+    if (['family', 'party18'].includes(patch.wheelPack)) tvState.wheelPack = patch.wheelPack;
+    plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS });
+  });
+
+  socket.on('pl:sfx', ({ sound, allPhones } = {}) => {
+    const allowed = ['drumroll', 'fail', 'applause', 'airhorn', 'champagne', 'drama', 'victory', 'tick'];
+    if (!allowed.includes(sound)) return;
+    if (allPhones) plNsp.emit('pl:sfx', { sound });
+    else plNsp.to('TV_SCREEN').emit('pl:sfx', { sound });
+  });
+
+  socket.on('pl:wheel_spin', ({ pack, playerName } = {}) => {
+    const pKey = ['family', 'party18'].includes(pack) ? pack : tvState.wheelPack;
+    const list = WHEEL_PACKS[pKey];
+    const idx = Math.floor(Math.random() * list.length);
+    tvState.mode = 'wheel';
+    tvState.wheelPack = pKey;
+    tvState.wheelLast = { idx, text: list[idx], playerName: String(playerName || '').trim().slice(0, 22), ts: Date.now() };
+    plNsp.emit('pl:wheel_spin', { pack: pKey, idx, text: list[idx], playerName: tvState.wheelLast.playerName, items: list });
+    plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS });
+  });
+
+  socket.on('pl:fireworks', ({ title } = {}) => {
+    plNsp.emit('pl:fireworks', { title: String(title || '🎆 BOLDOG ÚJ ÉVET! 🥂').slice(0, 60) });
+  });
+
   socket.on('disconnect', () => {
     if (!curKey) return;
     const r = plRooms.get(curKey);
@@ -1643,6 +1738,30 @@ plNsp.on('connection', socket => {
     if (!r.members.size) plRooms.delete(curKey);
     else emitPLMembers(curKey);
   });
+});
+
+app.get('/api/custom-questions', (req, res) => {
+  res.json({ ok: true, questions: customQuestions });
+});
+
+app.post('/api/custom-questions', (req, res) => {
+  const type = String(req.body?.type || '');
+  const text = String(req.body?.text || '').trim().slice(0, 160);
+  if (!['mostlikely', 'badchoices', 'truth'].includes(type) || text.length < 4) {
+    return res.status(400).json({ ok: false, error: 'Érvénytelen kérdés vagy kategória!' });
+  }
+  const item = { id: 'cq_' + Date.now() + '_' + Math.floor(Math.random() * 999), text };
+  customQuestions[type].push(item);
+  saveCustomQuestions();
+  res.json({ ok: true, questions: customQuestions });
+});
+
+app.delete('/api/custom-questions/:type/:id', (req, res) => {
+  const { type, id } = req.params;
+  if (!customQuestions[type]) return res.status(400).json({ ok: false });
+  customQuestions[type] = customQuestions[type].filter(x => x.id !== id);
+  saveCustomQuestions();
+  res.json({ ok: true, questions: customQuestions });
 });
 
 app.get('/api/cup', (req, res) => {

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>📺 PARTYBOX TV – Kivetítő Képernyő</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root { --lime:#78d624; --pink:#e81e86; --cyan:#38bdf8; --gold:#facc15; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { width:100%; height:100%; overflow:hidden; background:#050816; color:#f8fafc; font-family:'Plus Jakarta Sans',system-ui,sans-serif; }
+    body {
+      background-image:
+        radial-gradient(ellipse 70% 50% at 15% 15%, rgba(232,30,134,0.34) 0%, transparent 65%),
+        radial-gradient(ellipse 65% 50% at 85% 15%, rgba(37,99,235,0.4) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 45% at 50% 95%, rgba(120,214,36,0.18) 0%, transparent 70%);
+    }
+    .tv-shell { display:flex; flex-direction:column; height:100vh; padding:22px 32px; gap:18px; position:relative; z-index:2; }
+    .tv-hdr { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .tv-brand {
+      font-family:'Orbitron',sans-serif; font-weight:900; font-size:clamp(1.6rem,3vw,2.6rem);
+      background:linear-gradient(135deg,#d9f99d,#78d624 45%,#38bdf8); -webkit-background-clip:text; background-clip:text; color:transparent;
+      letter-spacing:0.08em;
+    }
+    .tv-hdr-right { display:flex; align-items:center; gap:12px; }
+    .tv-clock { font-family:'Orbitron',sans-serif; font-size:clamp(1.1rem,2vw,1.6rem); font-weight:900; color:#e2e8f0; background:rgba(255,255,255,0.07); padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.16); }
+    .tv-btn {
+      font-family:inherit; font-weight:800; font-size:0.88rem; padding:9px 16px; border-radius:999px;
+      border:1px solid rgba(120,214,36,0.5); background:rgba(120,214,36,0.18); color:#d9f99d; cursor:pointer;
+    }
+    .tv-btn.muted { border-color:rgba(255,255,255,0.2); background:rgba(255,255,255,0.08); color:#cbd5e1; }
+
+    .tv-main { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; }
+    .tv-view { display:none; width:100%; height:100%; align-items:center; justify-content:center; }
+    .tv-view.active { display:flex; }
+
+    /* WELCOME VIEW: QR Left + Evening Cup Right */
+    .welcome-grid { display:grid; grid-template-columns:1fr 1.15fr; gap:28px; width:100%; max-width:1360px; height:100%; max-height:680px; }
+    .tv-card {
+      background:rgba(12,17,38,0.82); backdrop-filter:blur(22px);
+      border:1px solid rgba(255,255,255,0.16); border-radius:28px; padding:28px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      box-shadow:0 24px 64px rgba(0,0,0,0.55); overflow:hidden;
+    }
+    .qr-wrap { background:#fff; padding:18px; border-radius:24px; margin:16px 0; box-shadow:0 0 40px rgba(56,189,248,0.3); }
+    .qr-wrap img { width:clamp(200px,28vh,300px); height:clamp(200px,28vh,300px); display:block; }
+    .tv-url { font-family:'Orbitron',sans-serif; font-size:clamp(0.95rem,1.6vw,1.35rem); color:#7dd3fc; font-weight:900; text-align:center; word-break:break-all; }
+    .cup-title { font-family:'Orbitron',sans-serif; font-size:clamp(1.2rem,2.2vw,1.8rem); font-weight:900; color:var(--gold); margin-bottom:14px; text-align:center; }
+    .cup-list { width:100%; display:flex; flex-direction:column; gap:10px; }
+    .cup-row {
+      display:flex; align-items:center; justify-content:space-between; padding:14px 20px;
+      border-radius:16px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+      font-size:clamp(1rem,1.8vw,1.35rem); font-weight:800;
+    }
+    .cup-row:first-child { background:linear-gradient(135deg,rgba(245,158,11,0.28),rgba(234,179,8,0.12)); border-color:rgba(250,204,21,0.6); }
+
+    /* GAME SPOTLIGHT VIEW */
+    .game-spot { display:flex; align-items:center; justify-content:center; gap:40px; width:100%; max-width:1200px; }
+    .game-spot-left { text-align:center; flex:1; }
+    .game-big-icon { font-size:clamp(4rem,10vw,7rem); margin-bottom:12px; }
+    .game-big-title { font-family:'Orbitron',sans-serif; font-size:clamp(2rem,4.5vw,3.8rem); font-weight:900; color:#fff; margin-bottom:16px; }
+    .game-code-box {
+      display:inline-block; font-family:'Orbitron',sans-serif; font-size:clamp(2.4rem,6vw,4.8rem); font-weight:900;
+      letter-spacing:0.18em; color:var(--lime); padding:14px 34px; border-radius:22px;
+      background:rgba(120,214,36,0.12); border:2px solid var(--lime); box-shadow:0 0 40px rgba(120,214,36,0.28);
+    }
+
+    /* COUNTDOWN VIEW */
+    .cd-box { text-align:center; }
+    .cd-title { font-family:'Orbitron',sans-serif; font-size:clamp(1.6rem,3.4vw,2.8rem); font-weight:900; color:#fde047; letter-spacing:0.08em; margin-bottom:20px; }
+    .cd-digits {
+      font-family:'Orbitron',sans-serif; font-size:clamp(4rem,13vw,10.5rem); font-weight:900; line-height:1;
+      background:linear-gradient(180deg,#fff,#7dd3fc 55%,#38bdf8); -webkit-background-clip:text; background-clip:text; color:transparent;
+      filter:drop-shadow(0 12px 40px rgba(56,189,248,0.45));
+    }
+    .cd-sub { font-size:clamp(1rem,2vw,1.5rem); color:#cbd5e1; margin-top:18px; font-weight:700; }
+
+    /* WHEEL VIEW */
+    .wheel-layout { display:flex; align-items:center; justify-content:center; gap:44px; width:100%; max-width:1280px; }
+    .wheel-stage { position:relative; width:clamp(300px,54vh,500px); height:clamp(300px,54vh,500px); flex-shrink:0; }
+    .wheel-ptr { position:absolute; top:-16px; left:50%; transform:translateX(-50%); font-size:2.6rem; z-index:4; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.8)); }
+    .wheel-svg { width:100%; height:100%; transition:transform 4.4s cubic-bezier(0.12, 0.85, 0.18, 1); filter:drop-shadow(0 18px 40px rgba(0,0,0,0.65)); }
+    .wheel-res-card { flex:1; max-width:520px; text-align:center; }
+    .wheel-res-text { font-size:clamp(1.5rem,3vw,2.5rem); font-weight:900; color:#fde047; line-height:1.35; margin-top:12px; }
+
+    /* GIANT MESSAGE VIEW */
+    .msg-banner {
+      font-family:'Orbitron',sans-serif; font-size:clamp(2.2rem,6vw,5.2rem); font-weight:900; text-align:center;
+      line-height:1.22; max-width:1200px; padding:40px; border-radius:32px;
+      background:linear-gradient(135deg,rgba(232,30,134,0.28),rgba(37,99,235,0.28));
+      border:2px solid rgba(255,255,255,0.28); box-shadow:0 24px 70px rgba(0,0,0,0.6);
+    }
+
+    /* FLOATING EMOJI REACTIONS & FIREWORKS */
+    .tv-float-emoji {
+      position:fixed; bottom:30px; font-size:3.6rem; pointer-events:none; z-index:50;
+      animation:tvFloat 3.2s ease-out forwards; text-shadow:0 6px 18px rgba(0,0,0,0.6);
+    }
+    @keyframes tvFloat {
+      0% { opacity:0; transform:translateY(0) scale(0.5); }
+      15% { opacity:1; transform:translateY(-50px) scale(1.2); }
+      100% { opacity:0; transform:translateY(-78vh) scale(1); }
+    }
+    #fw-canvas { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:80; }
+    #fw-banner {
+      position:fixed; inset:0; display:none; align-items:center; justify-content:center; pointer-events:none; z-index:85;
+      font-family:'Orbitron',sans-serif; font-size:clamp(2.5rem,7vw,6rem); font-weight:900; text-align:center;
+      color:#fde047; text-shadow:0 0 40px rgba(250,204,21,0.8), 0 8px 24px #000;
+    }
+    #fw-banner.show { display:flex; animation:popIn 0.4s ease; }
+    @keyframes popIn { from { transform:scale(0.6); opacity:0; } to { transform:scale(1); opacity:1; } }
+  </style>
+</head>
+<body>
+  <canvas id="fw-canvas"></canvas>
+  <div id="fw-banner">🎆 BOLDOG ÚJ ÉVET! 🥂</div>
+
+  <div class="tv-shell">
+    <header class="tv-hdr">
+      <div class="tv-brand">🎮 PARTYBOX TV</div>
+      <div class="tv-hdr-right">
+        <button id="btn-audio" class="tv-btn" type="button">🔊 Hang engedélyezése</button>
+        <button id="btn-fs" class="tv-btn muted" type="button">⛶ Teljes képernyő</button>
+        <div id="tv-clock" class="tv-clock">00:00:00</div>
+      </div>
+    </header>
+
+    <main class="tv-main">
+      <!-- 1. WELCOME + QR + EVENING CUP -->
+      <section id="view-welcome" class="tv-view active">
+        <div class="welcome-grid">
+          <div class="tv-card">
+            <div style="font-size:1.15rem;font-weight:800;color:#bef264;letter-spacing:0.06em;">📱 CSATLAKOZZ TELEFONNAL!</div>
+            <div class="qr-wrap"><img id="qr-main" alt="QR" /></div>
+            <div id="url-main" class="tv-url"></div>
+            <div id="welcome-banner" style="margin-top:14px;font-size:1.1rem;color:#cbd5e1;font-weight:700;text-align:center;">🎉 52 játék telepítés nélkül!</div>
+          </div>
+          <div class="tv-card" style="justify-content:flex-start;">
+            <div class="cup-title">🏆 ESTI BAJNOKSÁG</div>
+            <div id="tv-cup-list" class="cup-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. GAME SPOTLIGHT + DIRECT ROOM QR -->
+      <section id="view-game" class="tv-view">
+        <div class="tv-card game-spot" style="flex-direction:row;">
+          <div class="game-spot-left">
+            <div id="gs-icon" class="game-big-icon">🏰</div>
+            <div id="gs-title" class="game-big-title">HONFOGLALÓ</div>
+            <div id="gs-code-wrap">
+              <div style="font-size:1rem;color:#94a3b8;font-weight:800;margin-bottom:8px;">SZOBAKÓD:</div>
+              <div id="gs-code" class="game-code-box">----</div>
+            </div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-weight:800;color:#7dd3fc;margin-bottom:6px;">OLVASD BE A BELÉPÉSHEZ!</div>
+            <div class="qr-wrap"><img id="qr-game" alt="Game QR" /></div>
+            <div id="url-game" class="tv-url" style="font-size:0.95rem;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. COUNTDOWN -->
+      <section id="view-countdown" class="tv-view">
+        <div class="cd-box">
+          <div id="cd-title" class="cd-title">🎆 VISSZASZÁMLÁLÁS ÉJFÉLIG</div>
+          <div id="cd-digits" class="cd-digits">00:00:00</div>
+          <div id="cd-sub" class="cd-sub">Készítsétek a pezsgőt! 🥂</div>
+        </div>
+      </section>
+
+      <!-- 4. CHALLENGE WHEEL -->
+      <section id="view-wheel" class="tv-view">
+        <div class="wheel-layout">
+          <div class="wheel-stage">
+            <div class="wheel-ptr">🔻</div>
+            <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 400 400"></svg>
+          </div>
+          <div class="tv-card wheel-res-card">
+            <div style="font-size:1.1rem;font-weight:800;color:#7dd3fc;letter-spacing:0.08em;">🎲 KIHÍVÁSKERÉK</div>
+            <div id="wheel-player" style="font-size:1.5rem;font-weight:900;color:#bef264;margin-top:8px;"></div>
+            <div id="wheel-result" class="wheel-res-text">Pörgetésre kész! 🎰</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. GIANT ANNOUNCEMENT BANNER -->
+      <section id="view-message" class="tv-view">
+        <div id="msg-banner" class="msg-banner">🎉 BULI VAN!</div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const sock = io('/party-live');
+    let baseUrl = location.origin;
+    let curTvState = null;
+    let wheelPacks = { family: [], party18: [] };
+    let wheelAngle = 0;
+    let audioCtx = null;
+    let firedMidnight = false;
+
+    fetch('/api/network-info').then(r => r.json()).then(d => {
+      if (d?.lanUrl && ['localhost', '127.0.0.1'].includes(location.hostname)) baseUrl = d.lanUrl;
+      loadQR('qr-main', 'url-main', baseUrl);
+    }).catch(() => loadQR('qr-main', 'url-main', baseUrl));
+
+    function loadQR(imgId, urlId, url) {
+      $(urlId).textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d?.dataUrl) $(imgId).src = d.dataUrl; }).catch(() => {});
+    }
+
+    // Audio Synthesizer for Soundboard
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      $('btn-audio').textContent = '🔊 Hang aktív';
+      $('btn-audio').classList.remove('muted');
+    }
+    $('btn-audio').onclick = ensureAudio;
+    $('btn-fs').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+
+    function playTone(freq, dur, type = 'sine', start = 0, vol = 0.22) {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + start;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur);
+    }
+
+    function playNoise(dur, start = 0, vol = 0.16) {
+      if (!audioCtx) return;
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(vol, audioCtx.currentTime + start);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + start + dur);
+      src.connect(g); g.connect(audioCtx.destination);
+      src.start(audioCtx.currentTime + start);
+    }
+
+    function playSfx(name) {
+      try { ensureAudio(); } catch { return; }
+      if (name === 'drumroll') {
+        for (let i = 0; i < 18; i++) playNoise(0.06, i * 0.09, 0.12 + i * 0.006);
+        playTone(130, 0.4, 'triangle', 1.65, 0.35);
+      } else if (name === 'fail') {
+        playTone(300, 0.28, 'sawtooth', 0, 0.22);
+        playTone(280, 0.28, 'sawtooth', 0.3, 0.22);
+        playTone(260, 0.28, 'sawtooth', 0.6, 0.22);
+        playTone(220, 0.65, 'sawtooth', 0.9, 0.25);
+      } else if (name === 'applause') {
+        for (let i = 0; i < 14; i++) playNoise(0.14, i * 0.11, 0.14);
+      } else if (name === 'airhorn') {
+        [0, 0.22, 0.44].forEach((d, idx) => {
+          playTone(440, idx === 2 ? 0.6 : 0.16, 'sawtooth', d, 0.24);
+          playTone(554, idx === 2 ? 0.6 : 0.16, 'sawtooth', d, 0.18);
+        });
+      } else if (name === 'champagne') {
+        playTone(180, 0.08, 'sine', 0, 0.35);
+        playNoise(0.75, 0.07, 0.22);
+      } else if (name === 'drama') {
+        playTone(220, 0.3, 'sawtooth', 0, 0.25);
+        playTone(165, 0.3, 'sawtooth', 0.28, 0.25);
+        playTone(110, 0.9, 'sawtooth', 0.56, 0.3);
+      } else if (name === 'victory') {
+        [523, 659, 784, 1046].forEach((f, i) => playTone(f, i === 3 ? 0.6 : 0.16, 'triangle', i * 0.13, 0.26));
+      } else if (name === 'tick') {
+        playTone(880, 0.08, 'sine', 0, 0.22);
+      }
+    }
+
+    // SVG Challenge Wheel Renderer
+    const WHEEL_COLS = ['#e81e86','#2563eb','#78d624','#f59e0b','#a855f7','#06b6d4','#ef4444','#10b981'];
+    function drawWheel(items) {
+      const n = items.length || 8;
+      const step = 360 / n;
+      let svg = '';
+      for (let i = 0; i < n; i++) {
+        const a1 = (i * step - 90) * Math.PI / 180;
+        const a2 = ((i + 1) * step - 90) * Math.PI / 180;
+        const x1 = 200 + 190 * Math.cos(a1), y1 = 200 + 190 * Math.sin(a1);
+        const x2 = 200 + 190 * Math.cos(a2), y2 = 200 + 190 * Math.sin(a2);
+        const mid = ((i + 0.5) * step - 90);
+        const emoji = (items[i] || '🎲').split(' ')[0];
+        svg += `<path d="M200,200 L${x1.toFixed(1)},${y1.toFixed(1)} A190,190 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${WHEEL_COLS[i % WHEEL_COLS.length]}" stroke="#060917" stroke-width="3"/>`;
+        svg += `<text x="200" y="200" transform="rotate(${mid},200,200) translate(128,8)" text-anchor="middle" font-size="26">${emoji}</text>`;
+      }
+      svg += `<circle cx="200" cy="200" r="34" fill="#060917" stroke="#facc15" stroke-width="5"/><text x="200" y="209" text-anchor="middle" font-size="26">🎰</text>`;
+      $('wheel-svg').innerHTML = svg;
+    }
+
+    function renderCup(lb) {
+      $('tv-cup-list').innerHTML = (lb && lb.length)
+        ? lb.slice(0, 6).map((p, i) => `
+          <div class="cup-row">
+            <span>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`} ${String(p.name).replace(/[<>&]/g, '')}</span>
+            <span style="color:#bef264;">${p.points} pt <small style="opacity:.7;font-size:.72em;">(${p.wins} győzelem)</small></span>
+          </div>`).join('')
+        : '<div style="text-align:center;color:#94a3b8;font-size:1.15rem;margin-top:40px;">Még nincs rögzített győzelem ma este — induljon a buli! 🎉</div>';
+    }
+
+    function applyTvState(st, lb) {
+      curTvState = st;
+      ['welcome', 'game', 'countdown', 'wheel', 'message'].forEach(m => {
+        $('view-' + m).classList.toggle('active', st.mode === m);
+      });
+      $('welcome-banner').textContent = st.bannerText || '🎉 52 játék telepítés nélkül!';
+      $('msg-banner').textContent = st.bannerText || '🎉 BULI VAN!';
+      $('cd-title').textContent = st.countdownTitle || '🎆 VISSZASZÁMLÁLÁS ÉJFÉLIG';
+      if (lb) renderCup(lb);
+
+      if (st.mode === 'game' && st.featuredGame) {
+        $('gs-icon').textContent = st.featuredGame.icon || '🎮';
+        $('gs-title').textContent = st.featuredGame.title || 'PARTYBOX';
+        const rc = (st.featuredGame.roomCode || '').trim().toUpperCase();
+        $('gs-code-wrap').style.display = rc ? '' : 'none';
+        $('gs-code').textContent = rc || '----';
+        const targetUrl = `${baseUrl}/${st.featuredGame.id}.html${rc ? '?room=' + rc : ''}`;
+        loadQR('qr-game', 'url-game', targetUrl);
+      }
+      if (st.mode === 'wheel') {
+        const list = wheelPacks[st.wheelPack] || wheelPacks.family;
+        if (list.length) drawWheel(list);
+      }
+    }
+
+    // Fireworks Canvas Engine
+    let fwActive = false, fwParts = [];
+    function launchFireworks(title) {
+      const canvas = $('fw-canvas'), ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      $('fw-banner').textContent = title || '🎆 BOLDOG ÚJ ÉVET! 🥂';
+      $('fw-banner').classList.add('show');
+      playSfx('champagne'); setTimeout(() => playSfx('victory'), 400);
+      const cols = ['#78d624','#e81e86','#38bdf8','#facc15','#a855f7','#fb7185','#fff'];
+      function burst() {
+        const cx = (0.15 + Math.random() * 0.7) * canvas.width;
+        const cy = (0.15 + Math.random() * 0.45) * canvas.height;
+        const c = cols[Math.floor(Math.random() * cols.length)];
+        for (let i = 0; i < 42; i++) {
+          const ang = Math.random() * Math.PI * 2, spd = 2 + Math.random() * 7;
+          fwParts.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, a: 1, c });
+        }
+      }
+      burst();
+      const iv = setInterval(burst, 450);
+      setTimeout(() => { clearInterval(iv); $('fw-banner').classList.remove('show'); }, 6500);
+      if (fwActive) return;
+      fwActive = true;
+      function loop() {
+        ctx.fillStyle = 'rgba(5,8,22,0.18)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        fwParts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.a -= 0.016; ctx.globalAlpha = Math.max(0, p.a); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx.fill(); });
+        ctx.globalAlpha = 1;
+        fwParts = fwParts.filter(p => p.a > 0);
+        if (fwParts.length || $('fw-banner').classList.contains('show')) requestAnimationFrame(loop);
+        else { ctx.clearRect(0, 0, canvas.width, canvas.height); fwActive = false; }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // Live Clock + Countdown Ticker
+    setInterval(() => {
+      const now = new Date();
+      $('tv-clock').textContent = now.toLocaleTimeString('hu-HU');
+      if (curTvState?.mode === 'countdown' && curTvState.countdownTarget) {
+        const diff = Math.max(0, new Date(curTvState.countdownTarget).getTime() - now.getTime());
+        const totalSec = Math.floor(diff / 1000);
+        const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+        const s = String(totalSec % 60).padStart(2, '0');
+        $('cd-digits').textContent = `${h}:${m}:${s}`;
+        if (totalSec <= 10 && totalSec > 0) playSfx('tick');
+        if (totalSec === 0 && !firedMidnight) {
+          firedMidnight = true;
+          launchFireworks('🎆 BOLDOG ÚJ ÉVET! 🥂');
+        }
+        if (totalSec > 5) firedMidnight = false;
+      }
+    }, 1000);
+
+    // Socket events
+    sock.on('connect', () => sock.emit('pl:join', { roomKey: 'TV_SCREEN', name: 'TV Kivetítő' }));
+    sock.on('pl:tv_state', d => {
+      if (d?.wheelPacks) wheelPacks = d.wheelPacks;
+      if (d?.tvState) applyTvState(d.tvState, d.leaderboard);
+    });
+    sock.on('pl:cup_update', d => { if (d?.leaderboard) renderCup(d.leaderboard); });
+    sock.on('pl:sfx', d => { if (d?.sound) playSfx(d.sound); });
+    sock.on('pl:fireworks', d => launchFireworks(d?.title));
+    sock.on('pl:react', d => {
+      const el = document.createElement('div');
+      el.className = 'tv-float-emoji';
+      el.style.left = (8 + Math.random() * 82) + 'vw';
+      el.innerHTML = `${d.emoji}<div style="font-size:0.9rem;font-weight:900;text-align:center;color:#fff;">${String(d.name || '').replace(/[<>&]/g, '')}</div>`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3300);
+    });
+    sock.on('pl:wheel_spin', d => {
+      if (d.items) drawWheel(d.items);
+      const n = (d.items || []).length || 8;
+      const step = 360 / n;
+      const targetOffset = 360 - (d.idx * step + step / 2);
+      wheelAngle = wheelAngle - (wheelAngle % 360) + 360 * 5 + targetOffset;
+      $('wheel-svg').style.transform = `rotate(${wheelAngle}deg)`;
+      $('wheel-player').textContent = d.playerName ? `🎯 ${d.playerName} pörget...` : '🎰 Pörgés...';
+      $('wheel-result').textContent = '...';
+      playSfx('drumroll');
+      setTimeout(() => {
+        $('wheel-result').textContent = d.text;
+        playSfx('victory');
+      }, 4450);
+    });
+  })();
+  </script>
+</body>
+</html>

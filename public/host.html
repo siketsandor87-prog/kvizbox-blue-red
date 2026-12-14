@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎛️ PARTYBOX ADMIN – PC &amp; TV Vezérlőpult</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root { --lime:#78d624; --pink:#e81e86; --cyan:#38bdf8; --gold:#facc15; --bg:#060917; --card:rgba(13,18,40,0.88); }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var(--bg); color:#f8fafc; min-height:100vh;
+      background-image:
+        radial-gradient(ellipse 60% 40% at 15% 5%, rgba(232,30,134,0.22) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 85% 10%, rgba(37,99,235,0.28) 0%, transparent 60%);
+      padding:16px 16px 60px;
+    }
+    .wrap { max-width:1240px; margin:0 auto; }
+    .hdr {
+      display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+      padding:14px 18px; border-radius:20px; background:var(--card); border:1px solid rgba(255,255,255,0.14);
+      margin-bottom:18px; backdrop-filter:blur(16px);
+    }
+    .brand { font-family:'Orbitron',sans-serif; font-weight:900; font-size:1.25rem; color:var(--lime); letter-spacing:0.06em; }
+    .hdr-btns { display:flex; gap:8px; flex-wrap:wrap; }
+    .btn {
+      font-family:inherit; font-weight:800; font-size:0.84rem; padding:10px 15px; border-radius:12px;
+      border:1px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.08); color:#fff;
+      cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; transition:transform .12s, filter .15s;
+    }
+    .btn:hover { filter:brightness(1.15); transform:translateY(-1px); }
+    .btn:active { transform:scale(0.97); }
+    .btn-lime { background:linear-gradient(135deg,#78d624,#16a34a); color:#041208; border-color:rgba(217,249,157,0.6); }
+    .btn-pink { background:linear-gradient(135deg,#e81e86,#be123c); border-color:rgba(249,168,212,0.5); }
+    .btn-blue { background:linear-gradient(135deg,#2563eb,#0ea5e9); border-color:rgba(125,211,252,0.5); }
+    .btn-gold { background:linear-gradient(135deg,#f59e0b,#eab308); color:#1a1000; border-color:rgba(254,240,138,0.6); }
+
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(350px,1fr)); gap:16px; }
+    .panel {
+      background:var(--card); backdrop-filter:blur(18px); border:1px solid rgba(255,255,255,0.13);
+      border-radius:22px; padding:18px; display:flex; flex-direction:column; gap:12px;
+      box-shadow:0 16px 40px rgba(0,0,0,0.45);
+    }
+    .panel h2 { font-family:'Orbitron',sans-serif; font-size:0.95rem; color:#7dd3fc; letter-spacing:0.06em; display:flex; align-items:center; gap:8px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .inp, .sel {
+      flex:1; min-width:120px; padding:10px 12px; border-radius:12px;
+      border:1px solid rgba(255,255,255,0.18); background:rgba(5,8,22,0.9);
+      color:#fff; font-family:inherit; font-size:0.86rem; font-weight:700; outline:none;
+    }
+    .inp:focus, .sel:focus { border-color:var(--lime); }
+    .sel option { background:#0b1029; }
+    .sfx-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+    .sfx-btn {
+      padding:12px 10px; border-radius:14px; border:1px solid rgba(255,255,255,0.16);
+      background:rgba(255,255,255,0.06); color:#f8fafc; font-weight:800; font-size:0.86rem; cursor:pointer;
+    }
+    .sfx-btn:hover { background:rgba(56,189,248,0.22); border-color:var(--cyan); }
+    .list { display:flex; flex-direction:column; gap:6px; max-height:210px; overflow-y:auto; }
+    .list-row {
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.05); font-size:0.82rem; font-weight:700;
+    }
+    .del-btn { background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.5); color:#fca5a5; border-radius:8px; padding:3px 8px; cursor:pointer; font-weight:900; font-size:0.72rem; }
+    .note { font-size:0.78rem; color:#94a3b8; line-height:1.4; }
+    .toast {
+      position:fixed; bottom:20px; left:50%; transform:translateX(-50%); padding:10px 18px; border-radius:999px;
+      background:rgba(16,185,129,0.95); color:#fff; font-weight:800; font-size:0.86rem; opacity:0; pointer-events:none; transition:opacity .25s; z-index:99;
+    }
+    .toast.show { opacity:1; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div class="wrap">
+    <header class="hdr">
+      <div>
+        <div class="brand">🎛️ PARTYBOX ADMIN &amp; TV VEZÉRLŐ</div>
+        <div class="note">Nyisd meg a TV Képernyőt, húzd át a 2. monitorra (TV-re), és irányíts mindent innen!</div>
+      </div>
+      <div class="hdr-btns">
+        <button id="btn-open-tv" class="btn btn-lime" type="button">📺 TV KÉPERNYŐ MEGNYITÁSA</button>
+        <a href="/" class="btn">🏠 FŐMENÜ</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- 1. TV MODE & GAME SPOTLIGHT -->
+      <section class="panel">
+        <h2>📺 1. TV KÉPERNYŐ VEZÉRLÉS</h2>
+        <div class="row">
+          <button class="btn btn-blue" data-tvmode="welcome">🏠 Főoldal + QR</button>
+          <button class="btn btn-gold" data-tvmode="countdown">🎆 Visszaszámláló</button>
+          <button class="btn btn-pink" data-tvmode="wheel">🎲 Szerencsekerék</button>
+        </div>
+        <hr style="border-color:rgba(255,255,255,0.08);" />
+        <div class="note">🎮 Játék és szobakód kivetítése közvetlen QR-kóddal a TV-re:</div>
+        <div class="row">
+          <select id="sel-game" class="sel"></select>
+          <input id="in-room-code" class="inp" maxlength="4" placeholder="Szobakód (pl. AB12)" style="max-width:140px;text-transform:uppercase;" />
+        </div>
+        <div class="row">
+          <button id="btn-show-game" class="btn btn-lime" type="button" style="flex:1;justify-content:center;">📺 KIVETÍTÉS TV-RE</button>
+          <button id="btn-launch-game" class="btn" type="button">🚀 Megnyitás itt</button>
+        </div>
+        <hr style="border-color:rgba(255,255,255,0.08);" />
+        <div class="note">📢 Óriás üzenet kivetítése a TV-re:</div>
+        <div class="row">
+          <input id="in-banner" class="inp" maxlength="110" placeholder="Pl. 🍕 MEGÉRKEZETT A PIZZA!" />
+          <button id="btn-show-msg" class="btn btn-pink" type="button">📢 KIÍRÁS</button>
+        </div>
+      </section>
+
+      <!-- 2. SOUNDBOARD -->
+      <section class="panel">
+        <h2>🥁 2. BULI HANGTÁBLA (SOUNDBOARD)</h2>
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:700;color:#cbd5e1;cursor:pointer;">
+          <input type="checkbox" id="chk-all-phones" /> 📱 A vendégek telefonján is szóljon (ne csak a TV-n)
+        </label>
+        <div class="sfx-grid">
+          <button class="sfx-btn" data-sfx="drumroll">🥁 Dobpergés</button>
+          <button class="sfx-btn" data-sfx="victory">🏆 Győzelmi fanfár</button>
+          <button class="sfx-btn" data-sfx="fail">📯 Fail kürt (Womp)</button>
+          <button class="sfx-btn" data-sfx="applause">👏 Taps &amp; Üdvrivalgás</button>
+          <button class="sfx-btn" data-sfx="airhorn">📢 DJ Kürt (Airhorn)</button>
+          <button class="sfx-btn" data-sfx="champagne">🍾 Pezsgőbontás</button>
+          <button class="sfx-btn" data-sfx="drama">😱 Drámai csattanó</button>
+          <button class="sfx-btn" data-sfx="tick">⏱️ Feszült ketyegés</button>
+        </div>
+      </section>
+
+      <!-- 3. CHALLENGE / PUNISHMENT WHEEL -->
+      <section class="panel">
+        <h2>🎲 3. BÜNTETÉS / SZERENCSEKERÉK</h2>
+        <div class="note">Bármelyik játék végén pörgesd meg a vesztesnek a TV-n!</div>
+        <div class="row">
+          <select id="sel-wheel-pack" class="sel">
+            <option value="family">😊 Családi / Vicces kihívások</option>
+            <option value="party18">🍻 18+ Buli / Ivós kihívások</option>
+          </select>
+          <input id="in-wheel-player" class="inp" maxlength="22" placeholder="Ki pörget? (opcionális)" />
+        </div>
+        <button id="btn-spin-wheel" class="btn btn-pink" type="button" style="justify-content:center;padding:13px;">🎰 PÖRGETÉS A TV-N!</button>
+        <div id="wheel-admin-res" class="note" style="color:#fde047;font-weight:800;"></div>
+      </section>
+
+      <!-- 4. NEW YEAR'S COUNTDOWN & FIREWORKS -->
+      <section class="panel">
+        <h2>🎆 4. SZILVESZTERI VISSZASZÁMLÁLÓ &amp; TŰZIJÁTÉK</h2>
+        <div class="row">
+          <input id="in-cd-title" class="inp" value="🎆 VISSZASZÁMLÁLÁS ÉJFÉLIG" />
+        </div>
+        <div class="row">
+          <input id="in-cd-time" class="inp" type="datetime-local" />
+          <button id="btn-cd-test" class="btn" type="button" title="15 másodperces teszt visszaszámláló">⚡ +15 mp teszt</button>
+        </div>
+        <div class="row">
+          <button id="btn-cd-start" class="btn btn-gold" type="button" style="flex:1;justify-content:center;">⏱️ VISSZASZÁMLÁLÓ TV-RE</button>
+        </div>
+        <button id="btn-fireworks" class="btn btn-pink" type="button" style="justify-content:center;padding:13px;">🎆 AZONNALI TŰZIJÁTÉK TV-N + MINDEN TELEFONON!</button>
+      </section>
+
+      <!-- 5. EVENING CHAMPIONSHIP CUP -->
+      <section class="panel">
+        <h2>🏆 5. ESTI BAJNOKSÁG (PARTY KUPA)</h2>
+        <div class="row">
+          <input id="in-cup-name" class="inp" maxlength="22" placeholder="Győztes neve..." />
+          <input id="in-cup-game" class="inp" maxlength="24" placeholder="Játék (pl. Póker)" style="max-width:150px;" />
+          <button id="btn-cup-add" class="btn btn-lime" type="button">+3 PT</button>
+        </div>
+        <div id="admin-cup-list" class="list"></div>
+        <button id="btn-cup-reset" class="btn" type="button" style="border-color:rgba(239,68,68,0.5);color:#fca5a5;">🔄 Esti Bajnokság nullázása</button>
+      </section>
+
+      <!-- 6. CUSTOM INSIDE-JOKE QUESTIONS -->
+      <section class="panel">
+        <h2>📝 6. „BELSŐS POÉN” KÉRDÉS-SZERKESZTŐ</h2>
+        <div class="note">Saját baráti poénok — azonnal bekerülnek a játékok paklijába ⭐ jellel!</div>
+        <div class="row">
+          <select id="sel-cq-type" class="sel" style="max-width:190px;">
+            <option value="mostlikely">👉 Ki tenné meg leginkább?</option>
+            <option value="badchoices">💩 Sz@r döntések</option>
+            <option value="truth">🎤 Igaz vagy Kamu?</option>
+          </select>
+          <input id="in-cq-text" class="inp" maxlength="150" placeholder="Írd be a belsős kérdést..." />
+          <button id="btn-cq-add" class="btn btn-lime" type="button">+ Hozzáad</button>
+        </div>
+        <div id="cq-list" class="list"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/game-guide.js"></script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const sock = io('/party-live');
+
+    function toast(msg) {
+      const t = $('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // Populate game selector from PARTYBOX_GUIDES
+    const guides = window.PARTYBOX_GUIDES || {};
+    $('sel-game').innerHTML = Object.entries(guides)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([id, g]) => `<option value="${id}">${id.toUpperCase()} (${g.group})</option>`).join('');
+
+    // Default midnight target
+    const yr = new Date().getFullYear();
+    $('in-cd-time').value = `${yr}-12-31T23:59`;
+
+    $('btn-open-tv').onclick = () => window.open('/tv.html', 'partybox_tv', 'width=1280,height=720');
+
+    document.querySelectorAll('[data-tvmode]').forEach(b => b.onclick = () => {
+      sock.emit('pl:tv_update', { mode: b.dataset.tvmode });
+      toast(`📺 TV átkapcsolva: ${b.textContent}`);
+    });
+
+    $('btn-show-game').onclick = () => {
+      const id = $('sel-game').value;
+      const roomCode = $('in-room-code').value.trim().toUpperCase();
+      sock.emit('pl:tv_update', { mode: 'game', featuredGame: { id, title: id.toUpperCase(), icon: '🎮', roomCode } });
+      toast(`📺 ${id.toUpperCase()} kivetítve a TV-re!`);
+    };
+    $('btn-launch-game').onclick = () => {
+      const id = $('sel-game').value;
+      const rc = $('in-room-code').value.trim().toUpperCase();
+      window.open(`/${id}.html${rc ? '?room=' + rc : ''}`, '_blank');
+    };
+
+    $('btn-show-msg').onclick = () => {
+      const bannerText = $('in-banner').value.trim();
+      if (!bannerText) return;
+      sock.emit('pl:tv_update', { mode: 'message', bannerText });
+      toast('📢 Üzenet kivetítve a TV-re!');
+    };
+
+    // Soundboard
+    document.querySelectorAll('[data-sfx]').forEach(b => b.onclick = () => {
+      sock.emit('pl:sfx', { sound: b.dataset.sfx, allPhones: $('chk-all-phones').checked });
+      toast(`🔊 Hang lejátszva: ${b.textContent}`);
+    });
+
+    // Wheel
+    $('btn-spin-wheel').onclick = () => {
+      sock.emit('pl:wheel_spin', { pack: $('sel-wheel-pack').value, playerName: $('in-wheel-player').value.trim() });
+      toast('🎰 Szerencsekerék pörög a TV-n!');
+    };
+    sock.on('pl:wheel_spin', d => {
+      $('wheel-admin-res').textContent = `Eredmény: ${d.text}`;
+    });
+
+    // Countdown & Fireworks
+    $('btn-cd-test').onclick = () => {
+      const t = new Date(Date.now() + 15000);
+      const pad = n => String(n).padStart(2, '0');
+      const iso = `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}T${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
+      sock.emit('pl:tv_update', { mode: 'countdown', countdownTarget: iso, countdownTitle: '⚡ 15 MP TESZT VISSZASZÁMLÁLÓ' });
+      toast('⚡ 15 mp teszt visszaszámláló elindult a TV-n!');
+    };
+    $('btn-cd-start').onclick = () => {
+      const val = $('in-cd-time').value;
+      if (!val) return;
+      sock.emit('pl:tv_update', { mode: 'countdown', countdownTarget: val + ':00', countdownTitle: $('in-cd-title').value.trim() });
+      toast('⏱️ Visszaszámláló kivetítve a TV-re!');
+    };
+    $('btn-fireworks').onclick = () => {
+      sock.emit('pl:fireworks', { title: '🎆 BOLDOG ÚJ ÉVET! 🥂' });
+      toast('🎆 Tűzijáték elindítva minden kijelzőn!');
+    };
+
+    // Evening Cup
+    async function loadCup() {
+      const r = await fetch('/api/cup'); const d = await r.json();
+      const lb = d.leaderboard || [];
+      $('admin-cup-list').innerHTML = lb.length
+        ? lb.map((p, i) => `<div class="list-row"><span>${i === 0 ? '👑' : `${i + 1}.`} ${p.name.replace(/[<>&]/g, '')}</span><span style="color:#bef264;">${p.points} pt (${p.wins} gy.)</span></div>`).join('')
+        : '<div class="note">Még nincs rögzített győzelem.</div>';
+    }
+    $('btn-cup-add').onclick = async () => {
+      const name = $('in-cup-name').value.trim(); if (!name) return;
+      const game = $('in-cup-game').value.trim() || 'PARTYBOX';
+      await fetch('/api/cup/win', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, game, points: 3 }) });
+      $('in-cup-name').value = ''; toast(`🏆 ${name} +3 pont rögzítve!`); loadCup();
+    };
+    $('btn-cup-reset').onclick = async () => {
+      if (!confirm('Biztosan nullázod az Esti Bajnokságot?')) return;
+      await fetch('/api/cup/reset', { method: 'POST' }); toast('🔄 Esti Bajnokság nullázva!'); loadCup();
+    };
+    sock.on('pl:cup_update', loadCup);
+    loadCup();
+
+    // Custom Questions
+    async function loadCQ() {
+      const r = await fetch('/api/custom-questions'); const d = await r.json();
+      const q = d.questions || {};
+      const type = $('sel-cq-type').value;
+      const arr = q[type] || [];
+      $('cq-list').innerHTML = arr.length
+        ? arr.map(item => `<div class="list-row"><span>⭐ ${item.text.replace(/[<>&]/g, '')}</span><button class="del-btn" data-id="${item.id}">✕</button></div>`).join('')
+        : '<div class="note">Még nincs saját kérdés ebben a kategóriában.</div>';
+      $('cq-list').querySelectorAll('.del-btn').forEach(b => b.onclick = async () => {
+        await fetch(`/api/custom-questions/${type}/${b.dataset.id}`, { method: 'DELETE' });
+        loadCQ();
+      });
+    }
+    $('sel-cq-type').onchange = loadCQ;
+    $('btn-cq-add').onclick = async () => {
+      const text = $('in-cq-text').value.trim(); if (text.length < 4) return;
+      await fetch('/api/custom-questions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: $('sel-cq-type').value, text })
+      });
+      $('in-cq-text').value = ''; toast('⭐ Belsős kérdés mentve!'); loadCQ();
+    };
+    loadCQ();
+  })();
+  </script>
+</body>
+</html>
