@@ -68,11 +68,35 @@
       background:rgba(16,185,129,0.95); color:#fff; font-weight:800; font-size:0.86rem; opacity:0; pointer-events:none; transition:opacity .25s; z-index:99;
     }
     .toast.show { opacity:1; }
+    .hidden { display:none !important; }
+    .login-gate {
+      max-width:420px; margin:10vh auto 0; background:var(--card); backdrop-filter:blur(20px);
+      border:1px solid rgba(255,255,255,0.18); border-radius:24px; padding:28px 24px;
+      box-shadow:0 24px 64px rgba(0,0,0,0.65); display:flex; flex-direction:column; gap:12px;
+    }
+    .login-err { color:#fca5a5; font-size:0.84rem; font-weight:800; text-align:center; }
   </style>
 </head>
 <body>
   <div id="toast" class="toast"></div>
-  <div class="wrap">
+
+  <!-- 🔒 ADMIN LOGIN GATE -->
+  <section id="login-gate" class="login-gate">
+    <div style="text-align:center;">
+      <div style="font-size:2.4rem;margin-bottom:6px;">🔒</div>
+      <div class="brand" style="font-size:1.3rem;">PARTYBOX ADMIN</div>
+      <p class="note" style="margin-top:4px;">A TV vezérléshez, Hangtáblához és Belsős kérdésekhez admin belépés szükséges.</p>
+    </div>
+    <form id="admin-login-form" style="display:flex;flex-direction:column;gap:10px;">
+      <input id="adm-user" class="inp" placeholder="Admin felhasználónév" autocomplete="username" required />
+      <input id="adm-pass" class="inp" type="password" placeholder="Jelszó" autocomplete="current-password" required />
+      <div id="adm-err" class="login-err hidden"></div>
+      <button type="submit" class="btn btn-lime" style="justify-content:center;padding:12px;">🔓 BELÉPÉS AZ ADMINBA</button>
+      <a href="/" class="btn" style="justify-content:center;">← Vissza a főoldalra</a>
+    </form>
+  </section>
+
+  <div id="admin-app" class="wrap hidden">
     <header class="hdr">
       <div>
         <div class="brand">🎛️ PARTYBOX ADMIN &amp; TV VEZÉRLŐ</div>
@@ -81,6 +105,7 @@
       <div class="hdr-btns">
         <button id="btn-open-tv" class="btn btn-lime" type="button">📺 TV KÉPERNYŐ MEGNYITÁSA</button>
         <a href="/" class="btn">🏠 FŐMENÜ</a>
+        <button id="btn-adm-logout" class="btn btn-pink" type="button">🔒 KILÉPÉS</button>
       </div>
     </header>
 
@@ -195,7 +220,66 @@
   <script>
   (() => {
     const $ = id => document.getElementById(id);
-    const sock = io('/party-live');
+    const TOKEN_KEY = 'partybox_admin_token';
+    let adminToken = sessionStorage.getItem(TOKEN_KEY) || '';
+    const sock = io('/party-live', { auth: { adminToken } });
+
+    function admHeaders() {
+      return { 'Content-Type': 'application/json', 'x-admin-token': adminToken };
+    }
+
+    function unlockAdmin(tok) {
+      adminToken = tok;
+      sessionStorage.setItem(TOKEN_KEY, tok);
+      $('login-gate').classList.add('hidden');
+      $('admin-app').classList.remove('hidden');
+      sock.emit('pl:admin_auth', { adminToken });
+      loadCup();
+      loadCQ();
+    }
+
+    function lockAdmin() {
+      adminToken = '';
+      sessionStorage.removeItem(TOKEN_KEY);
+      $('admin-app').classList.add('hidden');
+      $('login-gate').classList.remove('hidden');
+      $('adm-pass').value = '';
+    }
+
+    sock.on('connect', () => {
+      if (adminToken) sock.emit('pl:admin_auth', { adminToken });
+    });
+
+    // Auto-verify existing session token on load
+    if (adminToken) {
+      fetch('/api/admin/verify', { headers: { 'x-admin-token': adminToken } })
+        .then(r => r.json())
+        .then(d => { if (d?.ok) unlockAdmin(adminToken); else lockAdmin(); })
+        .catch(() => lockAdmin());
+    }
+
+    $('admin-login-form').onsubmit = async e => {
+      e.preventDefault();
+      $('adm-err').classList.add('hidden');
+      try {
+        const r = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: $('adm-user').value.trim(), password: $('adm-pass').value })
+        });
+        const d = await r.json();
+        if (!d?.ok || !d.adminToken) {
+          $('adm-err').textContent = d?.error || 'Hibás felhasználónév vagy jelszó!';
+          $('adm-err').classList.remove('hidden');
+          return;
+        }
+        unlockAdmin(d.adminToken);
+      } catch {
+        $('adm-err').textContent = 'Szerverhiba, próbáld újra!';
+        $('adm-err').classList.remove('hidden');
+      }
+    };
+    $('btn-adm-logout').onclick = lockAdmin;
 
     function toast(msg) {
       const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -288,10 +372,9 @@
     };
     $('btn-cup-reset').onclick = async () => {
       if (!confirm('Biztosan nullázod az Esti Bajnokságot?')) return;
-      await fetch('/api/cup/reset', { method: 'POST' }); toast('🔄 Esti Bajnokság nullázva!'); loadCup();
+      await fetch('/api/cup/reset', { method: 'POST', headers: admHeaders() }); toast('🔄 Esti Bajnokság nullázva!'); loadCup();
     };
     sock.on('pl:cup_update', loadCup);
-    loadCup();
 
     // Custom Questions
     async function loadCQ() {
@@ -303,7 +386,7 @@
         ? arr.map(item => `<div class="list-row"><span>⭐ ${item.text.replace(/[<>&]/g, '')}</span><button class="del-btn" data-id="${item.id}">✕</button></div>`).join('')
         : '<div class="note">Még nincs saját kérdés ebben a kategóriában.</div>';
       $('cq-list').querySelectorAll('.del-btn').forEach(b => b.onclick = async () => {
-        await fetch(`/api/custom-questions/${type}/${b.dataset.id}`, { method: 'DELETE' });
+        await fetch(`/api/custom-questions/${type}/${b.dataset.id}`, { method: 'DELETE', headers: admHeaders() });
         loadCQ();
       });
     }
@@ -311,12 +394,11 @@
     $('btn-cq-add').onclick = async () => {
       const text = $('in-cq-text').value.trim(); if (text.length < 4) return;
       await fetch('/api/custom-questions', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: admHeaders(),
         body: JSON.stringify({ type: $('sel-cq-type').value, text })
       });
       $('in-cq-text').value = ''; toast('⭐ Belsős kérdés mentve!'); loadCQ();
     };
-    loadCQ();
   })();
   </script>
 </body>

@@ -1115,8 +1115,7 @@
             <input id="pa-cup-name" placeholder="Győztes neve..." maxlength="22" style="flex:1;min-width:130px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(6,9,23,0.9);color:#fff;font-size:0.84rem;" />
             <button type="button" id="pa-cup-add" style="padding:9px 14px;border-radius:10px;border:none;background:#78d624;color:#05130a;font-weight:900;font-size:0.82rem;cursor:pointer;">🏆 +3 PT</button>
           </div>
-          <div id="pa-cup-hist" style="font-size:0.74rem;color:#94a3b8;margin-bottom:12px;"></div>
-          <button type="button" id="pa-cup-reset" style="padding:6px 12px;border-radius:8px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.14);color:#fca5a5;font-size:0.74rem;font-weight:800;cursor:pointer;">🔄 Új este indítása (nullázás)</button>
+          <div id="pa-cup-hist" style="font-size:0.74rem;color:#94a3b8;margin-bottom:4px;"></div>
         </div>`;
       modal.querySelector('.pa-rmodal-x').onclick = () => modal.classList.remove('open');
       modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
@@ -1130,11 +1129,6 @@
         }).catch(() => {});
         modal.querySelector('#pa-cup-name').value = '';
         celebrate();
-        refreshCupModal();
-      };
-      modal.querySelector('#pa-cup-reset').onclick = async () => {
-        if (!confirm('Biztosan nullázod az Esti Bajnokság tabelláját?')) return;
-        await fetch('/api/cup/reset', { method: 'POST' }).catch(() => {});
         refreshCupModal();
       };
       document.body.appendChild(modal);

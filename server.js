@@ -456,10 +456,10 @@ function signAdminToken() {
   return `${b64}.${sig}`;
 }
 
-function verifyAdminReq(req) {
-  const tok = String(req.headers['x-admin-token'] || '').trim();
-  if (!tok || !tok.includes('.')) return false;
-  const [b64, sig] = tok.split('.');
+function verifyAdminToken(tok) {
+  const clean = String(tok || '').trim();
+  if (!clean || !clean.includes('.')) return false;
+  const [b64, sig] = clean.split('.');
   const expected = crypto.createHmac('sha256', SESSION_SECRET + '_adm').update(b64).digest('base64url');
   try {
     if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
@@ -469,6 +469,14 @@ function verifyAdminReq(req) {
     return false;
   }
 }
+
+function verifyAdminReq(req) {
+  return verifyAdminToken(req.headers['x-admin-token']);
+}
+
+app.get('/api/admin/verify', (req, res) => {
+  res.json({ ok: verifyAdminReq(req) });
+});
 
 app.post('/api/admin/login', (req, res) => {
   const u = String(req.body?.username || '').trim();
@@ -1696,9 +1704,15 @@ plNsp.on('connection', socket => {
     emitPLMembers(curKey);
   });
 
-  // Admin -> TV & Phones controls
+  // Admin -> TV & Phones controls (strictly protected by signed adminToken!)
+  let isAuthedAdmin = verifyAdminToken(socket.handshake?.auth?.adminToken);
+  socket.on('pl:admin_auth', ({ adminToken } = {}, cb) => {
+    isAuthedAdmin = verifyAdminToken(adminToken);
+    if (typeof cb === 'function') cb({ ok: isAuthedAdmin });
+  });
+
   socket.on('pl:tv_update', patch => {
-    if (!patch || typeof patch !== 'object') return;
+    if (!isAuthedAdmin || !patch || typeof patch !== 'object') return;
     if (['welcome', 'game', 'countdown', 'wheel', 'message'].includes(patch.mode)) tvState.mode = patch.mode;
     if (typeof patch.bannerText === 'string') tvState.bannerText = patch.bannerText.trim().slice(0, 120);
     if (patch.featuredGame !== undefined) tvState.featuredGame = patch.featuredGame;
@@ -1709,6 +1723,7 @@ plNsp.on('connection', socket => {
   });
 
   socket.on('pl:sfx', ({ sound, allPhones } = {}) => {
+    if (!isAuthedAdmin) return;
     const allowed = ['drumroll', 'fail', 'applause', 'airhorn', 'champagne', 'drama', 'victory', 'tick'];
     if (!allowed.includes(sound)) return;
     if (allPhones) plNsp.emit('pl:sfx', { sound });
@@ -1716,6 +1731,7 @@ plNsp.on('connection', socket => {
   });
 
   socket.on('pl:wheel_spin', ({ pack, playerName } = {}) => {
+    if (!isAuthedAdmin) return;
     const pKey = ['family', 'party18'].includes(pack) ? pack : tvState.wheelPack;
     const list = WHEEL_PACKS[pKey];
     const idx = Math.floor(Math.random() * list.length);
@@ -1727,6 +1743,7 @@ plNsp.on('connection', socket => {
   });
 
   socket.on('pl:fireworks', ({ title } = {}) => {
+    if (!isAuthedAdmin) return;
     plNsp.emit('pl:fireworks', { title: String(title || '🎆 BOLDOG ÚJ ÉVET! 🥂').slice(0, 60) });
   });
 
@@ -1745,6 +1762,7 @@ app.get('/api/custom-questions', (req, res) => {
 });
 
 app.post('/api/custom-questions', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
   const type = String(req.body?.type || '');
   const text = String(req.body?.text || '').trim().slice(0, 160);
   if (!['mostlikely', 'badchoices', 'truth'].includes(type) || text.length < 4) {
@@ -1757,6 +1775,7 @@ app.post('/api/custom-questions', (req, res) => {
 });
 
 app.delete('/api/custom-questions/:type/:id', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
   const { type, id } = req.params;
   if (!customQuestions[type]) return res.status(400).json({ ok: false });
   customQuestions[type] = customQuestions[type].filter(x => x.id !== id);
@@ -1786,6 +1805,7 @@ app.post('/api/cup/win', (req, res) => {
 });
 
 app.post('/api/cup/reset', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Csak az Admin nullázhatja az Esti Bajnokságot!' });
   partyCup = { players: {}, history: [], startedAt: new Date().toISOString() };
   savePartyCup();
   const payload = { ok: true, leaderboard: [], history: [] };
