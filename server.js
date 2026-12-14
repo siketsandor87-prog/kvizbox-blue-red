@@ -1643,6 +1643,8 @@ const plRooms = new Map(); // roomKey -> { members: Map<socketId, { id, name, is
 const ALLOWED_EMOJIS = new Set(['👏', '😂', '🔥', '😱', '🤯', '💀', '🍻', '🎉', '❤️', '👑']);
 
 let activePoll = null;
+let activeBuzzer = null;
+let activeShake = null;
 function activePollPublic() {
   if (!activePoll) return null;
   const total = activePoll.options.reduce((s, o) => s + o.votes, 0);
@@ -1838,6 +1840,56 @@ plNsp.on('connection', socket => {
     activePoll.voters.set(socket.id, i);
     activePoll.options[i].votes++;
     plNsp.emit('pl:poll_state', activePollPublic());
+  });
+
+  // Feature: Full-Screen Party Show Effects (Disco, Toast, Siren, Snow, Hearts)
+  socket.on('pl:effect', ({ type, text } = {}, cb) => {
+    if (!requireAdmin(cb)) return;
+    if (!['disco', 'toast', 'siren', 'snow', 'hearts'].includes(type)) return;
+    plNsp.emit('pl:effect', { type, text: String(text || '').trim().slice(0, 80) });
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  // Feature: Hungarian Text-to-Speech Announcer (TV + All Phones)
+  socket.on('pl:speak', ({ text, allPhones } = {}, cb) => {
+    if (!requireAdmin(cb)) return;
+    const clean = String(text || '').trim().slice(0, 160);
+    if (!clean) return;
+    if (allPhones) plNsp.emit('pl:speak', { text: clean });
+    else plNsp.to('TV_SCREEN').emit('pl:speak', { text: clean });
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  // Feature: Flash Buzzer ("Ki nyomja meg először?")
+  socket.on('pl:buzzer_start', ({ prompt } = {}, cb) => {
+    if (!requireAdmin(cb)) return;
+    activeBuzzer = { id: 'bz_' + Date.now(), startedAt: Date.now(), open: true, prompt: String(prompt || '⚡ NYOMD MEG A LEGGYORSABBAN!').slice(0, 80) };
+    plNsp.emit('pl:buzzer_start', { id: activeBuzzer.id, prompt: activeBuzzer.prompt });
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('pl:buzzer_hit', ({ id, name } = {}) => {
+    if (!activeBuzzer || !activeBuzzer.open || activeBuzzer.id !== id) return;
+    activeBuzzer.open = false;
+    const ms = Math.max(1, Date.now() - activeBuzzer.startedAt);
+    const winnerName = String(name || myName || 'Játékos').trim().slice(0, 24);
+    plNsp.emit('pl:buzzer_win', { id, winnerName, ms });
+  });
+
+  // Feature: Champagne Shake Race ("Pezsgőrázás")
+  socket.on('pl:shake_start', ({} = {}, cb) => {
+    if (!requireAdmin(cb)) return;
+    activeShake = { id: 'sh_' + Date.now(), startedAt: Date.now(), open: true };
+    plNsp.emit('pl:shake_start', { id: activeShake.id });
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('pl:shake_win', ({ id, name } = {}) => {
+    if (!activeShake || !activeShake.open || activeShake.id !== id) return;
+    activeShake.open = false;
+    const ms = Math.max(100, Date.now() - activeShake.startedAt);
+    const winnerName = String(name || myName || 'Játékos').trim().slice(0, 24);
+    plNsp.emit('pl:shake_result', { id, winnerName, ms });
   });
 
   socket.on('disconnect', () => {

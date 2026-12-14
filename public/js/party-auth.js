@@ -1006,6 +1006,40 @@
         animation: paFwPop 0.35s ease;
       }
       @keyframes paFwPop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+      .pa-disco-overlay {
+        position: fixed; inset: 0; pointer-events: none; z-index: 9998;
+        animation: paDisco 0.45s steps(1) infinite;
+      }
+      @keyframes paDisco {
+        0% { background: rgba(232,30,134,0.68); }
+        25% { background: rgba(56,189,248,0.68); }
+        50% { background: rgba(120,214,36,0.68); }
+        75% { background: rgba(250,204,21,0.68); }
+      }
+      .pa-siren-overlay {
+        position: fixed; inset: 0; pointer-events: none; z-index: 9998;
+        animation: paSiren 0.32s steps(1) infinite;
+      }
+      @keyframes paSiren {
+        0% { background: rgba(239,68,68,0.62); }
+        50% { background: rgba(37,99,235,0.62); }
+      }
+      .pa-buzzer-btn {
+        width: 200px; height: 200px; border-radius: 50%; margin: 16px auto; display: flex;
+        align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 900;
+        color: #fff; cursor: pointer; border: 6px solid #fecaca;
+        background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 65%, #7f1d1d);
+        box-shadow: 0 0 45px rgba(239,68,68,0.75), inset 0 6px 14px rgba(255,255,255,0.35);
+        animation: paPulse 0.6s ease-in-out infinite alternate;
+      }
+      .pa-buzzer-btn:active { transform: scale(0.92); }
+      @keyframes paPulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+      .pa-shake-bottle {
+        font-size: 5.5rem; cursor: pointer; user-select: none; margin: 10px 0;
+        display: inline-block; transition: transform 0.08s;
+      }
+      .pa-shake-track { width: 100%; height: 22px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 10px 0; }
+      .pa-shake-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#facc15,#78d624); transition: width 0.08s; }
     `;
     document.head.appendChild(st);
   }
@@ -1437,9 +1471,145 @@
       else if (name === 'fail') [300, 275, 250, 210].forEach((f, i) => tone(f, 0.26, 'sawtooth', i * 0.25, 0.18));
       else if (name === 'airhorn') [0, 0.22, 0.44].forEach((s, i) => tone(440, i === 2 ? 0.5 : 0.15, 'sawtooth', s, 0.2));
       else if (name === 'drama') [220, 165, 110].forEach((f, i) => tone(f, 0.35, 'sawtooth', i * 0.28, 0.22));
+      else if (name === 'siren') [0, 0.4, 0.8, 1.2, 1.6, 2.0].forEach((s, i) => tone(i % 2 === 0 ? 740 : 520, 0.38, 'sawtooth', s, 0.2));
+      else if (name === 'toast') { tone(1560, 0.14, 'sine', 0, 0.22); tone(2090, 0.28, 'sine', 0.06, 0.2); tone(2637, 0.35, 'sine', 0.12, 0.15); }
+      else if (name === 'disco') [0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75].forEach((s, i) => tone(i % 2 === 0 ? 110 : 440, 0.14, 'triangle', s, 0.2));
       else if (name === 'tick') tone(880, 0.08, 'sine', 0, 0.18);
       else tone(520, 0.22, 'triangle', 0, 0.2);
     } catch {}
+  }
+
+  function runPhoneEffect(type, customText) {
+    try { navigator.vibrate?.([120, 60, 120]); } catch {}
+    if (type === 'disco' || type === 'siren') {
+      document.getElementById('pa-fx-ov')?.remove();
+      const ov = document.createElement('div');
+      ov.id = 'pa-fx-ov';
+      ov.className = type === 'disco' ? 'pa-disco-overlay' : 'pa-siren-overlay';
+      document.body.appendChild(ov);
+      const b = document.createElement('div');
+      b.className = 'pa-fw-banner';
+      b.textContent = customText || (type === 'disco' ? '🌈 DISZKÓ FÉNYSHOW! 🪩' : '🚨 RAZZIA / SZIRÉNA! 🚨');
+      document.body.appendChild(b);
+      playPartySfx(type);
+      setTimeout(() => { ov.remove(); b.remove(); }, type === 'disco' ? 8500 : 5500);
+      return;
+    }
+    if (type === 'toast' || type === 'snow' || type === 'hearts') {
+      const icons = type === 'toast' ? ['🥂', '🍾', '✨', '🟡'] : type === 'snow' ? ['❄️', '🌨️', '✨'] : ['❤️', '💖', '💕', '✨'];
+      const goUp = type !== 'snow';
+      if (type === 'toast') {
+        playPartySfx('toast');
+        const b = document.createElement('div');
+        b.className = 'pa-fw-banner';
+        b.textContent = customText || '🥂 EGÉSZSÉGÜNKRE! KOCCINTÁS! 🍾';
+        document.body.appendChild(b);
+        setTimeout(() => b.remove(), 4200);
+      } else if (type === 'hearts') {
+        playPartySfx('victory');
+      }
+      const iv = setInterval(() => {
+        const el = document.createElement('div');
+        el.style.cssText = `position:fixed;left:${Math.random()*92}vw;${goUp ? 'bottom:-20px' : 'top:-20px'};font-size:${1.4+Math.random()*1.4}rem;pointer-events:none;z-index:9998;transition:transform 3.4s linear,opacity 3.4s ease;`;
+        el.textContent = icons[Math.floor(Math.random() * icons.length)];
+        document.body.appendChild(el);
+        requestAnimationFrame(() => {
+          el.style.transform = `translateY(${goUp ? '-105vh' : '105vh'}) translateX(${(Math.random()-0.5)*80}px)`;
+          el.style.opacity = '0';
+        });
+        setTimeout(() => el.remove(), 3500);
+      }, 140);
+      setTimeout(() => clearInterval(iv), type === 'snow' ? 8000 : 4500);
+    }
+  }
+
+  function speakHungarian(text) {
+    if (!text) return;
+    showBotToast(`📣 ${text}`);
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'hu-HU';
+        u.rate = 1.02;
+        window.speechSynthesis.speak(u);
+      }
+    } catch {}
+  }
+
+  function openBuzzerModal(d) {
+    let m = document.getElementById('pa-buzzer-modal');
+    if (m) m.remove();
+    m = document.createElement('div');
+    m.id = 'pa-buzzer-modal';
+    m.className = 'pa-rmodal-bg open';
+    m.innerHTML = `
+      <div class="pa-rmodal" style="text-align:center;">
+        <button type="button" class="pa-rmodal-x" aria-label="Bezárás">✕</button>
+        <div class="pa-rmodal-grp">⚡ VILLÁM-BUZZER</div>
+        <h3 class="pa-rmodal-title" style="padding:0;">${String(d.prompt || 'NYOMD MEG!').replace(/[<>&]/g, '')}</h3>
+        <button type="button" id="pa-bz-hit" class="pa-buzzer-btn">🚨 NYOMD!</button>
+        <div id="pa-bz-res" style="font-weight:900;color:#fde047;min-height:24px;"></div>
+      </div>`;
+    m.querySelector('.pa-rmodal-x').onclick = () => m.remove();
+    m.querySelector('#pa-bz-hit').onclick = () => {
+      const st = getStored();
+      const name = `${st.avatar || '🦊'} ${st.name || 'Játékos'}`;
+      globalLiveSock?.emit('pl:buzzer_hit', { id: d.id, name });
+      try { navigator.vibrate?.(80); } catch {}
+      m.querySelector('#pa-bz-hit').disabled = true;
+      m.querySelector('#pa-bz-hit').style.opacity = '0.5';
+    };
+    document.body.appendChild(m);
+    playPartySfx('airhorn');
+    try { navigator.vibrate?.([150, 50, 150]); } catch {}
+  }
+
+  function openShakeModal(d) {
+    let m = document.getElementById('pa-shake-modal');
+    if (m) m.remove();
+    let pct = 0, won = false;
+    m = document.createElement('div');
+    m.id = 'pa-shake-modal';
+    m.className = 'pa-rmodal-bg open';
+    m.innerHTML = `
+      <div class="pa-rmodal" style="text-align:center;">
+        <button type="button" class="pa-rmodal-x" aria-label="Bezárás">✕</button>
+        <div class="pa-rmodal-grp">🍾 PEZSGŐRÁZÁS VERSENY</div>
+        <h3 class="pa-rmodal-title" style="padding:0;">Rázd a telefont vagy bökd az üveget!</h3>
+        <div id="pa-sh-bot" class="pa-shake-bottle">🍾</div>
+        <div class="pa-shake-track"><div id="pa-sh-fill" class="pa-shake-fill"></div></div>
+        <div id="pa-sh-pct" style="font-weight:900;font-size:1.2rem;color:#bef264;">0%</div>
+        <div id="pa-sh-res" style="font-weight:900;color:#fde047;margin-top:8px;"></div>
+      </div>`;
+    const cleanup = () => { window.removeEventListener('devicemotion', onMotion); m.remove(); };
+    m.querySelector('.pa-rmodal-x').onclick = cleanup;
+    function bump(amt) {
+      if (won) return;
+      pct = Math.min(100, pct + amt);
+      const fill = m.querySelector('#pa-sh-fill'); if (fill) fill.style.width = pct + '%';
+      const txt = m.querySelector('#pa-sh-pct'); if (txt) txt.textContent = Math.round(pct) + '%';
+      const bot = m.querySelector('#pa-sh-bot');
+      if (bot) bot.style.transform = `rotate(${(Math.random()-0.5)*36}deg) scale(1.12)`;
+      if (pct >= 100) {
+        won = true;
+        const st = getStored();
+        const name = `${st.avatar || '🦊'} ${st.name || 'Játékos'}`;
+        globalLiveSock?.emit('pl:shake_win', { id: d.id, name });
+        try { navigator.vibrate?.([100, 40, 250]); } catch {}
+      }
+    }
+    function onMotion(e) {
+      const a = e.accelerationIncludingGravity;
+      if (!a) return;
+      const mag = Math.abs(a.x || 0) + Math.abs(a.y || 0) + Math.abs(a.z || 0);
+      if (mag > 22) bump(4.5);
+    }
+    window.addEventListener('devicemotion', onMotion);
+    m.querySelector('#pa-sh-bot').onclick = () => bump(5);
+    m._cleanup = cleanup;
+    document.body.appendChild(m);
+    playPartySfx('tick');
   }
 
   function registerPwa() {
@@ -1537,6 +1707,29 @@
       launchPhoneFireworks(d?.title || '🎆 BOLDOG ÚJ ÉVET! 🥂');
     });
     globalLiveSock.on('pl:sfx', d => { if (d?.sound) playPartySfx(d.sound); });
+    globalLiveSock.on('pl:effect', d => { if (d?.type) runPhoneEffect(d.type, d.text); });
+    globalLiveSock.on('pl:speak', d => { if (d?.text) speakHungarian(d.text); });
+    globalLiveSock.on('pl:buzzer_start', d => openBuzzerModal(d));
+    globalLiveSock.on('pl:buzzer_win', d => {
+      const m = document.getElementById('pa-buzzer-modal');
+      if (m) {
+        const r = m.querySelector('#pa-bz-res');
+        if (r) r.textContent = `🏆 GYŐZTES: ${d.winnerName} (${(d.ms / 1000).toFixed(2)} mp)!`;
+        const b = m.querySelector('#pa-bz-hit'); if (b) b.disabled = true;
+        setTimeout(() => m.remove(), 4200);
+      }
+      playPartySfx('victory');
+    });
+    globalLiveSock.on('pl:shake_start', d => openShakeModal(d));
+    globalLiveSock.on('pl:shake_result', d => {
+      const m = document.getElementById('pa-shake-modal');
+      if (m) {
+        const r = m.querySelector('#pa-sh-res');
+        if (r) r.textContent = `🍾 DURR! GYŐZTES: ${d.winnerName} (${(d.ms / 1000).toFixed(1)} mp)!`;
+        setTimeout(() => m._cleanup?.(), 4500);
+      }
+      launchPhoneFireworks(`🍾 ${d.winnerName} NYERT!`);
+    });
     globalLiveSock.on('pl:push_game', d => showPushGameBanner(d));
     globalLiveSock.on('pl:poll_state', p => showLivePollModal(p));
     return globalLiveSock;

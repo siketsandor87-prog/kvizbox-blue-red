@@ -118,6 +118,10 @@
     }
     #fw-banner.show { display:flex; animation:popIn 0.4s ease; }
     @keyframes popIn { from { transform:scale(0.6); opacity:0; } to { transform:scale(1); opacity:1; } }
+    .tv-disco-ov { position:fixed; inset:0; pointer-events:none; z-index:75; animation:tvDisco 0.45s steps(1) infinite; }
+    @keyframes tvDisco { 0%{background:rgba(232,30,134,0.55);} 25%{background:rgba(56,189,248,0.55);} 50%{background:rgba(120,214,36,0.55);} 75%{background:rgba(250,204,21,0.55);} }
+    .tv-siren-ov { position:fixed; inset:0; pointer-events:none; z-index:75; animation:tvSiren 0.32s steps(1) infinite; }
+    @keyframes tvSiren { 0%{background:rgba(239,68,68,0.55);} 50%{background:rgba(37,99,235,0.55);} }
   </style>
 </head>
 <body>
@@ -457,6 +461,65 @@
     sock.on('pl:cup_update', d => { if (d?.leaderboard) renderCup(d.leaderboard); });
     sock.on('pl:sfx', d => { if (d?.sound) playSfx(d.sound); });
     sock.on('pl:fireworks', d => launchFireworks(d?.title));
+    sock.on('pl:effect', d => {
+      const t = d?.type;
+      if (t === 'disco' || t === 'siren') {
+        const ov = document.createElement('div');
+        ov.className = t === 'disco' ? 'tv-disco-ov' : 'tv-siren-ov';
+        document.body.appendChild(ov);
+        $('fw-banner').textContent = d.text || (t === 'disco' ? '🌈 DISZKÓ FÉNYSHOW! 🪩' : '🚨 RAZZIA / SZIRÉNA! 🚨');
+        $('fw-banner').classList.add('show');
+        playSfx(t === 'disco' ? 'airhorn' : 'drama');
+        setTimeout(() => { ov.remove(); $('fw-banner').classList.remove('show'); }, t === 'disco' ? 8500 : 5500);
+      } else if (t === 'toast' || t === 'snow' || t === 'hearts') {
+        const icons = t === 'toast' ? ['🥂','🍾','✨','🟡'] : t === 'snow' ? ['❄️','🌨️','✨'] : ['❤️','💖','💕'];
+        const goUp = t !== 'snow';
+        if (t === 'toast') {
+          playSfx('champagne');
+          $('fw-banner').textContent = d.text || '🥂 EGÉSZSÉGÜNKRE! KOCCINTÁS! 🍾';
+          $('fw-banner').classList.add('show');
+          setTimeout(() => $('fw-banner').classList.remove('show'), 4500);
+        }
+        const iv = setInterval(() => {
+          const el = document.createElement('div');
+          el.style.cssText = `position:fixed;left:${Math.random()*94}vw;${goUp?'bottom:-30px':'top:-30px'};font-size:${2+Math.random()*2}rem;pointer-events:none;z-index:76;transition:transform 3.6s linear,opacity 3.6s ease;`;
+          el.textContent = icons[Math.floor(Math.random()*icons.length)];
+          document.body.appendChild(el);
+          requestAnimationFrame(() => { el.style.transform = `translateY(${goUp?'-108vh':'108vh'})`; el.style.opacity = '0'; });
+          setTimeout(() => el.remove(), 3700);
+        }, 120);
+        setTimeout(() => clearInterval(iv), t === 'snow' ? 8500 : 4500);
+      }
+    });
+    sock.on('pl:speak', d => {
+      if (!d?.text) return;
+      $('fw-banner').textContent = `📣 ${d.text}`;
+      $('fw-banner').classList.add('show');
+      setTimeout(() => $('fw-banner').classList.remove('show'), 5200);
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(d.text); u.lang = 'hu-HU'; u.rate = 1.0;
+          window.speechSynthesis.speak(u);
+        }
+      } catch {}
+    });
+    sock.on('pl:buzzer_start', d => {
+      playSfx('airhorn');
+      $('fw-banner').textContent = `⚡ ${d.prompt || 'VILLÁM-BUZZER! NYOMD A TELEFONOD!'}`;
+      $('fw-banner').classList.add('show');
+    });
+    sock.on('pl:buzzer_win', d => {
+      launchFireworks(`⚡ GYŐZTES: ${d.winnerName} (${(d.ms/1000).toFixed(2)} mp)!`);
+    });
+    sock.on('pl:shake_start', () => {
+      playSfx('drumroll');
+      $('fw-banner').textContent = '🍾 PEZSGŐRÁZÁS! RÁZD A TELEFONOD!';
+      $('fw-banner').classList.add('show');
+    });
+    sock.on('pl:shake_result', d => {
+      launchFireworks(`🍾 DURR! ${d.winnerName} NYERT (${(d.ms/1000).toFixed(1)} mp)!`);
+    });
     sock.on('pl:react', d => {
       const el = document.createElement('div');
       el.className = 'tv-float-emoji';

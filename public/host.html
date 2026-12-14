@@ -238,6 +238,31 @@
         </div>
         <div id="poll-admin-res" class="note" style="color:#bef264;font-weight:800;"></div>
       </section>
+
+      <!-- 8. PHONE & TV SHOW EFFECTS, TTS ANNOUNCER, BUZZER & CHAMPAGNE SHAKE -->
+      <section class="panel">
+        <h2>✨ 8. TELEFONOS &amp; TV SHOW-EFFEKTEK</h2>
+        <div class="sfx-grid">
+          <button class="sfx-btn" data-fx="disco">🌈 Diszkó Fényshow</button>
+          <button class="sfx-btn" data-fx="toast">🥂 Koccintás!</button>
+          <button class="sfx-btn" data-fx="siren">🚨 Rendőrségi Sziréna</button>
+          <button class="sfx-btn" data-fx="snow">❄️ Téli Hóesés</button>
+          <button class="sfx-btn" data-fx="hearts" style="grid-column:span 2;">❤️ Szíveső (Köszöntőhöz)</button>
+        </div>
+        <hr style="border-color:rgba(255,255,255,0.08);" />
+        <div class="note">📣 Magyar beszélő bemondó (felolvassa a TV és minden telefon!):</div>
+        <div class="row">
+          <input id="in-tts" class="inp" maxlength="150" placeholder="Pl. Figyelem, 2 perc múlva koccintás!" />
+          <button id="btn-tts" class="btn btn-blue" type="button">📣 BEMONDÁS</button>
+        </div>
+        <hr style="border-color:rgba(255,255,255,0.08);" />
+        <div class="note">⚡ Azonnali 10 mp-es telefonos villámversenyek:</div>
+        <div class="row">
+          <button id="btn-buzzer" class="btn btn-pink" type="button" style="flex:1;justify-content:center;">🚨 VILLÁM-BUZZER</button>
+          <button id="btn-shake" class="btn btn-gold" type="button" style="flex:1;justify-content:center;">🍾 PEZSGŐRÁZÁS</button>
+        </div>
+        <div id="mini-admin-res" class="note" style="color:#fde047;font-weight:800;"></div>
+      </section>
     </div>
   </div>
 
@@ -593,6 +618,40 @@
       $('in-cq-text').value = ''; toast('⭐ Belsős kérdés mentve!'); loadCQ();
     };
     $('in-cq-text').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-cq-add').click(); });
+
+    // Panel 8: Show Effects, TTS Announcer, Flash Buzzer & Champagne Shake
+    document.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => {
+      const type = b.dataset.fx;
+      sock.emit('pl:effect', { type }, res => {
+        if (res?.ok) toast(`✨ Effekt kiküldve minden kijelzőre: ${b.textContent}`);
+      });
+    });
+    $('btn-tts').onclick = () => {
+      const text = $('in-tts').value.trim();
+      if (!text) { toast('Írj be egy bemondandó szöveget!', true); return; }
+      sock.emit('pl:speak', { text, allPhones: true }, res => {
+        if (res?.ok) { toast('📣 Bemondás elküldve a TV-re és telefonokra!'); $('in-tts').value = ''; }
+      });
+    };
+    $('in-tts').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-tts').click(); });
+    $('btn-buzzer').onclick = () => {
+      $('mini-admin-res').textContent = '⚡ Buzzer aktív — várakozás a leggyorsabb játékosra...';
+      sock.emit('pl:buzzer_start', { prompt: '⚡ KI NYOMJA MEG ELŐSZÖR?!' }, res => {
+        if (res?.ok) toast('🚨 Villám-Buzzer kiküldve minden telefonra!');
+      });
+    };
+    sock.on('pl:buzzer_win', d => {
+      $('mini-admin-res').textContent = `🏆 Buzzer győztes: ${d.winnerName} (${(d.ms / 1000).toFixed(2)} mp)!`;
+    });
+    $('btn-shake').onclick = () => {
+      $('mini-admin-res').textContent = '🍾 Pezsgőrázás aktív — ki durrant először?!';
+      sock.emit('pl:shake_start', {}, res => {
+        if (res?.ok) toast('🍾 Pezsgőrázás verseny elindult minden telefonon!');
+      });
+    };
+    sock.on('pl:shake_result', d => {
+      $('mini-admin-res').textContent = `🍾 Pezsgőrázás győztes: ${d.winnerName} (${(d.ms / 1000).toFixed(1)} mp)!`;
+    });
   })();
   </script>
 </body>
