@@ -997,6 +997,15 @@
       }
       .pa-poll-opt:hover { border-color: #38bdf8; background: rgba(56,189,248,0.18); }
       .pa-poll-opt.voted { border-color: #78d624; background: rgba(120,214,36,0.22); }
+      .pa-fw-banner {
+        position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+        pointer-events: none; z-index: 10000; padding: 20px; text-align: center;
+        font-family: 'Orbitron', 'Montserrat', system-ui, sans-serif;
+        font-size: clamp(2rem, 9vw, 4.5rem); font-weight: 900; color: #fde047;
+        text-shadow: 0 0 32px rgba(250,204,21,0.95), 0 6px 20px #000;
+        animation: paFwPop 0.35s ease;
+      }
+      @keyframes paFwPop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     `;
     document.head.appendChild(st);
   }
@@ -1107,6 +1116,63 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+  }
+
+  // Real Full-Screen Phone Fireworks Engine (rockets + glowing bursts + banner!)
+  function launchPhoneFireworks(title) {
+    document.getElementById('pa-fw-banner')?.remove();
+    const banner = document.createElement('div');
+    banner.id = 'pa-fw-banner';
+    banner.className = 'pa-fw-banner';
+    banner.textContent = title || '🎆 BOLDOG ÚJ ÉVET! 🥂';
+    document.body.appendChild(banner);
+
+    let canvas = document.getElementById('pa-fw-canvas');
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'pa-fw-canvas';
+      canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
+      document.body.appendChild(canvas);
+    }
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const ctx = canvas.getContext('2d');
+    const cols = ['#78d624', '#e81e86', '#38bdf8', '#facc15', '#a855f7', '#fb7185', '#ffffff'];
+    let parts = [];
+    function burst() {
+      const cx = (0.12 + Math.random() * 0.76) * canvas.width;
+      const cy = (0.14 + Math.random() * 0.48) * canvas.height;
+      const c = cols[Math.floor(Math.random() * cols.length)];
+      for (let i = 0; i < 40; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.8 + Math.random() * 6.5;
+        parts.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, a: 1, c, r: 2.2 + Math.random() * 2.5 });
+      }
+    }
+    playPartySfx('victory');
+    burst();
+    setTimeout(burst, 250);
+    const iv = setInterval(burst, 480);
+    const stopAt = performance.now() + 5800;
+    setTimeout(() => { clearInterval(iv); banner.remove(); }, 5800);
+
+    function loop(now) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      parts.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.a -= 0.017;
+        if (p.a <= 0) return;
+        ctx.globalAlpha = Math.max(0, p.a);
+        ctx.fillStyle = p.c;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      parts = parts.filter(p => p.a > 0);
+      if (now < stopAt || parts.length > 0) requestAnimationFrame(loop);
+      else canvas.remove();
+    }
+    requestAnimationFrame(loop);
   }
 
   function spawnFloatingEmoji(emoji, senderName) {
@@ -1313,9 +1379,9 @@
     }
 
     const $ = id => document.getElementById(id);
-    // Watch room code element to auto-join /party-live & save reconnect room
+    // Watch room code element to auto-join /party-live & save reconnect room (works on KVIZBOX too!)
     setInterval(() => {
-      const codeEl = document.querySelector(cfg?.codeEl || '#lb-code');
+      const codeEl = document.querySelector(cfg?.codeEl || '#lb-code, #lobby-room-code');
       const c = codeEl ? codeEl.textContent.trim().toUpperCase() : '';
       if (/^[A-Z0-9]{4}$/.test(c)) ensureLiveJoined(c);
     }, 1200);
@@ -1336,8 +1402,11 @@
     });
     dock.querySelectorAll('.pa-react-btn').forEach(b => b.onclick = () => {
       const emoji = b.dataset.e;
-      if (plSock && joinedRoomKey) plSock.emit('pl:react', { emoji });
-      else spawnFloatingEmoji(emoji, getStored().name || 'Te');
+      const s = getGlobalLiveSocket();
+      const st = getStored();
+      const sender = `${st.avatar || '🦊'} ${st.name || 'Vendég'}`;
+      if (s) s.emit('pl:react', { emoji, name: sender });
+      if (!joinedRoomKey) spawnFloatingEmoji(emoji, sender);
     });
     dock.querySelectorAll('.pa-chat-qbtn').forEach(b => b.onclick = () => {
       if (plSock && joinedRoomKey) plSock.emit('pl:chat', { text: b.textContent });
@@ -1465,8 +1534,7 @@
     if (globalLiveSock || typeof window.io !== 'function') return globalLiveSock;
     globalLiveSock = window.io('/party-live');
     globalLiveSock.on('pl:fireworks', d => {
-      celebrate(); setTimeout(celebrate, 900);
-      showBotToast(d?.title || '🎆 BOLDOG ÚJ ÉVET! 🥂');
+      launchPhoneFireworks(d?.title || '🎆 BOLDOG ÚJ ÉVET! 🥂');
     });
     globalLiveSock.on('pl:sfx', d => { if (d?.sound) playPartySfx(d.sound); });
     globalLiveSock.on('pl:push_game', d => showPushGameBanner(d));

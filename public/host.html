@@ -257,6 +257,7 @@
     function unlockAdmin(tok) {
       adminToken = tok;
       sessionStorage.setItem(TOKEN_KEY, tok);
+      sock.auth = { adminToken: tok };
       $('login-gate').classList.add('hidden');
       $('admin-app').classList.remove('hidden');
       sock.emit('pl:admin_auth', { adminToken });
@@ -516,8 +517,9 @@
       });
     };
     $('btn-fireworks').onclick = () => {
+      if ($('chk-pc-sfx').checked) { playLocalSfx('champagne'); setTimeout(() => playLocalSfx('victory'), 350); }
       sock.emit('pl:fireworks', { title: '🎆 BOLDOG ÚJ ÉVET! 🥂' }, res => {
-        if (res?.ok) toast('🎆 Tűzijáték elindítva minden kijelzőn!');
+        if (res?.ok) toast('🎆 Tűzijáték elindítva a TV-n és minden telefonon!');
       });
     };
 

@@ -1,5 +1,5 @@
-// PARTYBOX lightweight network-first service worker for PWA installability
-const CACHE_NAME = 'partybox-shell-v1';
+// PARTYBOX lightweight network-only pass-through service worker for PWA installability (never serves stale JS/HTML)
+const CACHE_NAME = 'partybox-shell-v2';
 
 self.addEventListener('install', event => {
   self.skipWaiting();

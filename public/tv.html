@@ -228,6 +228,10 @@
     fetch('/api/network-info').then(r => r.json()).then(d => {
       if (d?.lanUrl && ['localhost', '127.0.0.1'].includes(location.hostname)) baseUrl = d.lanUrl;
       loadQR('qr-main', 'url-main', baseUrl);
+      if (curTvState?.mode === 'game' && curTvState.featuredGame) {
+        const rc = (curTvState.featuredGame.roomCode || '').trim().toUpperCase();
+        loadQR('qr-game', 'url-game', `${baseUrl}/${curTvState.featuredGame.id}.html${rc ? '?room=' + rc : ''}`);
+      }
     }).catch(() => loadQR('qr-main', 'url-main', baseUrl));
 
     function loadQR(imgId, urlId, url) {

@@ -1689,11 +1689,12 @@ plNsp.on('connection', socket => {
     emitPLStats();
   });
 
-  socket.on('pl:react', ({ emoji } = {}) => {
+  socket.on('pl:react', ({ emoji, name } = {}) => {
     if (!ALLOWED_EMOJIS.has(emoji)) return;
-    if (curKey) plNsp.to(curKey).emit('pl:react', { emoji, name: myName });
+    const sender = String(name || myName || 'Vendég').trim().slice(0, 24);
+    if (curKey) plNsp.to(curKey).emit('pl:react', { emoji, name: sender });
     // Always mirror reactions to the Big-Screen TV room!
-    plNsp.to('TV_SCREEN').emit('pl:react', { emoji, name: myName });
+    plNsp.to('TV_SCREEN').emit('pl:react', { emoji, name: sender });
   });
 
   socket.on('pl:chat', ({ text } = {}) => {
