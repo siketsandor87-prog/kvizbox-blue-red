@@ -996,6 +996,15 @@ const LYRIC_QUESTIONS = [
   { artist: 'Kovács Kati — Most kéne abbahagyni', line: '„Most kéne abbahagyni, elfutni, elrohanni...”', a: ['Érzem, hogy holnap már többé nem lehet.', 'Mert már túl késő visszafordulni.', 'De a szívem még mindig visszahúz.', 'Elfelejteni minden régi szép szót.'] },
   { artist: 'Omega — Petróleumlámpa', line: '„Petróleumlámpa...”', a: ['Milyen szép a lángja!', 'Világít az éjben!', 'Fénye messze látszik!', 'Ég az asztalomon!'] }
 ];
+{
+  const seenL = new Set(LYRIC_QUESTIONS.map(l => l.artist.toLowerCase()));
+  for (const extra of readJsonSafe('lyrics_extra.json', [])) {
+    if (extra?.artist && extra?.line && Array.isArray(extra.a) && extra.a.length === 4 && !seenL.has(extra.artist.toLowerCase())) {
+      seenL.add(extra.artist.toLowerCase());
+      LYRIC_QUESTIONS.push(extra);
+    }
+  }
+}
 
 function attachLyricsServer(io) {
   const nsp = io.of('/lyrics');
@@ -1119,7 +1128,7 @@ function attachLyricsServer(io) {
 
     socket.on('ly:settings', (patch = {}) => {
       if (!currentRoom || currentRoom.hostId !== socket.id || currentRoom.phase !== 'lobby') return;
-      if ([8, 10, 15].includes(Number(patch.totalQ))) currentRoom.settings.totalQ = Number(patch.totalQ);
+      if ([8, 10, 15, 20, 30].includes(Number(patch.totalQ))) currentRoom.settings.totalQ = Number(patch.totalQ);
       if ([15, 20, 30].includes(Number(patch.timeLimit))) currentRoom.settings.timeLimit = Number(patch.timeLimit);
       broadcast(currentRoom);
     });
