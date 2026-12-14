@@ -977,6 +977,26 @@
         border: 1px solid rgba(255,255,255,0.08); font-size: 0.85rem; font-weight: 700;
       }
       .pa-cup-row:first-child { background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.45); }
+      .pa-push-bar {
+        position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 9997;
+        width: min(460px, 94vw); padding: 14px 16px; border-radius: 18px;
+        background: linear-gradient(135deg, rgba(16,22,52,0.98), rgba(10,16,38,0.98));
+        border: 2px solid #78d624; box-shadow: 0 20px 50px rgba(0,0,0,0.75), 0 0 28px rgba(120,214,36,0.35);
+        color: #fff; display: flex; flex-direction: column; gap: 10px;
+      }
+      .pa-push-go {
+        display: block; text-align: center; text-decoration: none; padding: 11px 16px;
+        border-radius: 12px; background: linear-gradient(135deg,#78d624,#16a34a);
+        color: #041208; font-weight: 900; font-size: 0.92rem;
+      }
+      .pa-poll-opt {
+        width: 100%; text-align: left; padding: 11px 14px; border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06);
+        color: #f8fafc; font-weight: 800; font-size: 0.88rem; cursor: pointer;
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      }
+      .pa-poll-opt:hover { border-color: #38bdf8; background: rgba(56,189,248,0.18); }
+      .pa-poll-opt.voted { border-color: #78d624; background: rgba(120,214,36,0.22); }
     `;
     document.head.appendChild(st);
   }
@@ -1240,7 +1260,8 @@
       joinedRoomKey = key;
       sessionStorage.setItem(lastRoomKey, code);
       if (!plSock) {
-        plSock = window.io('/party-live');
+        plSock = getGlobalLiveSocket();
+        if (!plSock) return;
         plSock.on('pl:react', d => spawnFloatingEmoji(d.emoji, d.name));
         plSock.on('pl:chat_history', d => {
           const box = $('pa-chat-msgs');
@@ -1283,14 +1304,6 @@
           showBotToast(`🚪 ${d?.by || 'A házigazda'} eltávolított a szobából.`);
           sessionStorage.removeItem(lastRoomKey);
           setTimeout(() => location.reload(), 1400);
-        });
-        plSock.on('pl:fireworks', d => {
-          celebrate();
-          setTimeout(celebrate, 900);
-          showBotToast(d?.title || '🎆 BOLDOG ÚJ ÉVET! 🥂');
-        });
-        plSock.on('pl:sfx', d => {
-          if (d?.sound) playPartySfx(d.sound);
         });
       }
       const st = getStored();
@@ -1384,23 +1397,93 @@
     openCupModal
   };
 
+  let globalLiveSock = null;
+  let myPollVote = { pollId: '', idx: -1 };
+
+  function showPushGameBanner(d) {
+    if (!d?.id) return;
+    let el = document.getElementById('pa-push-bar');
+    if (el) el.remove();
+    el = document.createElement('div');
+    el.id = 'pa-push-bar';
+    el.className = 'pa-push-bar';
+    const url = `/${d.id}.html${d.roomCode ? '?room=' + encodeURIComponent(d.roomCode) : ''}`;
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="font-weight:900;font-size:0.95rem;">🚀 A házigazda elindította: ${d.icon || '🎮'} ${String(d.title || d.id).replace(/[<>&]/g, '')}${d.roomCode ? ` <span style="color:#bef264;">(${d.roomCode})</span>` : ''}</div>
+        <button type="button" style="background:none;border:none;color:#cbd5e1;font-weight:900;cursor:pointer;font-size:1rem;">✕</button>
+      </div>
+      <a class="pa-push-go" href="${url}">🎮 BELÉPÉS EGY KATTINTÁSSAL →</a>
+    `;
+    el.querySelector('button').onclick = () => el.remove();
+    document.body.appendChild(el);
+    playPartySfx('victory');
+  }
+
+  function showLivePollModal(p) {
+    if (!p) return;
+    let modal = document.getElementById('pa-poll-modal');
+    if (!modal) {
+      if (!p.open) return;
+      modal = document.createElement('div');
+      modal.id = 'pa-poll-modal';
+      modal.className = 'pa-rmodal-bg';
+      modal.innerHTML = `
+        <div class="pa-rmodal">
+          <button type="button" class="pa-rmodal-x" aria-label="Bezárás">✕</button>
+          <div class="pa-rmodal-grp">🗳️ ÉLŐ SZAVAZÁS</div>
+          <h3 class="pa-rmodal-title">Mit játsszunk következőnek? <span id="pa-poll-tm" style="color:#fde047;"></span></h3>
+          <div id="pa-poll-opts" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+        </div>`;
+      modal.querySelector('.pa-rmodal-x').onclick = () => modal.classList.remove('open');
+      document.body.appendChild(modal);
+    }
+    if (p.open && myPollVote.pollId !== p.id) {
+      myPollVote = { pollId: p.id, idx: -1 };
+      modal.classList.add('open');
+    }
+    modal.querySelector('#pa-poll-tm').textContent = p.open ? `(${p.timeLeft} mp)` : '🏆 KÉSZ!';
+    const box = modal.querySelector('#pa-poll-opts');
+    box.innerHTML = p.options.map((o, i) => {
+      const pct = p.total ? Math.round((o.votes / p.total) * 100) : 0;
+      const voted = myPollVote.pollId === p.id && myPollVote.idx === i;
+      return `<button type="button" class="pa-poll-opt ${voted ? 'voted' : ''}" data-i="${i}"><span>${o.icon} ${String(o.title).replace(/[<>&]/g, '')}</span><span style="color:#bef264;">${o.votes} (${pct}%)</span></button>`;
+    }).join('');
+    if (p.open) {
+      box.querySelectorAll('.pa-poll-opt').forEach(b => b.onclick = () => {
+        const idx = Number(b.dataset.i);
+        myPollVote = { pollId: p.id, idx };
+        globalLiveSock?.emit('pl:poll_vote', { pollId: p.id, idx });
+        showBotToast('✅ Szavazat elküldve!');
+      });
+    } else {
+      setTimeout(() => modal.classList.remove('open'), 4500);
+    }
+  }
+
+  function getGlobalLiveSocket() {
+    if (globalLiveSock || typeof window.io !== 'function') return globalLiveSock;
+    globalLiveSock = window.io('/party-live');
+    globalLiveSock.on('pl:fireworks', d => {
+      celebrate(); setTimeout(celebrate, 900);
+      showBotToast(d?.title || '🎆 BOLDOG ÚJ ÉVET! 🥂');
+    });
+    globalLiveSock.on('pl:sfx', d => { if (d?.sound) playPartySfx(d.sound); });
+    globalLiveSock.on('pl:push_game', d => showPushGameBanner(d));
+    globalLiveSock.on('pl:poll_state', p => showLivePollModal(p));
+    return globalLiveSock;
+  }
+
   function boot() {
     registerPwa();
     initTelemetry();
     if (!document.body.dataset.partyHub) {
       enhanceGamePage();
       initPartyLiveAndReconnect();
+      getGlobalLiveSocket();
     } else {
       injectStyles();
-      // On Main Hub, also listen for live Fireworks & All-Phones Soundboard!
-      if (typeof window.io === 'function') {
-        const hubSock = window.io('/party-live');
-        hubSock.on('pl:fireworks', d => {
-          celebrate(); setTimeout(celebrate, 900);
-          showBotToast(d?.title || '🎆 BOLDOG ÚJ ÉVET! 🥂');
-        });
-        hubSock.on('pl:sfx', d => { if (d?.sound) playPartySfx(d.sound); });
-      }
+      getGlobalLiveSocket();
     }
   }
 

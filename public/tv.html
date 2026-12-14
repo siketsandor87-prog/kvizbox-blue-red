@@ -91,6 +91,15 @@
       border:2px solid rgba(255,255,255,0.28); box-shadow:0 24px 70px rgba(0,0,0,0.6);
     }
 
+    /* LIVE POLL VIEW */
+    .poll-card { width:100%; max-width:1040px; gap:18px; }
+    .poll-bars { width:100%; display:flex; flex-direction:column; gap:14px; }
+    .poll-row { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:14px 18px; }
+    .poll-row.win { border-color:#facc15; background:rgba(250,204,21,0.14); box-shadow:0 0 28px rgba(250,204,21,0.25); }
+    .poll-row-top { display:flex; justify-content:space-between; align-items:center; font-size:clamp(1.1rem,2.2vw,1.65rem); font-weight:900; margin-bottom:8px; }
+    .poll-track { height:18px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden; }
+    .poll-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#78d624,#38bdf8); transition:width 0.4s ease; }
+
     /* FLOATING EMOJI REACTIONS & FIREWORKS */
     .tv-float-emoji {
       position:fixed; bottom:30px; font-size:3.6rem; pointer-events:none; z-index:50;
@@ -189,6 +198,18 @@
       <section id="view-message" class="tv-view">
         <div id="msg-banner" class="msg-banner">🎉 BULI VAN!</div>
       </section>
+
+      <!-- 6. LIVE GAME POLL -->
+      <section id="view-poll" class="tv-view">
+        <div class="tv-card poll-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:12px;">
+            <div class="cup-title" style="margin:0;">🗳️ MIT JÁTSSZUNK KÖVETKEZŐNEK?</div>
+            <div id="poll-timer" class="tv-clock" style="color:#fde047;">20 mp</div>
+          </div>
+          <div id="poll-bars" class="poll-bars"></div>
+          <div id="poll-foot" style="font-size:1.05rem;color:#cbd5e1;font-weight:800;">Szavazz a telefonodon! 📱</div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -222,6 +243,9 @@
       $('btn-audio').classList.remove('muted');
     }
     $('btn-audio').onclick = ensureAudio;
+    document.addEventListener('pointerdown', ensureAudio, { once: true });
+    // Keep Render server awake while TV screen is open
+    setInterval(() => fetch('/api/health').catch(() => {}), 4 * 60 * 1000);
     $('btn-fs').onclick = () => {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
       else document.exitFullscreen?.();
@@ -312,11 +336,34 @@
         : '<div style="text-align:center;color:#94a3b8;font-size:1.15rem;margin-top:40px;">Még nincs rögzített győzelem ma este — induljon a buli! 🎉</div>';
     }
 
-    function applyTvState(st, lb) {
+    function renderPoll(p) {
+      if (!p) return;
+      $('poll-timer').textContent = p.open ? `⏱️ ${p.timeLeft} mp` : '🏆 LEZÁRVA!';
+      const maxV = Math.max(0, ...p.options.map(o => o.votes));
+      $('poll-bars').innerHTML = p.options.map(o => {
+        const pct = p.total ? Math.round((o.votes / p.total) * 100) : 0;
+        const isWin = !p.open && o.votes === maxV && maxV > 0;
+        return `
+          <div class="poll-row ${isWin ? 'win' : ''}">
+            <div class="poll-row-top">
+              <span>${isWin ? '👑 ' : ''}${o.icon} ${String(o.title).replace(/[<>&]/g, '')}</span>
+              <span style="color:#bef264;">${o.votes} szavazat (${pct}%)</span>
+            </div>
+            <div class="poll-track"><div class="poll-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join('');
+      const winner = !p.open && maxV > 0 ? p.options.find(o => o.votes === maxV) : null;
+      $('poll-foot').textContent = p.open
+        ? `📱 Összesen ${p.total} szavazat érkezett — szavazz a telefonodon!`
+        : (winner ? `🎉 A KÖVETKEZŐ JÁTÉK: ${winner.icon} ${winner.title}!` : 'Lejárt a szavazás!');
+    }
+
+    function applyTvState(st, lb, poll) {
       curTvState = st;
-      ['welcome', 'game', 'countdown', 'wheel', 'message'].forEach(m => {
+      ['welcome', 'game', 'countdown', 'wheel', 'message', 'poll'].forEach(m => {
         $('view-' + m).classList.toggle('active', st.mode === m);
       });
+      if (poll) renderPoll(poll);
       $('welcome-banner').textContent = st.bannerText || '🎉 52 játék telefonról, telepítés nélkül!';
       $('msg-banner').textContent = st.messageText || st.bannerText || '🎉 BULI VAN!';
       $('cd-title').textContent = st.countdownTitle || '🎆 VISSZASZÁMLÁLÁS ÉJFÉLIG';
@@ -376,12 +423,17 @@
       const now = new Date();
       $('tv-clock').textContent = now.toLocaleTimeString('hu-HU');
       if (curTvState?.mode === 'countdown' && curTvState.countdownTarget) {
-        const diff = Math.max(0, new Date(curTvState.countdownTarget).getTime() - now.getTime());
+        const targetMs = typeof curTvState.countdownTarget === 'number'
+          ? curTvState.countdownTarget
+          : new Date(curTvState.countdownTarget).getTime();
+        if (isNaN(targetMs)) { $('cd-digits').textContent = '00:00:00'; return; }
+        const diff = Math.max(0, targetMs - now.getTime());
         const totalSec = Math.floor(diff / 1000);
-        const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        const days = Math.floor(totalSec / 86400);
+        const h = String(Math.floor((totalSec % 86400) / 3600)).padStart(2, '0');
         const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
         const s = String(totalSec % 60).padStart(2, '0');
-        $('cd-digits').textContent = `${h}:${m}:${s}`;
+        $('cd-digits').textContent = days > 0 ? `${days}n ${h}:${m}:${s}` : `${h}:${m}:${s}`;
         if (totalSec <= 10 && totalSec > 0) playSfx('tick');
         if (totalSec === 0 && !firedMidnight) {
           firedMidnight = true;
@@ -395,8 +447,9 @@
     sock.on('connect', () => sock.emit('pl:join', { roomKey: 'TV_SCREEN', name: 'TV Kivetítő' }));
     sock.on('pl:tv_state', d => {
       if (d?.wheelPacks) wheelPacks = d.wheelPacks;
-      if (d?.tvState) applyTvState(d.tvState, d.leaderboard);
+      if (d?.tvState) applyTvState(d.tvState, d.leaderboard, d.poll);
     });
+    sock.on('pl:poll_state', p => renderPoll(p));
     sock.on('pl:cup_update', d => { if (d?.leaderboard) renderCup(d.leaderboard); });
     sock.on('pl:sfx', d => { if (d?.sound) playSfx(d.sound); });
     sock.on('pl:fireworks', d => launchFireworks(d?.title));

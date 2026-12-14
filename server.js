@@ -1642,6 +1642,13 @@ const plNsp = io.of('/party-live');
 const plRooms = new Map(); // roomKey -> { members: Map<socketId, { id, name, isHost }>, chat: [] }
 const ALLOWED_EMOJIS = new Set(['👏', '😂', '🔥', '😱', '🤯', '💀', '🍻', '🎉', '❤️', '👑']);
 
+let activePoll = null;
+function activePollPublic() {
+  if (!activePoll) return null;
+  const total = activePoll.options.reduce((s, o) => s + o.votes, 0);
+  return { id: activePoll.id, open: activePoll.open, timeLeft: activePoll.timeLeft, total, options: activePoll.options };
+}
+
 function emitPLStats() {
   const tvCount = plNsp.adapter.rooms.get('TV_SCREEN')?.size || 0;
   const totalOnline = plNsp.sockets.size;
@@ -1659,7 +1666,8 @@ plNsp.on('connection', socket => {
   let myName = 'Vendég';
 
   // Send current TV state on connect (used by /tv.html & /host.html)
-  socket.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS });
+  socket.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS, poll: activePollPublic() });
+  if (activePoll?.open) socket.emit('pl:poll_state', activePollPublic());
   emitPLStats();
 
   socket.on('pl:join', ({ roomKey, name, isHost } = {}) => {
@@ -1713,49 +1721,122 @@ plNsp.on('connection', socket => {
     emitPLMembers(curKey);
   });
 
-  // Admin -> TV & Phones controls (strictly protected by signed adminToken!)
+  // Admin -> TV & Phones controls (strictly protected by signed adminToken with explicit ack!)
   let isAuthedAdmin = verifyAdminToken(socket.handshake?.auth?.adminToken);
   socket.on('pl:admin_auth', ({ adminToken } = {}, cb) => {
     isAuthedAdmin = verifyAdminToken(adminToken);
     if (typeof cb === 'function') cb({ ok: isAuthedAdmin });
   });
 
-  socket.on('pl:tv_update', patch => {
-    if (!isAuthedAdmin || !patch || typeof patch !== 'object') return;
-    if (['welcome', 'game', 'countdown', 'wheel', 'message'].includes(patch.mode)) tvState.mode = patch.mode;
+  function requireAdmin(cb) {
+    if (!isAuthedAdmin) {
+      socket.emit('pl:admin_denied', { error: 'Lejárt vagy hiányzó admin belépés!' });
+      if (typeof cb === 'function') cb({ ok: false, error: 'Nincs admin jogosultság!' });
+      return false;
+    }
+    return true;
+  }
+
+  socket.on('pl:tv_update', (patch, cb) => {
+    if (!requireAdmin(cb) || !patch || typeof patch !== 'object') return;
+    if (['welcome', 'game', 'countdown', 'wheel', 'message', 'poll'].includes(patch.mode)) tvState.mode = patch.mode;
     if (typeof patch.bannerText === 'string') tvState.bannerText = patch.bannerText.trim().slice(0, 120);
     if (typeof patch.messageText === 'string') tvState.messageText = patch.messageText.trim().slice(0, 120);
     if (patch.featuredGame !== undefined) tvState.featuredGame = patch.featuredGame;
-    if (typeof patch.countdownTarget === 'string') tvState.countdownTarget = patch.countdownTarget;
+    if (typeof patch.countdownTarget === 'string' || typeof patch.countdownTarget === 'number') tvState.countdownTarget = patch.countdownTarget;
     if (typeof patch.countdownTitle === 'string') tvState.countdownTitle = patch.countdownTitle.trim().slice(0, 60);
     if (['family', 'party18'].includes(patch.wheelPack)) tvState.wheelPack = patch.wheelPack;
-    plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS });
+    plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS, poll: activePollPublic() });
+    if (typeof cb === 'function') cb({ ok: true });
   });
 
-  socket.on('pl:sfx', ({ sound, allPhones } = {}) => {
-    if (!isAuthedAdmin) return;
+  socket.on('pl:sfx', ({ sound, allPhones } = {}, cb) => {
+    if (!requireAdmin(cb)) return;
     const allowed = ['drumroll', 'fail', 'applause', 'airhorn', 'champagne', 'drama', 'victory', 'tick'];
     if (!allowed.includes(sound)) return;
     if (allPhones) plNsp.emit('pl:sfx', { sound });
     else plNsp.to('TV_SCREEN').emit('pl:sfx', { sound });
+    if (typeof cb === 'function') cb({ ok: true });
   });
 
-  socket.on('pl:wheel_spin', ({ pack, playerName } = {}) => {
-    if (!isAuthedAdmin) return;
+  socket.on('pl:wheel_spin', ({ pack, playerName } = {}, cb) => {
+    if (!requireAdmin(cb)) return;
     const pKey = ['family', 'party18'].includes(pack) ? pack : tvState.wheelPack;
     const list = WHEEL_PACKS[pKey];
     const idx = Math.floor(Math.random() * list.length);
     tvState.mode = 'wheel';
     tvState.wheelPack = pKey;
     tvState.wheelLast = { idx, text: list[idx], playerName: String(playerName || '').trim().slice(0, 22), ts: Date.now() };
-    // Emit tv_state FIRST so TV switches to wheel view BEFORE starting the spin animation!
-    plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS });
+    plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS, poll: activePollPublic() });
     plNsp.emit('pl:wheel_spin', { pack: pKey, idx, text: list[idx], playerName: tvState.wheelLast.playerName, items: list });
+    if (typeof cb === 'function') cb({ ok: true, text: list[idx] });
   });
 
-  socket.on('pl:fireworks', ({ title } = {}) => {
-    if (!isAuthedAdmin) return;
+  socket.on('pl:fireworks', ({ title } = {}, cb) => {
+    if (!requireAdmin(cb)) return;
     plNsp.emit('pl:fireworks', { title: String(title || '🎆 BOLDOG ÚJ ÉVET! 🥂').slice(0, 60) });
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  // Feature #1: Push-to-Phones ("Mindenki ugorjon át ide!")
+  socket.on('pl:push_game', ({ id, title, icon, roomCode } = {}, cb) => {
+    if (!requireAdmin(cb)) return;
+    const cleanId = String(id || '').replace(/[^a-z0-9_-]/gi, '').toLowerCase();
+    if (!cleanId) return;
+    const rc = String(roomCode || '').trim().toUpperCase().slice(0, 4);
+    const payload = { id: cleanId, title: String(title || cleanId.toUpperCase()).slice(0, 40), icon: String(icon || '🎮').slice(0, 6), roomCode: rc };
+    tvState.mode = 'game';
+    tvState.featuredGame = payload;
+    plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS, poll: activePollPublic() });
+    plNsp.emit('pl:push_game', payload);
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  // Feature #2: Live "Next Game" Poll on TV + Phones
+  socket.on('pl:poll_start', ({ options, durationSec } = {}, cb) => {
+    if (!requireAdmin(cb)) return;
+    if (!Array.isArray(options) || options.length < 2) return;
+    if (activePoll?.timer) clearInterval(activePoll.timer);
+    const sec = Math.max(10, Math.min(60, Number(durationSec) || 20));
+    activePoll = {
+      id: 'poll_' + Date.now(),
+      open: true,
+      timeLeft: sec,
+      options: options.slice(0, 4).map(o => ({
+        id: String(o.id || ''),
+        title: String(o.title || o.id || '').slice(0, 36),
+        icon: String(o.icon || '🎮').slice(0, 6),
+        votes: 0
+      })),
+      voters: new Map(),
+      timer: null
+    };
+    tvState.mode = 'poll';
+    plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS, poll: activePollPublic() });
+    plNsp.emit('pl:poll_state', activePollPublic());
+    activePoll.timer = setInterval(() => {
+      if (!activePoll) return;
+      activePoll.timeLeft--;
+      if (activePoll.timeLeft <= 0) {
+        clearInterval(activePoll.timer);
+        activePoll.timer = null;
+        activePoll.open = false;
+        plNsp.to('TV_SCREEN').emit('pl:sfx', { sound: 'victory' });
+      }
+      plNsp.emit('pl:poll_state', activePollPublic());
+    }, 1000);
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
+  socket.on('pl:poll_vote', ({ pollId, idx } = {}) => {
+    if (!activePoll || !activePoll.open || activePoll.id !== pollId) return;
+    const i = Number(idx);
+    if (isNaN(i) || i < 0 || i >= activePoll.options.length) return;
+    const prev = activePoll.voters.get(socket.id);
+    if (prev !== undefined && activePoll.options[prev]) activePoll.options[prev].votes = Math.max(0, activePoll.options[prev].votes - 1);
+    activePoll.voters.set(socket.id, i);
+    activePoll.options[i].votes++;
+    plNsp.emit('pl:poll_state', activePollPublic());
   });
 
   socket.on('disconnect', () => {
@@ -1814,6 +1895,22 @@ app.post('/api/cup/win', (req, res) => {
   const payload = { ok: true, leaderboard: getCupLeaderboard(), history: partyCup.history.slice(-15).reverse() };
   plNsp.emit('pl:cup_update', payload);
   res.json(payload);
+});
+
+app.delete('/api/cup/player/:name', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
+  const name = decodeURIComponent(String(req.params.name || '')).trim();
+  if (partyCup.players[name]) {
+    delete partyCup.players[name];
+    savePartyCup();
+  }
+  const payload = { ok: true, leaderboard: getCupLeaderboard(), history: partyCup.history.slice(-15).reverse() };
+  plNsp.emit('pl:cup_update', payload);
+  res.json(payload);
+});
+
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, uptime: Math.floor(process.uptime()), online: plNsp.sockets.size });
 });
 
 app.post('/api/cup/reset', (req, res) => {
