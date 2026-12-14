@@ -45,18 +45,27 @@
 
     handCnt: document.getElementById('rm-hand-cnt'),
     myHandEl: document.getElementById('rm-my-hand'),
-    btnSortRank: document.getElementById('rm-sort-rank'),
-    btnSortSuit: document.getElementById('rm-sort-suit'),
+    btnAutoSort: document.getElementById('rm-btn-autosort'),
     btnClearSel: document.getElementById('rm-clear-sel'),
     btnMeld: document.getElementById('rm-btn-meld'),
     btnDiscard: document.getElementById('rm-btn-discard')
   };
 
+  const SORT_MODES = [
+    { id: 'smart_runs', btn: '✨ Rendezés: Okos sorok', toast: '✨ Rendezés: Okos sorok előre (kék = sor, zöld = szett)' },
+    { id: 'smart_sets', btn: '🧩 Rendezés: Okos szettek', toast: '🧩 Rendezés: Okos szettek előre (zöld = szett, kék = sor)' },
+    { id: 'suit_asc',   btn: '♠️ Rendezés: Szín szerint', toast: '♠️ Rendezés: Szín és érték szerint (növekvő)' },
+    { id: 'rank_asc',   btn: '🔢 Rendezés: Érték ↑', toast: '🔢 Rendezés: Érték szerint növekvő (2 → A)' },
+    { id: 'rank_desc',  btn: '💎 Rendezés: Érték ↓', toast: '💎 Rendezés: Nagy lapok előre (Joker, A → 2)' }
+  ];
+
   let myId = null;
   let state = null;
   let myHand = [];
   let selectedUids = new Set();
-  let sortMode = 'rank'; // 'rank' | 'suit'
+  let sortModeIdx = 0;
+  let meldVisualMeta = new Map(); // uid -> { type: 'run'|'set', isEnd: boolean }
+  let animateSortNext = false;
   let lastPhase = null;
   let networkInfo = { lanUrl: window.location.origin };
 
@@ -102,16 +111,195 @@
   }
 
   const SUIT_ORDER = { '♠': 1, '♥': 2, '♣': 3, '♦': 4, '🃏': 5 };
-  function sortHandCards() {
-    myHand.sort((a, b) => {
-      if (a.isJoker !== b.isJoker) return a.isJoker ? 1 : -1;
-      if (sortMode === 'suit') {
-        if (a.s !== b.s) return (SUIT_ORDER[a.s] || 9) - (SUIT_ORDER[b.s] || 9);
-        return a.r - b.r;
+
+  function cmpSuitAsc(a, b) {
+    if (a.isJoker !== b.isJoker) return a.isJoker ? 1 : -1;
+    if (a.s !== b.s) return (SUIT_ORDER[a.s] || 9) - (SUIT_ORDER[b.s] || 9);
+    return a.r - b.r;
+  }
+  function cmpRankAsc(a, b) {
+    if (a.isJoker !== b.isJoker) return a.isJoker ? 1 : -1;
+    if (a.r !== b.r) return a.r - b.r;
+    return (SUIT_ORDER[a.s] || 9) - (SUIT_ORDER[b.s] || 9);
+  }
+  function cmpRankDesc(a, b) {
+    if (a.isJoker !== b.isJoker) return a.isJoker ? -1 : 1;
+    if (a.r !== b.r) return b.r - a.r;
+    return (SUIT_ORDER[a.s] || 9) - (SUIT_ORDER[b.s] || 9);
+  }
+
+  function smartOrganizeHand(cards, setsFirst) {
+    const used = new Set();
+    const groups = [];
+    const jokers = cards.filter(c => c.isJoker);
+    const takeJoker = () => {
+      const jk = jokers.find(j => !used.has(j.uid));
+      if (jk) used.add(jk.uid);
+      return jk || null;
+    };
+
+    const extractPureRuns = () => {
+      for (const suit of ['♠', '♥', '♣', '♦']) {
+        let found = true;
+        while (found) {
+          found = false;
+          const avail = cards.filter(c => !c.isJoker && !used.has(c.uid) && c.s === suit);
+          if (avail.length < 3) break;
+          // Build map rank -> first available card; also allow Ace as 1
+          const byVal = new Map();
+          for (const c of avail) {
+            if (!byVal.has(c.r)) byVal.set(c.r, c);
+            if (c.r === 14 && !byVal.has(1)) byVal.set(1, c);
+          }
+          // Find longest consecutive run
+          let bestRun = [];
+          for (let start = 1; start <= 12; start++) {
+            if (!byVal.has(start)) continue;
+            const run = [];
+            const runUids = new Set();
+            let v = start;
+            while (byVal.has(v) && !runUids.has(byVal.get(v).uid)) {
+              const card = byVal.get(v);
+              run.push(card);
+              runUids.add(card.uid);
+              v++;
+            }
+            if (run.length >= 3 && run.length > bestRun.length) {
+              bestRun = run;
+            }
+          }
+          if (bestRun.length >= 3) {
+            bestRun.forEach(c => used.add(c.uid));
+            groups.push({ type: 'run', cards: bestRun });
+            found = true;
+          }
+        }
       }
-      if (a.r !== b.r) return a.r - b.r;
-      return (SUIT_ORDER[a.s] || 9) - (SUIT_ORDER[b.s] || 9);
-    });
+    };
+
+    const extractPureSets = () => {
+      for (let r = 14; r >= 2; r--) {
+        let found = true;
+        while (found) {
+          found = false;
+          const avail = cards.filter(c => !c.isJoker && !used.has(c.uid) && c.r === r);
+          const bySuit = new Map();
+          for (const c of avail) {
+            if (!bySuit.has(c.s)) bySuit.set(c.s, c);
+          }
+          if (bySuit.size >= 3) {
+            const setCards = [...bySuit.values()].sort(cmpSuitAsc);
+            setCards.forEach(c => used.add(c.uid));
+            groups.push({ type: 'set', cards: setCards });
+            found = true;
+          }
+        }
+      }
+    };
+
+    const extractJokerRuns = () => {
+      for (const suit of ['♠', '♥', '♣', '♦']) {
+        let found = true;
+        while (found) {
+          found = false;
+          if (!jokers.some(j => !used.has(j.uid))) return;
+          const avail = cards.filter(c => !c.isJoker && !used.has(c.uid) && c.s === suit);
+          if (avail.length < 2) break;
+          const byVal = new Map();
+          for (const c of avail) {
+            if (!byVal.has(c.r)) byVal.set(c.r, c);
+            if (c.r === 14 && !byVal.has(1)) byVal.set(1, c);
+          }
+          let best = null;
+          for (let v = 1; v <= 13; v++) {
+            const c1 = byVal.get(v);
+            if (!c1) continue;
+            // Case A: v and v+2 with 1 gap (e.g. 5, [Joker], 7)
+            const cGap = byVal.get(v + 2);
+            if (cGap && cGap.uid !== c1.uid) {
+              best = [c1, 'JOKER', cGap];
+              break;
+            }
+            // Case B: v and v+1 adjacent (e.g. 5, 6, [Joker])
+            const cAdj = byVal.get(v + 1);
+            if (cAdj && cAdj.uid !== c1.uid) {
+              best = v + 1 < 14 ? [c1, cAdj, 'JOKER'] : ['JOKER', c1, cAdj];
+              break;
+            }
+          }
+          if (best) {
+            const jk = takeJoker();
+            if (!jk) return;
+            const runCards = best.map(item => (item === 'JOKER' ? jk : item));
+            runCards.forEach(c => used.add(c.uid));
+            groups.push({ type: 'run', cards: runCards });
+            found = true;
+          }
+        }
+      }
+    };
+
+    const extractJokerSets = () => {
+      for (let r = 14; r >= 2; r--) {
+        if (!jokers.some(j => !used.has(j.uid))) return;
+        const avail = cards.filter(c => !c.isJoker && !used.has(c.uid) && c.r === r);
+        const bySuit = new Map();
+        for (const c of avail) {
+          if (!bySuit.has(c.s)) bySuit.set(c.s, c);
+        }
+        if (bySuit.size === 2) {
+          const jk = takeJoker();
+          if (!jk) return;
+          const setCards = [...bySuit.values()].sort(cmpSuitAsc);
+          setCards.push(jk);
+          setCards.forEach(c => used.add(c.uid));
+          groups.push({ type: 'set', cards: setCards });
+        }
+      }
+    };
+
+    if (setsFirst) {
+      extractPureSets();
+      extractPureRuns();
+      extractJokerSets();
+      extractJokerRuns();
+    } else {
+      extractPureRuns();
+      extractPureSets();
+      extractJokerRuns();
+      extractJokerSets();
+    }
+
+    const leftovers = cards.filter(c => !used.has(c.uid)).sort(setsFirst ? cmpRankAsc : cmpSuitAsc);
+    const ordered = [];
+    const meta = new Map();
+    for (const g of groups) {
+      g.cards.forEach((c, idx) => {
+        ordered.push(c);
+        meta.set(c.uid, { type: g.type, isEnd: idx === g.cards.length - 1 });
+      });
+    }
+    for (const c of leftovers) ordered.push(c);
+    return { ordered, meta };
+  }
+
+  function sortHandCards() {
+    meldVisualMeta.clear();
+    const mode = SORT_MODES[sortModeIdx]?.id || 'smart_runs';
+    if (els.btnAutoSort) {
+      els.btnAutoSort.textContent = SORT_MODES[sortModeIdx].btn;
+    }
+    if (mode === 'smart_runs' || mode === 'smart_sets') {
+      const res = smartOrganizeHand(myHand, mode === 'smart_sets');
+      if (res.ordered.length === myHand.length) {
+        myHand = res.ordered;
+        meldVisualMeta = res.meta;
+        return;
+      }
+    }
+    if (mode === 'suit_asc') myHand.sort(cmpSuitAsc);
+    else if (mode === 'rank_desc') myHand.sort(cmpRankDesc);
+    else myHand.sort(cmpRankAsc);
   }
 
   function cardTileHTML(c, extra = '') {
@@ -128,8 +316,21 @@
       if (!validUids.has(uid)) selectedUids.delete(uid);
     }
 
+    const doAnim = animateSortNext;
+    animateSortNext = false;
+
     els.handCnt.textContent = myHand.length;
-    els.myHandEl.innerHTML = myHand.map(c => cardTileHTML(c, selectedUids.has(c.uid) ? 'selected' : '')).join('');
+    els.myHandEl.innerHTML = myHand.map((c, idx) => {
+      const extras = [];
+      if (selectedUids.has(c.uid)) extras.push('selected');
+      const m = meldVisualMeta.get(c.uid);
+      if (m) {
+        extras.push(m.type === 'run' ? 'in-meld-run' : 'in-meld-set');
+        if (m.isEnd && idx < myHand.length - 1) extras.push('meld-end');
+      }
+      if (doAnim) extras.push('sort-anim');
+      return cardTileHTML(c, extras.join(' '));
+    }).join('');
     els.myHandEl.querySelectorAll('.rm-card-tile').forEach(el => {
       el.addEventListener('click', () => {
         const uid = el.dataset.uid;
@@ -345,7 +546,12 @@
     });
   });
 
-  els.btnSortRank.addEventListener('click', () => { sortMode = 'rank'; renderMyHand(); });
-  els.btnSortSuit.addEventListener('click', () => { sortMode = 'suit'; renderMyHand(); });
+  els.btnAutoSort.addEventListener('click', () => {
+    sortModeIdx = (sortModeIdx + 1) % SORT_MODES.length;
+    animateSortNext = true;
+    window.kvizSound?.buttonClick('blue');
+    renderMyHand();
+    showToast(SORT_MODES[sortModeIdx].toast);
+  });
   els.btnClearSel.addEventListener('click', () => { selectedUids.clear(); renderMyHand(); });
 })();

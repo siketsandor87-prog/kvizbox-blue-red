@@ -319,17 +319,44 @@ html, body {
   flex-wrap: wrap;
   gap: 6px;
 }
-.rm-sort-btns { display: flex; gap: 5px; }
+.rm-sort-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .rm-mini-btn {
-  padding: 4px 9px;
+  padding: 5px 10px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   font-family: var(--font);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 800;
   cursor: pointer;
+  transition: transform 0.12s, background 0.15s, border-color 0.15s;
+}
+.rm-mini-btn:active { transform: scale(0.95); }
+.rm-sort-cycle-btn {
+  background: linear-gradient(135deg, rgba(255, 223, 94, 0.25), rgba(36, 229, 255, 0.22));
+  border-color: var(--gold);
+  color: #fff8d6;
+  box-shadow: 0 0 10px rgba(255, 223, 94, 0.25);
+}
+.rm-sort-cycle-btn:hover {
+  background: linear-gradient(135deg, rgba(255, 223, 94, 0.38), rgba(36, 229, 255, 0.32));
+}
+.rm-card-tile.in-meld-run {
+  border-bottom: 4px solid #24e5ff;
+}
+.rm-card-tile.in-meld-set {
+  border-bottom: 4px solid #2ed573;
+}
+.rm-card-tile.meld-end {
+  margin-right: 12px;
+}
+@keyframes rmSortPop {
+  0% { transform: translateY(6px) scale(0.94); opacity: 0.75; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.rm-card-tile.sort-anim {
+  animation: rmSortPop 0.22s ease-out both;
 }
 .rm-my-hand {
   display: flex;
