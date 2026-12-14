@@ -998,7 +998,7 @@ const LYRIC_QUESTIONS = [
 ];
 {
   const seenL = new Set(LYRIC_QUESTIONS.map(l => l.artist.toLowerCase()));
-  for (const extra of readJsonSafe('lyrics_extra.json', [])) {
+  for (const extra of [...readJsonSafe('lyrics_extra.json', []), ...readJsonSafe('lyrics_extra_2.json', [])]) {
     if (extra?.artist && extra?.line && Array.isArray(extra.a) && extra.a.length === 4 && !seenL.has(extra.artist.toLowerCase())) {
       seenL.add(extra.artist.toLowerCase());
       LYRIC_QUESTIONS.push(extra);
