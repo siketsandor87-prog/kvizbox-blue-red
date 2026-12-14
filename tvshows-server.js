@@ -6,6 +6,8 @@
 // All 3 support 1-player Solo Studio AND 2-30 player Team / Party modes!
 // ============================================================================
 
+const { buildDerivedBanks, readJsonSafe } = require('./content-expander');
+
 function genCode(map) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let c = '';
@@ -186,6 +188,15 @@ const WHEEL_PUZZLES = [
   { cat: 'Mindennapok', text: 'KIRÁNDULÁS A HEGYEKBEN' },
   { cat: 'Mindennapok', text: 'MOZIEST POPCORNNAL ÉS ÜDÍTŐVEL' }
 ];
+{
+  const seenW = new Set(WHEEL_PUZZLES.map(p => p.text.toUpperCase()));
+  for (const extra of readJsonSafe('wheel_extra.json', [])) {
+    if (extra?.cat && extra?.text && !seenW.has(extra.text.toUpperCase())) {
+      seenW.add(extra.text.toUpperCase());
+      WHEEL_PUZZLES.push(extra);
+    }
+  }
+}
 
 function attachWheelServer(io) {
   const nsp = io.of('/wheel');
@@ -910,6 +921,15 @@ const TALPON_CLUES = [
   { q: 'Fehér és fekete billentyűs hangszer', a: 'ZONGORA' },
   { q: 'A sakkjáték végső, nyerő állása', a: 'SAKKMATT' }
 ];
+{
+  const seenT = new Set(TALPON_CLUES.map(c => c.a.toUpperCase()));
+  for (const extra of buildDerivedBanks().talponExtra) {
+    if (!seenT.has(extra.a.toUpperCase())) {
+      seenT.add(extra.a.toUpperCase());
+      TALPON_CLUES.push(extra);
+    }
+  }
+}
 
 function makeLetterMask(word) {
   const chars = [...word];

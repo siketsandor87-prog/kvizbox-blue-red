@@ -3,6 +3,8 @@
 // Namespace: /milliomos
 // ============================================================================
 
+const { buildDerivedBanks } = require('./content-expander');
+
 const LADDER_15 = [
   10000, 20000, 50000, 100000, 250000,
   500000, 750000, 1000000, 1500000, 3000000,
@@ -191,6 +193,15 @@ const QUESTIONS = [
   { t: 3, c: 'Történelem', q: 'Melyik évben csatlakozott Magyarország az Európai Unióhoz?', a: ['2004', '2000', '2007', '1999'] },
   { t: 3, c: 'Tudomány', q: 'Melyik a legkönnyebb kémiai elem a periódusos rendszerben?', a: ['Hidrogén', 'Hélium', 'Lítium', 'Oxigén'] }
 ];
+{
+  const seenM = new Set(QUESTIONS.map(q => q.q.toLowerCase()));
+  for (const extra of buildDerivedBanks().fourChoice) {
+    if (!seenM.has(extra.q.toLowerCase())) {
+      seenM.add(extra.q.toLowerCase());
+      QUESTIONS.push({ t: extra.t, c: extra.c, q: extra.q, a: extra.a });
+    }
+  }
+}
 
 const PHONE_ADVISORS = [
   'Dr. Kovács Béla (Történész)',

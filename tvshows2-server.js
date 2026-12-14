@@ -6,6 +6,8 @@
 // All 3 support 1-player Solo AND 2-30 player Team / Party modes!
 // ============================================================================
 
+const { buildDerivedBanks, readJsonSafe } = require('./content-expander');
+
 function genCode(map) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let c = '';
@@ -320,6 +322,15 @@ const FEUD_SURVEYS = [
     ]
   }
 ];
+{
+  const seenF = new Set(FEUD_SURVEYS.map(s => s.q.toLowerCase()));
+  for (const extra of readJsonSafe('feud_extra.json', [])) {
+    if (extra?.q && Array.isArray(extra.answers) && extra.answers.length === 6 && !seenF.has(extra.q.toLowerCase())) {
+      seenF.add(extra.q.toLowerCase());
+      FEUD_SURVEYS.push(extra);
+    }
+  }
+}
 
 function attachFeudServer(io) {
   const nsp = io.of('/feud');
@@ -683,6 +694,27 @@ const JEOPARDY_BOARD = [
     ]
   }
 ];
+{
+  // Dynamically add extra verified 5-question Jeopardy categories from data/questions.json
+  const byCat = {};
+  const seenJ = new Set(JEOPARDY_BOARD.flatMap(c => c.items.map(i => i.q.toLowerCase())));
+  for (const extra of buildDerivedBanks().fourChoice) {
+    if (seenJ.has(extra.q.toLowerCase())) continue;
+    seenJ.add(extra.q.toLowerCase());
+    if (!byCat[extra.c]) byCat[extra.c] = [];
+    byCat[extra.c].push(extra);
+  }
+  for (const [catName, list] of Object.entries(byCat)) {
+    for (let i = 0; i + 5 <= list.length && i < 25; i += 5) {
+      const slice = list.slice(i, i + 5);
+      const num = Math.floor(i / 5) + 1;
+      JEOPARDY_BOARD.push({
+        cat: num === 1 ? `🎯 ${catName}` : `🎯 ${catName} ${num}`,
+        items: slice.map((q, idx) => ({ pts: (idx + 1) * 100, q: q.q, a: q.a }))
+      });
+    }
+  }
+}
 
 function attachJeopardyServer(io) {
   const nsp = io.of('/jeopardy');
@@ -954,7 +986,15 @@ const LYRIC_QUESTIONS = [
   { artist: 'Neoton Família — Holnap hajnalig', line: '„Holnap hajnalig ébren őrizzük álmunk...”', a: ['Holnap hajnalig mindent rendben találunk.', 'Holnap hajnalig együtt táncolunk még.', 'Holnap hajnalig szól a zene a szívünkben.', 'Holnap hajnalig nem engedem el a kezed.'] },
   { artist: 'Balázs Fecó (Korál) — Maradj velem', line: '„Maradj velem, segíts nekem, vigyél haza, fogd a kezem...”', a: ['Szeress nagyon, fáradt vagyok, s nehéz a szívem.', 'Ne menj el még, mert hideg van odakint.', 'Mondd, hogy minden jó lesz majd holnap reggel.', 'Csak téged vártalak egész hosszú éjszaka.'] },
   { artist: 'Zoltán Erika — Szerelemre születtem', line: '„Szerelemre születtem, sokan mondták már nekem...”', a: ['Nem is tudtam mit jelent, csak játék volt még.', 'De én csak nevettem és táncoltam tovább.', 'Hogy egyszer majd megtalálom az igazit.', 'És a szívem mindig a zenére dobogott.'] },
-  { artist: 'Magna Cum Laude — Vidéki sanzon', line: '„S ha utad egyszer a végéhez ér...”', a: ['Ne felejtsd el, hogy honnan jöttél!', 'Nézz vissza még egyszer mosolyogva!', 'Tudd, hogy mindig hazavárnak téged!', 'Maradj mindig ugyanaz, aki voltál!'] }
+  { artist: 'Magna Cum Laude — Vidéki sanzon', line: '„S ha utad egyszer a végéhez ér...”', a: ['Ne felejtsd el, hogy honnan jöttél!', 'Nézz vissza még egyszer mosolyogva!', 'Tudd, hogy mindig hazavárnak téged!', 'Maradj mindig ugyanaz, aki voltál!'] },
+  { artist: 'Republic — 67-es út', line: '„Csillagok, csillagok, mondjátok el nekem...”', a: ['Merre jár, hol lehet most a kedvesem!', 'Mikor ér véget ez a hosszú éjszaka!', 'Merre visz tovább a hatvanhetes út!', 'Hova tűnt el a régi szép nyár!'] },
+  { artist: 'Republic — Erdő közepében', line: '„Erdő közepében járok, egyszer majd rád találok...”', a: ['Csillagom, vezess! Én utánad megyek.', 'Sötét van már, de nem félek egyedül.', 'A fák között fúj az őszi szél.', 'Hazafelé tartok az éjszakában.'] },
+  { artist: 'Hungária — Csókkirály', line: '„Ha feltűnik az ismerősök között...”', a: ['A lányok összesúgnak a háta mögött!', 'Mindenki tapsolni kezd a parketten!', 'Megáll a zene és ránéz mindenki!', 'Felhangzik a taps az egész utcában!'] },
+  { artist: 'Majka — Mindenki táncol /90\'/', line: '„Régebben más volt, a 90-es években mindenki táncolt...”', a: ['És micsoda tánc volt, adtuk a szépet!', 'Egész éjjel szólt a kazetta a magnóban!', 'Nem volt még mobil, csak a házibuli!', 'Minden hétvégén telt ház volt a diszkóban!'] },
+  { artist: 'Hungária — Hotel Menthol', line: '„Menthol, Hotel Menthol, Menthol, Hotel Menthol...”', a: ['Óóó, a dolce vita tombol!', 'Óóó, vár ránk a tengerparton!', 'Óóó, szóljon a zene éjjel!', 'Óóó, táncolunk reggelig itt!'] },
+  { artist: 'Hungária — Limbó-hintó', line: '„Gyerünk, gyerünk, indul a hathengeres limbó-hintó...”', a: ['Aki átbújik a léc alatt, velünk jöhet!', 'Mindenki szálljon be, vár a nyári buli!', 'Szóljon a rock and roll egész éjszaka!', 'Táncolj velünk, míg felkel a nap!'] },
+  { artist: 'Kovács Kati — Most kéne abbahagyni', line: '„Most kéne abbahagyni, elfutni, elrohanni...”', a: ['Érzem, hogy holnap már többé nem lehet.', 'Mert már túl késő visszafordulni.', 'De a szívem még mindig visszahúz.', 'Elfelejteni minden régi szép szót.'] },
+  { artist: 'Omega — Petróleumlámpa', line: '„Petróleumlámpa...”', a: ['Milyen szép a lángja!', 'Világít az éjben!', 'Fénye messze látszik!', 'Ég az asztalomon!'] }
 ];
 
 function attachLyricsServer(io) {

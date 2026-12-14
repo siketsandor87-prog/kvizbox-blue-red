@@ -1,0 +1,222 @@
+[
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik ételt rendelik legtöbbször házhoz?",
+    "answers": [
+      { "text": "Pizza", "pts": 36, "keys": ["pizza"] },
+      { "text": "Hamburger", "pts": 25, "keys": ["hamburger", "burger"] },
+      { "text": "Gyros / Kebab", "pts": 16, "keys": ["gyros", "kebab"] },
+      { "text": "Kínai / Ázsiai / Szusi", "pts": 11, "keys": ["kinai", "azsiai", "szusi", "sushi", "teszta"] },
+      { "text": "Rántott hús / Magyaros menü", "pts": 7, "keys": ["rantott", "menu", "hus", "magyar"] },
+      { "text": "Saláta / Desszert / Palacsinta", "pts": 5, "keys": ["salata", "desszert", "palacsinta", "gofr"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Mi az, amit mindenki elfelejt megvenni a boltban?",
+    "answers": [
+      { "text": "Tej", "pts": 28, "keys": ["tej"] },
+      { "text": "Kenyér / Péksütemény", "pts": 23, "keys": ["kenyer", "zsemle", "kifli", "pek"] },
+      { "text": "WC-papír", "pts": 18, "keys": ["wc", "papir", "vece"] },
+      { "text": "Tojás", "pts": 13, "keys": ["tojas"] },
+      { "text": "Só / Cukor / Olaj", "pts": 10, "keys": ["so", "cukor", "olaj", "liszt"] },
+      { "text": "Szatyor / Bevásárlótáska / Fogkrém", "pts": 8, "keys": ["szatyor", "taska", "fogkrem", "vaj", "kave"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Milyen munkától félnek vagy utálják a legtöbben otthon?",
+    "answers": [
+      { "text": "Vasalás", "pts": 31, "keys": ["vasal"] },
+      { "text": "Mosogatás", "pts": 23, "keys": ["mosogat"] },
+      { "text": "Ablakpucolás", "pts": 17, "keys": ["ablak"] },
+      { "text": "WC / Fürdőszoba takarítás", "pts": 13, "keys": ["wc", "furdo", "takarit"] },
+      { "text": "Porszívózás / Felmosás", "pts": 10, "keys": ["porszivo", "felmos"] },
+      { "text": "Portörlés / Teregetés / Szemétlevitel", "pts": 6, "keys": ["por", "tereget", "szemet", "fuvagas"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik ünnepet várják a legtöbben az évben?",
+    "answers": [
+      { "text": "Karácsony", "pts": 44, "keys": ["karacsony"] },
+      { "text": "Szilveszter / Újév", "pts": 21, "keys": ["szilveszter", "ujev"] },
+      { "text": "Születésnap", "pts": 14, "keys": ["szuletesnap", "szulinap"] },
+      { "text": "Húsvét", "pts": 10, "keys": ["husvet"] },
+      { "text": "Augusztus 20.", "pts": 6, "keys": ["augusztus", "tuzijatek"] },
+      { "text": "Halloween / Valentin-nap / Mikulás", "pts": 5, "keys": ["halloween", "valentin", "mikulas", "farsang"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Mit szoktak az emberek tenni a kávéjukba?",
+    "answers": [
+      { "text": "Tej", "pts": 36, "keys": ["tej"] },
+      { "text": "Cukor", "pts": 29, "keys": ["cukor"] },
+      { "text": "Édesítőszer", "pts": 13, "keys": ["edesito", "eritrit", "xilit"] },
+      { "text": "Tejszín / Tejhab", "pts": 10, "keys": ["tejszin", "hab"] },
+      { "text": "Növényi tej (zabtej, mandulatej)", "pts": 7, "keys": ["zab", "mandula", "novenyi", "kokusz"] },
+      { "text": "Fahéj / Méz / Szirup", "pts": 5, "keys": ["fahej", "mez", "szirup", "vanilia", "rum"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik hangszer a legismertebb a világon?",
+    "answers": [
+      { "text": "Gitár", "pts": 34, "keys": ["gitar"] },
+      { "text": "Zongora", "pts": 27, "keys": ["zongora", "pianino"] },
+      { "text": "Hegedű", "pts": 16, "keys": ["hegedu"] },
+      { "text": "Dob", "pts": 11, "keys": ["dob"] },
+      { "text": "Trombita / Szaxofon", "pts": 7, "keys": ["trombita", "szaxofon"] },
+      { "text": "Fuvola / Furulya / Harmónika", "pts": 5, "keys": ["fuvola", "furulya", "harmonika", "csello"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik szín a legnépszerűbb az autók között?",
+    "answers": [
+      { "text": "Fekete", "pts": 31, "keys": ["fekete"] },
+      { "text": "Fehér", "pts": 25, "keys": ["feher"] },
+      { "text": "Szürke / Ezüst", "pts": 20, "keys": ["szurke", "ezust"] },
+      { "text": "Piros", "pts": 11, "keys": ["piros", "voros"] },
+      { "text": "Kék", "pts": 9, "keys": ["kek"] },
+      { "text": "Zöld / Sárga / Barna", "pts": 4, "keys": ["zold", "sarga", "barna"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Mi az, amit mindenki csinál a moziban a film közben?",
+    "answers": [
+      { "text": "Popcornt eszik", "pts": 40, "keys": ["popcorn", "pattogatott", "kukorica", "eszik"] },
+      { "text": "Üdítőt / kólát iszik", "pts": 20, "keys": ["udito", "kola", "iszik", "viz"] },
+      { "text": "Nachost eszik sajtszósszal", "pts": 15, "keys": ["nachos", "chips", "sajt"] },
+      { "text": "Suttogva beszélget", "pts": 11, "keys": ["beszel", "suttog", "nevet"] },
+      { "text": "Fogja a párja kezét / bújik", "pts": 8, "keys": ["kez", "bujik", "olel", "csok"] },
+      { "text": "Telefonozik / Elalszik / WC-re megy", "pts": 6, "keys": ["telefon", "alszik", "wc"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik tantárgyat szerették legkevésbé az iskolában?",
+    "answers": [
+      { "text": "Matematika", "pts": 35, "keys": ["matek", "matematika"] },
+      { "text": "Fizika", "pts": 23, "keys": ["fizika"] },
+      { "text": "Kémia", "pts": 18, "keys": ["kemia"] },
+      { "text": "Történelem", "pts": 10, "keys": ["tortenelem", "tori"] },
+      { "text": "Nyelvtan / Irodalom", "pts": 8, "keys": ["nyelvtan", "irodalom", "magyar"] },
+      { "text": "Testnevelés / Idegen nyelv / Földrajz", "pts": 6, "keys": ["tesi", "testneveles", "nemet", "angol", "foldrajz", "enek"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Milyen fagyi ízt kérnek legtöbbször a cukrászdában?",
+    "answers": [
+      { "text": "Csokoládé", "pts": 31, "keys": ["csoki", "csokolade"] },
+      { "text": "Vanília", "pts": 23, "keys": ["vanilia"] },
+      { "text": "Eper", "pts": 16, "keys": ["eper"] },
+      { "text": "Pisztácia", "pts": 13, "keys": ["pisztacia"] },
+      { "text": "Citrom", "pts": 10, "keys": ["citrom"] },
+      { "text": "Puncs / Stracciatella / Mangó", "pts": 7, "keys": ["puncs", "stracciatella", "mango", "mogyoro", "karamell"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Mi az, amitől azonnal jobb kedved lesz?",
+    "answers": [
+      { "text": "Zene hallgatása", "pts": 27, "keys": ["zene", "dal"] },
+      { "text": "Finom étel / Csoki", "pts": 22, "keys": ["etel", "kaja", "csoki", "suti", "kave"] },
+      { "text": "Barátok / Család / Ölelés", "pts": 19, "keys": ["barat", "csalad", "olel", "szerel", "nevet"] },
+      { "text": "Napsütés / Szép idő / Séta", "pts": 14, "keys": ["nap", "ido", "seta", "termeszet"] },
+      { "text": "Fizetésnap / Pénz", "pts": 10, "keys": ["fizetes", "penz", "utalas"] },
+      { "text": "Kisállat / Sport / Péntek délután", "pts": 8, "keys": ["kutya", "macska", "sport", "pentek", "hetvege", "alvas"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik állat él az afrikai szavannán?",
+    "answers": [
+      { "text": "Oroszlán", "pts": 32, "keys": ["oroszlan"] },
+      { "text": "Zsiráf", "pts": 23, "keys": ["zsiraf"] },
+      { "text": "Elefánt", "pts": 19, "keys": ["elefant"] },
+      { "text": "Zebra", "pts": 13, "keys": ["zebra"] },
+      { "text": "Gepárd / Leopárd", "pts": 7, "keys": ["gepard", "leopard", "hiena"] },
+      { "text": "Orrszarvú / Antilop / Víziló", "pts": 6, "keys": ["orrszarvu", "antilop", "vizilo", "gazella"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Mit csinálnak az emberek egy hosszú vonatúton?",
+    "answers": [
+      { "text": "Telefonoznak / Neteznek", "pts": 32, "keys": ["telefon", "mobil", "net", "tiktok"] },
+      { "text": "Alszanak / Szundítanak", "pts": 22, "keys": ["alsz", "alvas", "szundi"] },
+      { "text": "Zenét / Podcastot hallgatnak", "pts": 17, "keys": ["zene", "podcast", "fulhallgato"] },
+      { "text": "Olvasnak (könyvet)", "pts": 13, "keys": ["olvas", "konyv"] },
+      { "text": "Kinéznek az ablakon", "pts": 9, "keys": ["ablak", "nez", "taj"] },
+      { "text": "Esznek / Beszélgetnek / Filmet néznek", "pts": 7, "keys": ["eszik", "szendvics", "beszel", "film", "laptop"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik foglalkozás jár egyenruhával?",
+    "answers": [
+      { "text": "Rendőr", "pts": 33, "keys": ["rendor"] },
+      { "text": "Tűzoltó", "pts": 22, "keys": ["tuzolto"] },
+      { "text": "Katona", "pts": 17, "keys": ["katona"] },
+      { "text": "Orvos / Mentős / Ápoló", "pts": 13, "keys": ["orvos", "mento", "apolo", "nover"] },
+      { "text": "Pilóta / Stewardess", "pts": 9, "keys": ["pilota", "stewardess", "legi"] },
+      { "text": "Postás / Kalauz / Szakács", "pts": 6, "keys": ["postas", "kalauz", "szakacs", "pincer", "biztonsag"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Mi az, amit mindenki bepakol egy téli síelésre?",
+    "answers": [
+      { "text": "Síruházat / Síoverál / Kabát", "pts": 30, "keys": ["siruha", "kabat", "nadrag", "overal"] },
+      { "text": "Kesztyű / Sapka / Sál", "pts": 24, "keys": ["kesztyu", "sapka", "sal"] },
+      { "text": "Síléc / Snowboard / Bakancs", "pts": 19, "keys": ["silec", "snowboard", "bakancs", "sicipo"] },
+      { "text": "Síszemüveg / Bukósisak", "pts": 13, "keys": ["szemuveg", "sisak"] },
+      { "text": "Meleg zokni / Aláöltözet", "pts": 8, "keys": ["zokni", "alaoltoz", "pulover"] },
+      { "text": "Naptej / Ajakír / Pálinka", "pts": 6, "keys": ["naptej", "ajakir", "palinka", "tea", "termosz"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik testrészünk fáj leggyakrabban egy hosszú munkanap után?",
+    "answers": [
+      { "text": "Hát / Derék", "pts": 36, "keys": ["hat", "derek", "gerinc"] },
+      { "text": "Láb / Talp", "pts": 24, "keys": ["lab", "talp", "terd"] },
+      { "text": "Fej", "pts": 17, "keys": ["fej"] },
+      { "text": "Nyak / Váll", "pts": 13, "keys": ["nyak", "vall"] },
+      { "text": "Szem", "pts": 6, "keys": ["szem"] },
+      { "text": "Kéz / Csukló", "pts": 4, "keys": ["kez", "csuklo", "ujj"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik italt isszák a legtöbben egy magyar kocsmában?",
+    "answers": [
+      { "text": "Sör (csapolt vagy üveges)", "pts": 38, "keys": ["sor", "csapolt"] },
+      { "text": "Fröccs / Bor", "pts": 23, "keys": ["froccs", "bor"] },
+      { "text": "Pálinka", "pts": 16, "keys": ["palinka"] },
+      { "text": "Whisky / Unicum / Jäger", "pts": 11, "keys": ["whisky", "unicum", "jager", "feles", "rum", "vodka"] },
+      { "text": "Kóla / Üdítő / Szóda", "pts": 7, "keys": ["kola", "udito", "szoda", "viz"] },
+      { "text": "Koktél / Gin-tonic", "pts": 5, "keys": ["koktel", "gin", "tonic", "kave"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Mi az, ami egy jó esküvőn mindig megtörténik?",
+    "answers": [
+      { "text": "Menyasszonytánc", "pts": 30, "keys": ["menyasszony", "tanc"] },
+      { "text": "Torta felvágása", "pts": 22, "keys": ["torta"] },
+      { "text": "Csokordobás", "pts": 17, "keys": ["csokor"] },
+      { "text": "Koccintás / Pohárköszöntő", "pts": 13, "keys": ["koccint", "koszonto", "beszed", "pezsgo"] },
+      { "text": "Valaki túl sokat iszik", "pts": 10, "keys": ["iszik", "reszeg", "berug"] },
+      { "text": "Menyasszonyrablás / Sírás / Fotózás", "pts": 8, "keys": ["rablas", "sir", "foto", "vonat", "igen"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik szuperképességet választanák a legtöbben?",
+    "answers": [
+      { "text": "Repülés", "pts": 31, "keys": ["repul"] },
+      { "text": "Láthatatlanság", "pts": 23, "keys": ["lathatatlan"] },
+      { "text": "Teleportálás", "pts": 18, "keys": ["teleport"] },
+      { "text": "Gondolatolvasás", "pts": 13, "keys": ["gondolat", "olvas"] },
+      { "text": "Időutazás / Idő megállítása", "pts": 9, "keys": ["ido", "utaz", "megallit"] },
+      { "text": "Halhatatlanság / Szupererő / Gyógyítás", "pts": 6, "keys": ["halhatatlan", "ero", "gyogyit", "gyors"] }
+    ]
+  },
+  {
+    "q": "Megkérdeztünk 100 embert: Melyik zöldség kerül szinte mindig a húslevesbe?",
+    "answers": [
+      { "text": "Sárgarépa", "pts": 34, "keys": ["repa", "sargarepa"] },
+      { "text": "Fehérrépa / Petrezselyemgyökér", "pts": 22, "keys": ["feherrepa", "petrezselyem"] },
+      { "text": "Vöröshagyma", "pts": 17, "keys": ["hagyma"] },
+      { "text": "Zeller", "pts": 12, "keys": ["zeller"] },
+      { "text": "Karalábé", "pts": 9, "keys": ["karalabe"] },
+      { "text": "Krumpli / Fokhagyma / Borsó / Paprika", "pts": 6, "keys": ["krumpli", "burgonya", "fokhagyma", "borso", "paprika", "karfiol"] }
+    ]
+  }
+]

@@ -6,6 +6,8 @@
 // All 3 support 1-player Solo (with Bots) AND 2-30 player Party modes!
 // ============================================================================
 
+const { buildDerivedBanks, readJsonSafe } = require('./content-expander');
+
 function genCode(map) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let c = '';
@@ -86,6 +88,15 @@ const PRICE_ITEMS = [
   { icon: '🤖', name: 'Roborock S8 MaxV Ultra önürítős robotporszívó', hint: 'Felmosós, önmagát tisztító robot', price: 529900 },
   { icon: '🎬', name: '4K lézerprojektor otthoni házimozihoz', hint: '120 colos képet vetítő okosprojektor', price: 699900 }
 ];
+{
+  const seenP = new Set(PRICE_ITEMS.map(p => p.name.toLowerCase()));
+  for (const extra of readJsonSafe('price_extra.json', [])) {
+    if (extra?.name && extra?.price > 0 && !seenP.has(extra.name.toLowerCase())) {
+      seenP.add(extra.name.toLowerCase());
+      PRICE_ITEMS.push(extra);
+    }
+  }
+}
 
 function attachPriceServer(io) {
   const nsp = io.of('/price');
@@ -659,6 +670,15 @@ const JUSTONE_WORDS = [
   { word: 'METRÓ', botClues: ['Földalatti', 'Alagút', 'Állomás', 'Budapest', 'Mozgólépcső', 'Vonat'] },
   { word: 'VILÁGÍTÓTORONY', botClues: ['Tenger', 'Fény', 'Hajó', 'Part', 'Torony', 'Éjszaka'] }
 ];
+{
+  const seenJ = new Set(JUSTONE_WORDS.map(w => w.word.toUpperCase()));
+  for (const extra of buildDerivedBanks().justOneExtra) {
+    if (!seenJ.has(extra.word.toUpperCase())) {
+      seenJ.add(extra.word.toUpperCase());
+      JUSTONE_WORDS.push(extra);
+    }
+  }
+}
 
 function attachJustOneServer(io) {
   const nsp = io.of('/justone');
