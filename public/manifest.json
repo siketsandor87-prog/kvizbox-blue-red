@@ -1,0 +1,18 @@
+{
+  "name": "PARTYBOX – Online Buli & Társasjátékok",
+  "short_name": "PARTYBOX",
+  "description": "52 valós idejű online buli-, kvíz-, kártya- és társasjáték egy helyen!",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060917",
+  "theme_color": "#060917",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

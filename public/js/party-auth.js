@@ -864,6 +864,112 @@
         padding: 9px 12px; border-radius: 12px; background: rgba(245,158,11,0.14);
         border: 1px solid rgba(245,158,11,0.36); color: #fde68a; font-size: 0.8rem; font-weight: 700;
       }
+      /* Party Live Dock (Reactions, Chat, Kick, Evening Cup) */
+      .pa-dock {
+        position: fixed; right: 14px; bottom: 14px; z-index: 9980;
+        display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+      }
+      .pa-dock-btns { display: flex; gap: 7px; }
+      .pa-fab {
+        position: relative; width: 44px; height: 44px; border-radius: 50%;
+        border: 1px solid rgba(255,255,255,0.24);
+        background: rgba(11,15,34,0.92); backdrop-filter: blur(14px);
+        color: #fff; font-size: 1.2rem; cursor: pointer;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        display: flex; align-items: center; justify-content: center;
+        transition: transform 0.14s, border-color 0.16s;
+      }
+      .pa-fab:hover { transform: scale(1.08); border-color: #78d624; }
+      .pa-fab-badge {
+        position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px;
+        border-radius: 999px; background: #ef4444; color: #fff; font-size: 0.65rem;
+        font-weight: 900; display: none; align-items: center; justify-content: center; padding: 0 4px;
+      }
+      .pa-fab-badge.show { display: flex; }
+      .pa-react-bar {
+        display: none; gap: 5px; padding: 6px 10px; border-radius: 999px;
+        background: rgba(11,15,34,0.94); border: 1px solid rgba(255,255,255,0.2);
+        box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      }
+      .pa-react-bar.open { display: flex; }
+      .pa-react-btn {
+        background: transparent; border: none; font-size: 1.35rem; cursor: pointer;
+        padding: 2px 4px; border-radius: 8px; transition: transform 0.12s;
+      }
+      .pa-react-btn:hover { transform: scale(1.28); }
+      .pa-float-emoji {
+        position: fixed; bottom: 72px; font-size: 2.2rem; pointer-events: none; z-index: 9998;
+        animation: paFloatUp 2.2s ease-out forwards;
+        text-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      }
+      @keyframes paFloatUp {
+        0% { opacity: 0; transform: translateY(0) scale(0.6); }
+        15% { opacity: 1; transform: translateY(-28px) scale(1.15); }
+        100% { opacity: 0; transform: translateY(-260px) scale(0.95); }
+      }
+      .pa-chat-box {
+        display: none; width: min(320px, 90vw); max-height: 410px;
+        background: rgba(10,14,32,0.96); backdrop-filter: blur(18px);
+        border: 1px solid rgba(255,255,255,0.2); border-radius: 20px;
+        box-shadow: 0 18px 48px rgba(0,0,0,0.7); overflow: hidden;
+        flex-direction: column; color: #f8fafc;
+      }
+      .pa-chat-box.open { display: flex; }
+      .pa-chat-hdr {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 10px 14px; background: rgba(255,255,255,0.06);
+        font-weight: 800; font-size: 0.84rem;
+      }
+      .pa-chat-tabs { display: flex; gap: 6px; padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+      .pa-chat-tab {
+        flex: 1; padding: 5px 8px; border-radius: 8px; border: none;
+        background: rgba(255,255,255,0.06); color: #cbd5e1; font-size: 0.74rem; font-weight: 800; cursor: pointer;
+      }
+      .pa-chat-tab.active { background: rgba(120,214,36,0.22); color: #d9f99d; }
+      .pa-chat-msgs { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 150px; max-height: 220px; }
+      .pa-chat-msg { font-size: 0.78rem; padding: 6px 9px; border-radius: 10px; background: rgba(255,255,255,0.06); line-height: 1.35; }
+      .pa-chat-msg b { color: #7dd3fc; }
+      .pa-chat-quick { display: flex; gap: 4px; flex-wrap: wrap; padding: 6px 10px 0; }
+      .pa-chat-qbtn {
+        font-size: 0.68rem; font-weight: 800; padding: 3px 7px; border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06);
+        color: #e2e8f0; cursor: pointer;
+      }
+      .pa-chat-qbtn:hover { background: rgba(56,189,248,0.22); }
+      .pa-chat-form { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+      .pa-chat-form input {
+        flex: 1; padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
+        background: rgba(6,9,23,0.9); color: #fff; font-size: 0.8rem; outline: none;
+      }
+      .pa-chat-form button {
+        padding: 7px 12px; border-radius: 10px; border: none;
+        background: #78d624; color: #05130a; font-weight: 900; font-size: 0.8rem; cursor: pointer;
+      }
+      .pa-mem-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 6px 9px; border-radius: 10px; background: rgba(255,255,255,0.05); font-size: 0.8rem; font-weight: 700;
+      }
+      .pa-kick-btn {
+        background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.5);
+        color: #fca5a5; border-radius: 8px; padding: 3px 8px; font-size: 0.7rem; font-weight: 800; cursor: pointer;
+      }
+      .pa-kick-btn:hover { background: rgba(239,68,68,0.45); color: #fff; }
+      .pa-reconn-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        padding: 10px 14px; border-radius: 14px; margin-bottom: 10px;
+        background: linear-gradient(135deg, rgba(14,165,233,0.22), rgba(99,102,241,0.22));
+        border: 1px solid rgba(56,189,248,0.5); color: #e0f2fe; font-size: 0.82rem; font-weight: 800;
+      }
+      .pa-reconn-btn {
+        background: #38bdf8; color: #051324; border: none; border-radius: 999px;
+        padding: 6px 12px; font-weight: 900; font-size: 0.78rem; cursor: pointer;
+      }
+      .pa-cup-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.08); font-size: 0.85rem; font-weight: 700;
+      }
+      .pa-cup-row:first-child { background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.45); }
     `;
     document.head.appendChild(st);
   }
@@ -937,6 +1043,301 @@
     }
   }
 
+  // ==================== 5. VICTORY CONFETTI, PARTY LIVE, RECONNECT & EVENING CUP ====================
+  let lastConfettiAt = 0;
+  function celebrate() {
+    const now = Date.now();
+    if (now - lastConfettiAt < 5000) return;
+    lastConfettiAt = now;
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    const colors = ['#78d624', '#e81e86', '#38bdf8', '#facc15', '#a855f7', '#fb7185', '#ffffff'];
+    const parts = Array.from({ length: 80 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 140,
+      w: 6 + Math.random() * 7,
+      h: 4 + Math.random() * 6,
+      vx: (Math.random() - 0.5) * 5,
+      vy: 3 + Math.random() * 5.5,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.25,
+      c: colors[Math.floor(Math.random() * colors.length)]
+    }));
+    const start = performance.now();
+    function frame(t) {
+      if (t - start > 2900) { canvas.remove(); return; }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      parts.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.rot += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function spawnFloatingEmoji(emoji, senderName) {
+    const el = document.createElement('div');
+    el.className = 'pa-float-emoji';
+    el.style.left = (12 + Math.random() * 76) + 'vw';
+    el.innerHTML = `${emoji}<div style="font-size:0.62rem;font-weight:900;text-align:center;color:#fff;">${String(senderName || '').replace(/[<>&]/g, '')}</div>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2250);
+  }
+
+  async function openCupModal() {
+    let modal = document.getElementById('pa-cup-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pa-cup-modal';
+      modal.className = 'pa-rmodal-bg';
+      modal.innerHTML = `
+        <div class="pa-rmodal">
+          <button type="button" class="pa-rmodal-x" aria-label="Bezárás">✕</button>
+          <div class="pa-rmodal-grp">PARTYBOX KÖZÖS TABELLA</div>
+          <h3 class="pa-rmodal-title">🏆 ESTI BAJNOKSÁG (PARTY KUPA)</h3>
+          <p class="pa-rmodal-sum">Gyűjtsétek egy helyre az egész este győzelmeit az összes játékban! (+3 pont / győzelem)</p>
+          <div id="pa-cup-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            <input id="pa-cup-name" placeholder="Győztes neve..." maxlength="22" style="flex:1;min-width:130px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(6,9,23,0.9);color:#fff;font-size:0.84rem;" />
+            <button type="button" id="pa-cup-add" style="padding:9px 14px;border-radius:10px;border:none;background:#78d624;color:#05130a;font-weight:900;font-size:0.82rem;cursor:pointer;">🏆 +3 PT</button>
+          </div>
+          <div id="pa-cup-hist" style="font-size:0.74rem;color:#94a3b8;margin-bottom:12px;"></div>
+          <button type="button" id="pa-cup-reset" style="padding:6px 12px;border-radius:8px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.14);color:#fca5a5;font-size:0.74rem;font-weight:800;cursor:pointer;">🔄 Új este indítása (nullázás)</button>
+        </div>`;
+      modal.querySelector('.pa-rmodal-x').onclick = () => modal.classList.remove('open');
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+      modal.querySelector('#pa-cup-add').onclick = async () => {
+        const name = modal.querySelector('#pa-cup-name').value.trim();
+        if (!name) return;
+        const game = document.querySelector('.pg-brand, h1')?.textContent?.trim().slice(0, 28) || (getGameId() || 'PARTYBOX').toUpperCase();
+        await fetch('/api/cup/win', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, game, points: 3 })
+        }).catch(() => {});
+        modal.querySelector('#pa-cup-name').value = '';
+        celebrate();
+        refreshCupModal();
+      };
+      modal.querySelector('#pa-cup-reset').onclick = async () => {
+        if (!confirm('Biztosan nullázod az Esti Bajnokság tabelláját?')) return;
+        await fetch('/api/cup/reset', { method: 'POST' }).catch(() => {});
+        refreshCupModal();
+      };
+      document.body.appendChild(modal);
+    }
+    const storedName = getStored().name;
+    const inp = modal.querySelector('#pa-cup-name');
+    if (inp && !inp.value && storedName) inp.value = storedName;
+    modal.classList.add('open');
+    refreshCupModal();
+  }
+
+  async function refreshCupModal() {
+    const modal = document.getElementById('pa-cup-modal');
+    if (!modal) return;
+    try {
+      const r = await fetch('/api/cup');
+      const d = await r.json();
+      const lb = d.leaderboard || [];
+      const listEl = modal.querySelector('#pa-cup-list');
+      listEl.innerHTML = lb.length
+        ? lb.map((p, i) => `<div class="pa-cup-row"><span>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`} ${p.name.replace(/[<>&]/g, '')}</span><span style="color:#bef264;">${p.points} pt (${p.wins} győzelem)</span></div>`).join('')
+        : '<div style="font-size:0.84rem;color:#94a3b8;text-align:center;padding:12px;">Még nincs rögzített győzelem ma este — rögzítsd az elsőt lent!</div>';
+      const hist = (d.history || []).slice(0, 5);
+      modal.querySelector('#pa-cup-hist').innerHTML = hist.length
+        ? '<b>Legutóbbiak:</b> ' + hist.map(h => `${h.name.replace(/[<>&]/g, '')} (${h.game.replace(/[<>&]/g, '')}, ${h.ts})`).join(' • ')
+        : '';
+    } catch {}
+  }
+
+  function initPartyLiveAndReconnect() {
+    const gameId = getGameId();
+    const cfg = SOLO_CONFIG[gameId];
+    if (!gameId || gameId === 'index') return;
+
+    // 1. Mobile Reconnect Banner if user had a room in this session
+    const lastRoomKey = 'partybox_last_room_' + gameId;
+    const savedRoom = sessionStorage.getItem(lastRoomKey);
+    const joinBtn = document.querySelector('#btn-join, #act-btn-join, #pk-btn-join, #rm-btn-join');
+    const codeInput = document.querySelector('#in-code, #act-input-code, #pk-input-code, #rm-input-code');
+    if (savedRoom && joinBtn && codeInput && !new URLSearchParams(location.search).get('room')) {
+      const homeCard = codeInput.closest('.pg-card, .act-card, .pk-card, .rm-card') || codeInput.parentElement;
+      if (homeCard && !document.getElementById('pa-reconn-bar')) {
+        const bar = document.createElement('div');
+        bar.id = 'pa-reconn-bar';
+        bar.className = 'pa-reconn-bar';
+        bar.innerHTML = `<span>🔄 Előző szobád: <b>${savedRoom}</b></span><button type="button" class="pa-reconn-btn">Visszalépés →</button>`;
+        bar.querySelector('button').onclick = () => {
+          codeInput.value = savedRoom;
+          const inp = findNameInput();
+          if (inp && !inp.value.trim()) inp.value = getStored().name || 'Játékos';
+          joinBtn.click();
+          bar.remove();
+        };
+        homeCard.prepend(bar);
+      }
+    }
+
+    // 2. Victory Confetti auto-detector (watches #btn-again / #g-msg / #res-msg)
+    const winRx = /(GYŐZTES|SAKK-MATT|URALKODÓJA|NYERT|BAJNOK|GYŐZELEM)/i;
+    const obs = new MutationObserver(() => {
+      const again = document.getElementById('btn-again');
+      if (again && !again.classList.contains('hidden')) celebrate();
+      const gm = document.getElementById('g-msg');
+      if (gm && winRx.test(gm.textContent || '')) celebrate();
+    });
+    obs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+
+    // 3. Party Live Floating Dock (Reactions + Quick Chat + Host Kick + Evening Cup)
+    if (typeof window.io !== 'function') return;
+    const dock = document.createElement('div');
+    dock.className = 'pa-dock';
+    dock.innerHTML = `
+      <div class="pa-chat-box" id="pa-chat-box">
+        <div class="pa-chat-hdr"><span>💬 Szoba Chat &amp; Tagok</span><button type="button" id="pa-chat-x" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:900;">✕</button></div>
+        <div class="pa-chat-tabs">
+          <button type="button" class="pa-chat-tab active" data-t="chat">💬 Chat</button>
+          <button type="button" class="pa-chat-tab" data-t="members">👥 Tagok (<span id="pa-mem-cnt">0</span>)</button>
+        </div>
+        <div id="pa-tab-chat" style="display:flex;flex-direction:column;flex:1;">
+          <div class="pa-chat-msgs" id="pa-chat-msgs"><div style="font-size:0.75rem;color:#94a3b8;text-align:center;">Lépj be egy szobába a chathez!</div></div>
+          <div class="pa-chat-quick">
+            <button type="button" class="pa-chat-qbtn">Kész vagyok! ✅</button>
+            <button type="button" class="pa-chat-qbtn">Gyerünk! 🔥</button>
+            <button type="button" class="pa-chat-qbtn">Ez durva! 😱</button>
+            <button type="button" class="pa-chat-qbtn">1 perc! ⏳</button>
+          </div>
+          <form class="pa-chat-form" id="pa-chat-form">
+            <input id="pa-chat-in" maxlength="120" placeholder="Írj a szobának..." autocomplete="off" />
+            <button type="submit">➤</button>
+          </form>
+        </div>
+        <div id="pa-tab-members" style="display:none;flex-direction:column;gap:6px;padding:10px;overflow-y:auto;max-height:260px;"></div>
+      </div>
+      <div class="pa-react-bar" id="pa-react-bar">
+        ${['👏','😂','🔥','😱','🤯','💀','🍻','👑'].map(e => `<button type="button" class="pa-react-btn" data-e="${e}">${e}</button>`).join('')}
+      </div>
+      <div class="pa-dock-btns">
+        <button type="button" class="pa-fab" id="pa-fab-cup" title="🏆 Esti Bajnokság (Party Kupa)">🏆</button>
+        <button type="button" class="pa-fab" id="pa-fab-react" title="🎉 Emoji reakciók">🎉</button>
+        <button type="button" class="pa-fab" id="pa-fab-chat" title="💬 Szoba chat & tagok">💬<span class="pa-fab-badge" id="pa-chat-badge">0</span></button>
+      </div>
+    `;
+    document.body.appendChild(dock);
+
+    let plSock = null, joinedRoomKey = '', unread = 0, chatOpen = false;
+    function ensureLiveJoined(code) {
+      const key = `${gameId}:${code}`;
+      if (joinedRoomKey === key && plSock) return;
+      joinedRoomKey = key;
+      sessionStorage.setItem(lastRoomKey, code);
+      if (!plSock) {
+        plSock = window.io('/party-live');
+        plSock.on('pl:react', d => spawnFloatingEmoji(d.emoji, d.name));
+        plSock.on('pl:chat_history', d => {
+          const box = $('pa-chat-msgs');
+          if (!box) return;
+          box.innerHTML = (d.chat || []).length
+            ? d.chat.map(m => `<div class="pa-chat-msg"><b>${m.name.replace(/[<>&]/g, '')}</b> <span style="opacity:.55;font-size:.66rem;">${m.ts}</span><br/>${m.text.replace(/[<>&]/g, '')}</div>`).join('')
+            : '<div style="font-size:0.75rem;color:#94a3b8;text-align:center;">Még nincs üzenet — köszönj be! 👋</div>';
+          box.scrollTop = box.scrollHeight;
+        });
+        plSock.on('pl:chat', m => {
+          const box = $('pa-chat-msgs');
+          if (box) {
+            if (box.textContent.includes('Még nincs üzenet')) box.innerHTML = '';
+            const div = document.createElement('div');
+            div.className = 'pa-chat-msg';
+            div.innerHTML = `<b>${m.name.replace(/[<>&]/g, '')}</b> <span style="opacity:.55;font-size:.66rem;">${m.ts}</span><br/>${m.text.replace(/[<>&]/g, '')}`;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+          }
+          if (!chatOpen) {
+            unread++;
+            const b = $('pa-chat-badge');
+            if (b) { b.textContent = String(unread); b.classList.add('show'); }
+          }
+        });
+        plSock.on('pl:members', d => {
+          const mems = d.members || [];
+          const cnt = $('pa-mem-cnt'); if (cnt) cnt.textContent = String(mems.length);
+          const list = $('pa-tab-members'); if (!list) return;
+          list.innerHTML = mems.map(m => `
+            <div class="pa-mem-row">
+              <span>${m.id === plSock.id ? '🟢 ' : '👤 '}${m.name.replace(/[<>&]/g, '')}</span>
+              ${m.id !== plSock.id ? `<button type="button" class="pa-kick-btn" data-kid="${m.id}">✕ Kirúg</button>` : '<span style="font-size:.68rem;opacity:.6;">Te</span>'}
+            </div>`).join('');
+          list.querySelectorAll('.pa-kick-btn').forEach(b => b.onclick = () => {
+            if (confirm('Biztosan eltávolítod ezt a játékost a szobából?')) plSock.emit('pl:kick', { targetId: b.dataset.kid });
+          });
+        });
+        plSock.on('pl:kicked', d => {
+          showBotToast(`🚪 ${d?.by || 'A házigazda'} eltávolított a szobából.`);
+          sessionStorage.removeItem(lastRoomKey);
+          setTimeout(() => location.reload(), 1400);
+        });
+      }
+      const name = findNameInput()?.value?.trim() || getStored().name || 'Játékos';
+      plSock.emit('pl:join', { roomKey: key, name });
+    }
+
+    const $ = id => document.getElementById(id);
+    // Watch room code element to auto-join /party-live & save reconnect room
+    setInterval(() => {
+      const codeEl = document.querySelector(cfg?.codeEl || '#lb-code');
+      const c = codeEl ? codeEl.textContent.trim().toUpperCase() : '';
+      if (/^[A-Z0-9]{4}$/.test(c)) ensureLiveJoined(c);
+    }, 1200);
+
+    $('pa-fab-cup').onclick = openCupModal;
+    $('pa-fab-react').onclick = () => $('pa-react-bar').classList.toggle('open');
+    $('pa-fab-chat').onclick = () => {
+      chatOpen = !chatOpen;
+      $('pa-chat-box').classList.toggle('open', chatOpen);
+      if (chatOpen) { unread = 0; $('pa-chat-badge').classList.remove('show'); }
+    };
+    $('pa-chat-x').onclick = () => { chatOpen = false; $('pa-chat-box').classList.remove('open'); };
+    dock.querySelectorAll('.pa-chat-tab').forEach(tab => tab.onclick = () => {
+      dock.querySelectorAll('.pa-chat-tab').forEach(x => x.classList.remove('active'));
+      tab.classList.add('active');
+      $('pa-tab-chat').style.display = tab.dataset.t === 'chat' ? 'flex' : 'none';
+      $('pa-tab-members').style.display = tab.dataset.t === 'members' ? 'flex' : 'none';
+    });
+    dock.querySelectorAll('.pa-react-btn').forEach(b => b.onclick = () => {
+      const emoji = b.dataset.e;
+      if (plSock && joinedRoomKey) plSock.emit('pl:react', { emoji });
+      else spawnFloatingEmoji(emoji, getStored().name || 'Te');
+    });
+    dock.querySelectorAll('.pa-chat-qbtn').forEach(b => b.onclick = () => {
+      if (plSock && joinedRoomKey) plSock.emit('pl:chat', { text: b.textContent });
+      else showBotToast('💬 Előbb lépj be egy szobába!');
+    });
+    $('pa-chat-form').onsubmit = e => {
+      e.preventDefault();
+      const v = $('pa-chat-in').value.trim();
+      if (!v) return;
+      if (plSock && joinedRoomKey) { plSock.emit('pl:chat', { text: v }); $('pa-chat-in').value = ''; }
+      else showBotToast('💬 Előbb lépj be egy szobába!');
+    };
+  }
+
+  function registerPwa() {
+    if (!document.querySelector('link[rel="manifest"]')) {
+      const l = document.createElement('link'); l.rel = 'manifest'; l.href = '/manifest.json';
+      document.head.appendChild(l);
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }
+
   window.partyAuth = {
     getStored,
     saveGoogleUser,
@@ -944,12 +1345,20 @@
     logout,
     verifySession,
     renderGoogleButton,
-    enhanceGamePage
+    enhanceGamePage,
+    celebrate,
+    openCupModal
   };
 
   function boot() {
+    registerPwa();
     initTelemetry();
-    if (!document.body.dataset.partyHub) enhanceGamePage();
+    if (!document.body.dataset.partyHub) {
+      enhanceGamePage();
+      initPartyLiveAndReconnect();
+    } else {
+      injectStyles();
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

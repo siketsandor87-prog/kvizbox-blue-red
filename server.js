@@ -1551,6 +1551,129 @@ app.post('/api/games/like', (req, res) => {
   res.json({ ok: true, stat: { ...rec.stat, score: calcPopularity(rec.stat) } });
 });
 
+// ============================================================================
+// PARTY LIVE ENGINE: Emoji Reactions, Quick Room Chat, Host Kick & Evening Cup
+// ============================================================================
+const CUP_FILE = path.join(__dirname, 'data', 'party_cup.json');
+let partyCup = { players: {}, history: [], startedAt: new Date().toISOString() };
+try {
+  if (fs.existsSync(CUP_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(CUP_FILE, 'utf8'));
+    if (parsed && typeof parsed === 'object') partyCup = { players: parsed.players || {}, history: parsed.history || [], startedAt: parsed.startedAt || new Date().toISOString() };
+  }
+} catch { /* ignore */ }
+
+function savePartyCup() {
+  try { fs.writeFileSync(CUP_FILE, JSON.stringify(partyCup, null, 2), 'utf8'); } catch { /* ignore */ }
+}
+
+function getCupLeaderboard() {
+  return Object.entries(partyCup.players)
+    .map(([name, info]) => ({ name, wins: info.wins || 0, points: info.points || 0, lastGame: info.lastGame || '' }))
+    .sort((a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name, 'hu'));
+}
+
+const plNsp = io.of('/party-live');
+const plRooms = new Map(); // roomKey -> { members: Map<socketId, { id, name, isHost }>, chat: [] }
+const ALLOWED_EMOJIS = new Set(['👏', '😂', '🔥', '😱', '🤯', '💀', '🍻', '🎉', '❤️', '👑']);
+
+function emitPLMembers(roomKey) {
+  const r = plRooms.get(roomKey);
+  if (!r) return;
+  plNsp.to(roomKey).emit('pl:members', { members: [...r.members.values()] });
+}
+
+plNsp.on('connection', socket => {
+  let curKey = null;
+  let myName = 'Vendég';
+
+  socket.on('pl:join', ({ roomKey, name, isHost } = {}) => {
+    const cleanKey = String(roomKey || '').trim().slice(0, 48);
+    if (!cleanKey) return;
+    if (curKey && curKey !== cleanKey) {
+      socket.leave(curKey);
+      const old = plRooms.get(curKey);
+      if (old) { old.members.delete(socket.id); if (!old.members.size) plRooms.delete(curKey); else emitPLMembers(curKey); }
+    }
+    curKey = cleanKey;
+    myName = String(name || 'Vendég').trim().slice(0, 18) || 'Vendég';
+    socket.join(curKey);
+    if (!plRooms.has(curKey)) plRooms.set(curKey, { members: new Map(), chat: [] });
+    const r = plRooms.get(curKey);
+    r.members.set(socket.id, { id: socket.id, name: myName, isHost: Boolean(isHost) });
+    socket.emit('pl:chat_history', { chat: r.chat });
+    emitPLMembers(curKey);
+  });
+
+  socket.on('pl:react', ({ emoji } = {}) => {
+    if (!curKey || !ALLOWED_EMOJIS.has(emoji)) return;
+    plNsp.to(curKey).emit('pl:react', { emoji, name: myName });
+  });
+
+  socket.on('pl:chat', ({ text } = {}) => {
+    if (!curKey) return;
+    const msg = String(text || '').trim().slice(0, 120);
+    if (!msg) return;
+    const r = plRooms.get(curKey);
+    if (!r) return;
+    const entry = { id: Date.now() + Math.random(), name: myName, text: msg, ts: new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' }) };
+    r.chat.push(entry);
+    if (r.chat.length > 35) r.chat.shift();
+    plNsp.to(curKey).emit('pl:chat', entry);
+  });
+
+  socket.on('pl:kick', ({ targetId } = {}) => {
+    if (!curKey || !targetId || targetId === socket.id) return;
+    const r = plRooms.get(curKey);
+    if (!r) return;
+    const targetSock = plNsp.sockets.get(targetId);
+    if (targetSock) {
+      targetSock.emit('pl:kicked', { by: myName });
+      targetSock.leave(curKey);
+    }
+    r.members.delete(targetId);
+    emitPLMembers(curKey);
+  });
+
+  socket.on('disconnect', () => {
+    if (!curKey) return;
+    const r = plRooms.get(curKey);
+    if (!r) return;
+    r.members.delete(socket.id);
+    if (!r.members.size) plRooms.delete(curKey);
+    else emitPLMembers(curKey);
+  });
+});
+
+app.get('/api/cup', (req, res) => {
+  res.json({ ok: true, leaderboard: getCupLeaderboard(), history: partyCup.history.slice(-15).reverse(), startedAt: partyCup.startedAt });
+});
+
+app.post('/api/cup/win', (req, res) => {
+  const name = String(req.body?.name || '').trim().slice(0, 22);
+  const game = String(req.body?.game || 'PARTYBOX').trim().slice(0, 32);
+  const pts = Math.max(1, Math.min(10, Math.floor(Number(req.body?.points) || 3)));
+  if (!name) return res.status(400).json({ ok: false, error: 'Add meg a győztes nevét!' });
+  if (!partyCup.players[name]) partyCup.players[name] = { wins: 0, points: 0, lastGame: '' };
+  partyCup.players[name].wins += 1;
+  partyCup.players[name].points += pts;
+  partyCup.players[name].lastGame = game;
+  partyCup.history.push({ name, game, points: pts, ts: new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' }) });
+  if (partyCup.history.length > 50) partyCup.history.shift();
+  savePartyCup();
+  const payload = { ok: true, leaderboard: getCupLeaderboard(), history: partyCup.history.slice(-15).reverse() };
+  plNsp.emit('pl:cup_update', payload);
+  res.json(payload);
+});
+
+app.post('/api/cup/reset', (req, res) => {
+  partyCup = { players: {}, history: [], startedAt: new Date().toISOString() };
+  savePartyCup();
+  const payload = { ok: true, leaderboard: [], history: [] };
+  plNsp.emit('pl:cup_update', payload);
+  res.json(payload);
+});
+
 server.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLanIp();
   console.log('====================================================');
