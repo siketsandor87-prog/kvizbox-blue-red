@@ -119,6 +119,7 @@
           <button class="btn btn-blue" data-tvmode="welcome">🏠 Főoldal + QR</button>
           <button class="btn btn-gold" data-tvmode="countdown">🎆 Visszaszámláló</button>
           <button class="btn btn-pink" data-tvmode="wheel">🎲 Szerencsekerék</button>
+          <button id="btn-push-hub" class="btn" type="button" title="Visszahívja a telefonokat a Főoldalra">📲 Mindenki Főoldalra</button>
         </div>
         <hr style="border-color:rgba(255,255,255,0.08);" />
         <div class="note">🎮 Játék és szobakód kivetítése közvetlen QR-kóddal a TV-re:</div>
@@ -261,7 +262,10 @@
           <button id="btn-buzzer" class="btn btn-pink" type="button" style="flex:1;justify-content:center;">🚨 VILLÁM-BUZZER</button>
           <button id="btn-shake" class="btn btn-gold" type="button" style="flex:1;justify-content:center;">🍾 PEZSGŐRÁZÁS</button>
         </div>
-        <div id="mini-admin-res" class="note" style="color:#fde047;font-weight:800;"></div>
+        <div class="row" style="align-items:center;">
+          <div id="mini-admin-res" class="note" style="color:#fde047;font-weight:800;flex:1;"></div>
+          <button id="btn-mini-award" class="btn btn-lime hidden" type="button" style="padding:7px 12px;font-size:0.78rem;">🏆 +3 PT a győztesnek!</button>
+        </div>
       </section>
     </div>
   </div>
@@ -299,8 +303,26 @@
     }
 
     sock.on('connect', () => {
+      $('keepalive-pill').textContent = '🟢 Élő kapcsolat';
       if (adminToken) sock.emit('pl:admin_auth', { adminToken });
     });
+    sock.on('disconnect', () => {
+      $('keepalive-pill').textContent = '🔴 Újracsatlakozás...';
+    });
+
+    // Auto-sync room code when host creates a room in another tab on the same PC!
+    function syncActiveRoomFromStorage() {
+      try {
+        const raw = localStorage.getItem('partybox_host_active_room');
+        if (!raw) return;
+        const info = JSON.parse(raw);
+        if (!info?.id || !info?.code || (Date.now() - (info.ts || 0)) > 15 * 60 * 1000) return;
+        if (guides[info.id]) $('sel-game').value = info.id;
+        $('in-room-code').value = info.code;
+        toast(`🔗 Szobakód átvéve: ${(GAME_LABELS[info.id]?.[1] || info.id).toUpperCase()} (${info.code})`);
+      } catch {}
+    }
+    window.addEventListener('storage', e => { if (e.key === 'partybox_host_active_room') syncActiveRoomFromStorage(); });
     sock.on('pl:admin_denied', () => {
       toast('🔒 Lejárt az admin munkamenet — lépj be újra!', true);
       lockAdmin();
@@ -465,6 +487,11 @@
         if (res?.ok) toast(`📺 TV átkapcsolva: ${b.textContent}`);
       });
     });
+    $('btn-push-hub').onclick = () => {
+      sock.emit('pl:push_hub', {}, res => {
+        if (res?.ok) toast('🏠 Főoldal visszahívó kiküldve minden telefonra!');
+      });
+    };
 
     $('btn-show-game').onclick = () => {
       const id = $('sel-game').value;
@@ -640,17 +667,35 @@
         if (res?.ok) toast('🚨 Villám-Buzzer kiküldve minden telefonra!');
       });
     };
+    let lastMiniWinner = null;
+    $('btn-mini-award').onclick = async () => {
+      if (!lastMiniWinner) return;
+      const r = await fetch('/api/cup/win', {
+        method: 'POST', headers: admHeaders(),
+        body: JSON.stringify({ name: lastMiniWinner.name, game: lastMiniWinner.game, points: 3 })
+      });
+      if (r.ok) {
+        toast(`🏆 ${lastMiniWinner.name} +3 pont hozzáadva az Esti Bajnoksághoz!`);
+        $('btn-mini-award').classList.add('hidden');
+        loadCup();
+      }
+    };
     sock.on('pl:buzzer_win', d => {
+      lastMiniWinner = { name: d.winnerName, game: '⚡ Villám-Buzzer' };
       $('mini-admin-res').textContent = `🏆 Buzzer győztes: ${d.winnerName} (${(d.ms / 1000).toFixed(2)} mp)!`;
+      $('btn-mini-award').classList.remove('hidden');
     });
     $('btn-shake').onclick = () => {
       $('mini-admin-res').textContent = '🍾 Pezsgőrázás aktív — ki durrant először?!';
+      $('btn-mini-award').classList.add('hidden');
       sock.emit('pl:shake_start', {}, res => {
         if (res?.ok) toast('🍾 Pezsgőrázás verseny elindult minden telefonon!');
       });
     };
     sock.on('pl:shake_result', d => {
+      lastMiniWinner = { name: d.winnerName, game: '🍾 Pezsgőrázás' };
       $('mini-admin-res').textContent = `🍾 Pezsgőrázás győztes: ${d.winnerName} (${(d.ms / 1000).toFixed(1)} mp)!`;
+      $('btn-mini-award').classList.remove('hidden');
     });
   })();
   </script>

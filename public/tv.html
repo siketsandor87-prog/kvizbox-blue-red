@@ -132,6 +132,7 @@
     <header class="tv-hdr">
       <div class="tv-brand">🎮 PARTYBOX TV</div>
       <div class="tv-hdr-right">
+        <span id="tv-conn" class="tv-btn" style="cursor:default;">🟢 Élő</span>
         <button id="btn-audio" class="tv-btn" type="button">🔊 Hang engedélyezése</button>
         <button id="btn-fs" class="tv-btn muted" type="button">⛶ Teljes képernyő</button>
         <div id="tv-clock" class="tv-clock">00:00:00</div>
@@ -252,8 +253,11 @@
     }
     $('btn-audio').onclick = ensureAudio;
     document.addEventListener('pointerdown', ensureAudio, { once: true });
-    // Keep Render server awake while TV screen is open
+    // Keep Render server awake & TV screen awake (Wake Lock)
     setInterval(() => fetch('/api/health').catch(() => {}), 4 * 60 * 1000);
+    async function lockTvScreen() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch {} }
+    lockTvScreen();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lockTvScreen(); });
     $('btn-fs').onclick = () => {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
       else document.exitFullscreen?.();
@@ -451,8 +455,16 @@
       }
     }, 1000);
 
-    // Socket events
-    sock.on('connect', () => sock.emit('pl:join', { roomKey: 'TV_SCREEN', name: 'TV Kivetítő' }));
+    // Socket events + Live connection indicator
+    sock.on('connect', () => {
+      $('tv-conn').textContent = '🟢 Élő';
+      $('tv-conn').classList.remove('muted');
+      sock.emit('pl:join', { roomKey: 'TV_SCREEN', name: 'TV Kivetítő' });
+    });
+    sock.on('disconnect', () => {
+      $('tv-conn').textContent = '🔴 Újracsatlakozás...';
+      $('tv-conn').classList.add('muted');
+    });
     sock.on('pl:tv_state', d => {
       if (d?.wheelPacks) wheelPacks = d.wheelPacks;
       if (d?.tvState) applyTvState(d.tvState, d.leaderboard, d.poll);

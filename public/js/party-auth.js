@@ -1229,33 +1229,14 @@
           <button type="button" class="pa-rmodal-x" aria-label="Bezárás">✕</button>
           <div class="pa-rmodal-grp">PARTYBOX KÖZÖS TABELLA</div>
           <h3 class="pa-rmodal-title">🏆 ESTI BAJNOKSÁG (PARTY KUPA)</h3>
-          <p class="pa-rmodal-sum">Gyűjtsétek egy helyre az egész este győzelmeit az összes játékban! (+3 pont / győzelem)</p>
+          <p class="pa-rmodal-sum">Élő összesített tabella az este összes játékából! A pontokat a házigazda (Admin) osztja ki.</p>
           <div id="pa-cup-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-            <input id="pa-cup-name" placeholder="Győztes neve..." maxlength="22" style="flex:1;min-width:130px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(6,9,23,0.9);color:#fff;font-size:0.84rem;" />
-            <button type="button" id="pa-cup-add" style="padding:9px 14px;border-radius:10px;border:none;background:#78d624;color:#05130a;font-weight:900;font-size:0.82rem;cursor:pointer;">🏆 +3 PT</button>
-          </div>
           <div id="pa-cup-hist" style="font-size:0.74rem;color:#94a3b8;margin-bottom:4px;"></div>
         </div>`;
       modal.querySelector('.pa-rmodal-x').onclick = () => modal.classList.remove('open');
       modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
-      modal.querySelector('#pa-cup-add').onclick = async () => {
-        const name = modal.querySelector('#pa-cup-name').value.trim();
-        if (!name) return;
-        const game = document.querySelector('.pg-brand, h1')?.textContent?.trim().slice(0, 28) || (getGameId() || 'PARTYBOX').toUpperCase();
-        await fetch('/api/cup/win', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, game, points: 3 })
-        }).catch(() => {});
-        modal.querySelector('#pa-cup-name').value = '';
-        celebrate();
-        refreshCupModal();
-      };
       document.body.appendChild(modal);
     }
-    const storedName = getStored().name;
-    const inp = modal.querySelector('#pa-cup-name');
-    if (inp && !inp.value && storedName) inp.value = storedName;
     modal.classList.add('open');
     refreshCupModal();
   }
@@ -1283,12 +1264,24 @@
     const cfg = SOLO_CONFIG[gameId];
     if (!gameId || gameId === 'index') return;
 
-    // 1. Mobile Reconnect Banner if user had a room in this session
+    // 1. Mobile Auto-Join (?room=XXXX) + Reconnect Banner
     const lastRoomKey = 'partybox_last_room_' + gameId;
     const savedRoom = sessionStorage.getItem(lastRoomKey);
-    const joinBtn = document.querySelector('#btn-join, #act-btn-join, #pk-btn-join, #rm-btn-join');
-    const codeInput = document.querySelector('#in-code, #act-input-code, #pk-input-code, #rm-input-code');
-    if (savedRoom && joinBtn && codeInput && !new URLSearchParams(location.search).get('room')) {
+    const joinBtn = document.querySelector('#btn-join, #act-btn-join, #pk-btn-join, #rm-btn-join, #btn-join-room');
+    const codeInput = document.querySelector('#in-code, #act-input-code, #pk-input-code, #rm-input-code, #input-room-code');
+    const urlRoom = new URLSearchParams(location.search).get('room');
+    if (urlRoom && /^[A-Z0-9]{4}$/i.test(urlRoom.trim()) && joinBtn && codeInput) {
+      const savedName = getStored().name;
+      if (savedName) {
+        setTimeout(() => {
+          const inp = findNameInput();
+          if (inp && !inp.value.trim()) inp.value = savedName;
+          codeInput.value = urlRoom.trim().toUpperCase();
+          const homeScr = document.querySelector('#scr-home.active, #screen-home.active, .screen.active');
+          if (homeScr) joinBtn.click();
+        }, 480);
+      }
+    } else if (savedRoom && joinBtn && codeInput && !urlRoom) {
       const homeCard = codeInput.closest('.pg-card, .act-card, .pk-card, .rm-card') || codeInput.parentElement;
       if (homeCard && !document.getElementById('pa-reconn-bar')) {
         const bar = document.createElement('div');
@@ -1359,6 +1352,7 @@
       if (joinedRoomKey === key && plSock) return;
       joinedRoomKey = key;
       sessionStorage.setItem(lastRoomKey, code);
+      try { localStorage.setItem('partybox_host_active_room', JSON.stringify({ id: gameId, code, ts: Date.now() })); } catch {}
       if (!plSock) {
         plSock = getGlobalLiveSocket();
         if (!plSock) return;
@@ -1731,12 +1725,50 @@
       launchPhoneFireworks(`🍾 ${d.winnerName} NYERT!`);
     });
     globalLiveSock.on('pl:push_game', d => showPushGameBanner(d));
+    globalLiveSock.on('pl:push_hub', d => {
+      if (document.body.dataset.partyHub) return;
+      let el = document.getElementById('pa-push-bar'); if (el) el.remove();
+      el = document.createElement('div'); el.id = 'pa-push-bar'; el.className = 'pa-push-bar';
+      el.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="font-weight:900;font-size:0.95rem;">${String(d?.text || '🏠 Vissza a Főoldalra!').replace(/[<>&]/g, '')}</div>
+          <button type="button" style="background:none;border:none;color:#cbd5e1;font-weight:900;cursor:pointer;font-size:1rem;">✕</button>
+        </div>
+        <a class="pa-push-go" href="/">🏠 VISSZA A FŐOLDALRA →</a>`;
+      el.querySelector('button').onclick = () => el.remove();
+      document.body.appendChild(el);
+      playPartySfx('tick');
+    });
+    globalLiveSock.on('pl:cup_update', () => refreshCupModal());
     globalLiveSock.on('pl:poll_state', p => showLivePollModal(p));
     return globalLiveSock;
   }
 
+  // Screen Wake Lock + First-Tap Silent Audio Unlock for phones!
+  let paWakeLock = null;
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+        paWakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch {}
+  }
+  function initMobileReliability() {
+    requestWakeLock();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') requestWakeLock();
+    });
+    document.addEventListener('pointerdown', () => {
+      try {
+        if (!paAudioCtx) paAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (paAudioCtx.state === 'suspended') paAudioCtx.resume();
+      } catch {}
+    }, { once: true });
+  }
+
   function boot() {
     registerPwa();
+    initMobileReliability();
     initTelemetry();
     if (!document.body.dataset.partyHub) {
       enhanceGamePage();

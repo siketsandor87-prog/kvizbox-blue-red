@@ -1574,6 +1574,7 @@ try {
 
 function savePartyCup() {
   try { fs.writeFileSync(CUP_FILE, JSON.stringify(partyCup, null, 2), 'utf8'); } catch { /* ignore */ }
+  persistPartyKv('party_cup', partyCup);
 }
 
 function getCupLeaderboard() {
@@ -1600,8 +1601,47 @@ try {
 
 function saveCustomQuestions() {
   try { fs.writeFileSync(CUSTOM_Q_FILE, JSON.stringify(customQuestions, null, 2), 'utf8'); } catch { /* ignore */ }
+  persistPartyKv('custom_questions', customQuestions);
 }
 global.PARTYBOX_CUSTOM_QUESTIONS = customQuestions;
+
+// Persist party_cup & custom_questions to PostgreSQL so they survive Render restarts!
+async function persistPartyKv(key, value) {
+  if (!pgPool) return;
+  try {
+    await pgPool.query(`
+      INSERT INTO party_kv (k, v, updated_at) VALUES ($1, $2, NOW())
+      ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = NOW()
+    `, [key, JSON.stringify(value)]);
+  } catch { /* ignore */ }
+}
+
+async function initPostgresPartyKv() {
+  if (!pgPool) return;
+  try {
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS party_kv (
+        k TEXT PRIMARY KEY,
+        v TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    const res = await pgPool.query('SELECT k, v FROM party_kv');
+    for (const row of res.rows) {
+      const parsed = JSON.parse(row.v);
+      if (row.k === 'party_cup' && parsed && typeof parsed === 'object') {
+        partyCup = { players: parsed.players || {}, history: parsed.history || [], startedAt: parsed.startedAt || new Date().toISOString() };
+      } else if (row.k === 'custom_questions' && parsed && typeof parsed === 'object') {
+        customQuestions.mostlikely = Array.isArray(parsed.mostlikely) ? parsed.mostlikely : [];
+        customQuestions.badchoices = Array.isArray(parsed.badchoices) ? parsed.badchoices : [];
+        customQuestions.truth = Array.isArray(parsed.truth) ? parsed.truth : [];
+      }
+    }
+  } catch (e) {
+    console.error('PostgreSQL party_kv init error:', e.message);
+  }
+}
+initPostgresPartyKv();
 
 // Shared TV / Admin State
 const WHEEL_PACKS = {
@@ -1795,6 +1835,15 @@ plNsp.on('connection', socket => {
     if (typeof cb === 'function') cb({ ok: true });
   });
 
+  // Push everyone back to the Main Hub
+  socket.on('pl:push_hub', ({} = {}, cb) => {
+    if (!requireAdmin(cb)) return;
+    tvState.mode = 'welcome';
+    plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS, poll: activePollPublic() });
+    plNsp.emit('pl:push_hub', { text: '🏠 A házigazda visszahívott mindenkit a Főoldalra!' });
+    if (typeof cb === 'function') cb({ ok: true });
+  });
+
   // Feature #2: Live "Next Game" Poll on TV + Phones
   socket.on('pl:poll_start', ({ options, durationSec } = {}, cb) => {
     if (!requireAdmin(cb)) return;
@@ -1934,6 +1983,7 @@ app.get('/api/cup', (req, res) => {
 });
 
 app.post('/api/cup/win', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Csak az Admin adhat pontot az Esti Bajnokságban!' });
   const name = String(req.body?.name || '').trim().slice(0, 22);
   const game = String(req.body?.game || 'PARTYBOX').trim().slice(0, 32);
   const pts = Math.max(1, Math.min(10, Math.floor(Number(req.body?.points) || 3)));
