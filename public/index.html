@@ -1890,6 +1890,7 @@
       <div id="gm-tip" class="modal-tip"></div>
       <div class="modal-footer">
         <a id="gm-play" href="#" class="modal-play-btn">🎮 JÁTÉK INDÍTÁSA →</a>
+        <button id="gm-lb" class="modal-sec-btn" type="button" style="border-color:rgba(255,223,94,0.55);color:#ffdf5e;">🏆 Ranglista</button>
         <button id="gm-like" class="modal-sec-btn" type="button">🤍 Kedvenc</button>
         <button id="gm-reroll" class="modal-sec-btn hidden" type="button">🎲 Másikat!</button>
       </div>
@@ -2103,6 +2104,10 @@
         $('gm-tip').textContent = `💡 Tipp: ${m.tip}`;
         $('gm-play').href = m.href;
         $('gm-play').onclick = () => recordRecent(id);
+        $('gm-lb').onclick = () => {
+          closeGuideModal();
+          if (window.PARTYBOX_LB) window.PARTYBOX_LB.open(id, `${m.icon} ${m.title}`);
+        };
         $('gm-reroll').classList.toggle('hidden', !fromRandom);
         updateModalLikeBtn(id);
         $('guide-modal').classList.add('open');

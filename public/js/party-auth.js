@@ -771,6 +771,24 @@
     if (muteBtn) muteBtn.insertAdjacentElement('beforebegin', btn);
     else hdr.appendChild(btn);
 
+    // Universal "🏆" Per-Game Leaderboard Button (ALL 62 games!)
+    if (!document.getElementById('pa-lb-btn')) {
+      const lbtn = document.createElement('button');
+      lbtn.id = 'pa-lb-btn';
+      lbtn.type = 'button';
+      lbtn.className = 'pa-rules-btn';
+      lbtn.style.marginLeft = '0';
+      lbtn.style.borderColor = 'rgba(255,223,94,0.6)';
+      lbtn.style.color = '#ffdf5e';
+      lbtn.textContent = '🏆';
+      lbtn.title = 'Játék ranglistája (Top 30)';
+      lbtn.onclick = () => {
+        const brand = document.querySelector('.pg-brand, .p-brand, .rm-brand, .pk-brand, .act-brand, h1')?.textContent?.trim() || gameId.toUpperCase();
+        openGameLeaderboardModal(gameId, brand);
+      };
+      btn.insertAdjacentElement('afterend', lbtn);
+    }
+
     // Universal "⚙️" Preferences Button (Theme, Font size, Animations, Vibration, Bot Speed)
     if (!document.getElementById('pa-prefs-btn')) {
       const pbtn = document.createElement('button');
@@ -781,9 +799,170 @@
       pbtn.textContent = '⚙️';
       pbtn.title = 'Játékbeállítások (Téma, Hang, Animációk)';
       pbtn.onclick = openPrefsModal;
-      btn.insertAdjacentElement('afterend', pbtn);
+      (document.getElementById('pa-lb-btn') || btn).insertAdjacentElement('afterend', pbtn);
     }
   }
+
+  // ==================== UNIVERSAL PER-GAME LEADERBOARD (ALL 62 GAMES) ====================
+  let lastAutoLbAt = 0;
+  function getActivePlayerName() {
+    const inp = findNameInput();
+    const fromInput = inp && inp.value ? inp.value.trim() : '';
+    return fromInput || (localStorage.getItem('kvizbox_player_name') || '').trim();
+  }
+
+  function extractVisibleScore() {
+    try {
+      const myName = getActivePlayerName().toLowerCase();
+      // Look for active gameover/podium/score containers
+      const activeScreen = document.querySelector('.p-screen.active, .pg-screen.active, .rm-screen.active, section.active') || document.body;
+      const text = activeScreen.innerText || '';
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      // Prefer a line containing the player's own name and a number (pt / Ft)
+      if (myName) {
+        const myLine = lines.find(l => l.toLowerCase().includes(myName) && /\d/.test(l));
+        if (myLine) {
+          const m = myLine.match(/(\d[\d\s.,]*)\s*(ft|pt|pont|gp|zseton|\$)/i);
+          if (m) {
+            const num = parseInt(m[1].replace(/[^\d]/g, ''), 10);
+            if (!isNaN(num) && num > 0) return num;
+          }
+        }
+      }
+      // Fallback: first Ft or pt amount in active gameover view
+      const mAny = text.match(/(\d[\d\s.,]*)\s*(ft|pt|pont)/i);
+      if (mAny) {
+        const num = parseInt(mAny[1].replace(/[^\d]/g, ''), 10);
+        if (!isNaN(num) && num > 0) return num;
+      }
+    } catch {}
+    return 0;
+  }
+
+  async function submitGameScore(gameId, score, won, silent = false) {
+    const gid = String(gameId || getGameId() || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    if (!gid || gid === 'index' || gid === 'host' || gid === 'tv') return null;
+    const name = getActivePlayerName();
+    if (!name) return null;
+    try {
+      const res = await fetch(`/api/game-leaderboard/${encodeURIComponent(gid)}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, score: Math.max(0, Math.floor(Number(score) || 0)), won: Boolean(won) })
+      });
+      const data = await res.json();
+      if (data?.ok && !silent) showBotToast(`🏆 Eredmény elmentve (${name})!`);
+      return data;
+    } catch { return null; }
+  }
+
+  async function openGameLeaderboardModal(gameId, title) {
+    const gid = String(gameId || getGameId() || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    if (!gid) return;
+    let modal = document.getElementById('pa-gamelb-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pa-gamelb-modal';
+      modal.className = 'pa-rmodal-bg';
+      modal.innerHTML = `
+        <div class="pa-rmodal">
+          <button type="button" class="pa-rmodal-x" aria-label="Bezárás">✕</button>
+          <div class="pa-rmodal-grp">🏆 JÁTÉK RANGLISTA (TOP 30)</div>
+          <h3 class="pa-rmodal-title" id="pa-glb-title"></h3>
+          <div id="pa-glb-list" style="display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;margin:10px 0 14px;"></div>
+          <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:10px;">
+            <div style="font-size:0.72rem;font-weight:800;color:#7dd3fc;margin-bottom:6px;">➕ EREDMÉNY / GYŐZELEM RÖGZÍTÉSE</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input id="pa-glb-name" type="text" maxlength="22" placeholder="Neved..." style="flex:1 1 120px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.22);background:rgba(5,8,22,0.85);color:#fff;font-weight:700;font-size:0.82rem;" />
+              <input id="pa-glb-score" type="number" min="0" placeholder="Pont / Ft" style="width:105px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.22);background:rgba(5,8,22,0.85);color:#fff;font-weight:700;font-size:0.82rem;" />
+              <label style="display:flex;align-items:center;gap:4px;font-size:0.78rem;font-weight:800;color:#fde047;cursor:pointer;">
+                <input id="pa-glb-won" type="checkbox" checked /> Nyertem
+              </label>
+              <button id="pa-glb-save" type="button" style="padding:7px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#ffdf5e,#d98e04);color:#1a0b00;font-weight:900;font-size:0.8rem;cursor:pointer;">💾 Mentés</button>
+            </div>
+          </div>
+        </div>`;
+      modal.querySelector('.pa-rmodal-x').onclick = () => modal.classList.remove('open');
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+      document.body.appendChild(modal);
+    }
+
+    const escH = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const myName = getActivePlayerName();
+    modal.querySelector('#pa-glb-title').textContent = title || gid.toUpperCase();
+    modal.querySelector('#pa-glb-name').value = myName;
+    modal.querySelector('#pa-glb-score').value = '';
+    const listEl = modal.querySelector('#pa-glb-list');
+    listEl.innerHTML = '<div style="text-align:center;opacity:0.7;padding:14px;">Ranglista betöltése...</div>';
+    modal.classList.add('open');
+
+    const renderEntries = (entries) => {
+      if (!entries || !entries.length) {
+        listEl.innerHTML = '<div style="text-align:center;opacity:0.72;padding:16px;font-size:0.84rem;">Még nincs elmentett rekord ebben a játékban. Játssz egy kört, vagy rögzítsd az első eredményt lent! 🏆</div>';
+        return;
+      }
+      const curName = (modal.querySelector('#pa-glb-name').value || myName).trim().toLowerCase();
+      listEl.innerHTML = entries.map((e, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
+        const isMe = curName && e.name.toLowerCase() === curName;
+        const scoreTxt = e.bestScore > 0 ? `${e.bestScore.toLocaleString('hu-HU')} pt` : '';
+        return `
+          <div class="pa-cup-row" style="${isMe ? 'border-color:#78d624;background:rgba(120,214,36,0.16);' : ''}">
+            <span><strong>${medal}</strong> ${escH(e.name)}${isMe ? ' <span style="color:#bef264;font-size:0.7rem;">(Te)</span>' : ''}</span>
+            <span style="color:#fde047;font-weight:900;font-size:0.82rem;">${scoreTxt ? scoreTxt + ' • ' : ''}🏆 ${e.wins} győzelem <span style="opacity:0.65;font-weight:700;">(${e.plays} meccs)</span></span>
+          </div>`;
+      }).join('');
+    };
+
+    try {
+      const r = await fetch(`/api/game-leaderboard/${encodeURIComponent(gid)}`);
+      const d = await r.json();
+      renderEntries(d.entries || []);
+    } catch {
+      listEl.innerHTML = '<div style="text-align:center;color:#fca5a5;">Nem sikerült betölteni a ranglistát.</div>';
+    }
+
+    modal.querySelector('#pa-glb-save').onclick = async () => {
+      const n = modal.querySelector('#pa-glb-name').value.trim();
+      if (!n) { showBotToast('Add meg a neved!'); return; }
+      localStorage.setItem('kvizbox_player_name', n);
+      const sc = Number(modal.querySelector('#pa-glb-score').value) || 0;
+      const w = modal.querySelector('#pa-glb-won').checked;
+      const res = await fetch(`/api/game-leaderboard/${encodeURIComponent(gid)}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: n, score: sc, won: w })
+      }).then(r => r.json()).catch(() => null);
+      if (res?.ok) {
+        renderEntries(res.entries || []);
+        modal.querySelector('#pa-glb-score').value = '';
+        showBotToast('🏆 Eredmény elmentve a ranglistára!');
+      }
+    };
+  }
+
+  function hookAutoLeaderboardOnVictory() {
+    const gid = getGameId();
+    if (!gid || gid === 'index' || gid === 'host' || gid === 'tv' || gid === 'kviz') return;
+    if (window.kvizSound && typeof window.kvizSound.victory === 'function' && !window.kvizSound._paLbHooked) {
+      const orig = window.kvizSound.victory.bind(window.kvizSound);
+      window.kvizSound.victory = (...args) => {
+        const out = orig(...args);
+        const now = Date.now();
+        if (now - lastAutoLbAt > 15000) {
+          lastAutoLbAt = now;
+          setTimeout(() => {
+            const sc = extractVisibleScore();
+            submitGameScore(gid, sc, true, false);
+          }, 450);
+        }
+        return out;
+      };
+      window.kvizSound._paLbHooked = true;
+    }
+  }
+
+  window.PARTYBOX_LB = { open: openGameLeaderboardModal, submit: submitGameScore };
 
   const PREFS_KEY = 'partybox_user_prefs';
   function loadPrefs() {
@@ -1868,6 +2047,7 @@
     initTelemetry();
     if (!document.body.dataset.partyHub) {
       enhanceGamePage();
+      hookAutoLeaderboardOnVictory();
       initPartyLiveAndReconnect();
       getGlobalLiveSocket();
     } else {

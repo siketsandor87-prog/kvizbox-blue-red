@@ -1613,6 +1613,36 @@ function saveCustomQuestions() {
 }
 global.PARTYBOX_CUSTOM_QUESTIONS = customQuestions;
 
+// Per-Game Persistent Leaderboards (ALL 62+ games -> JSON + PostgreSQL party_kv)
+const GAME_LB_FILE = path.join(__dirname, 'data', 'game_leaderboards.json');
+let gameLeaderboards = {};
+try {
+  if (fs.existsSync(GAME_LB_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(GAME_LB_FILE, 'utf8'));
+    if (parsed && typeof parsed === 'object') gameLeaderboards = parsed;
+  }
+} catch { /* ignore */ }
+
+function saveGameLeaderboards() {
+  try { fs.writeFileSync(GAME_LB_FILE, JSON.stringify(gameLeaderboards, null, 2), 'utf8'); } catch { /* ignore */ }
+  persistPartyKv('game_leaderboards', gameLeaderboards);
+}
+
+function getGameLeaderboardEntries(gameId) {
+  const g = gameLeaderboards[gameId];
+  if (!g || !g.players) return [];
+  return Object.values(g.players)
+    .map(p => ({
+      name: p.name,
+      bestScore: Number(p.bestScore) || 0,
+      wins: Number(p.wins) || 0,
+      plays: Number(p.plays) || 1,
+      lastPlayed: p.lastPlayed || ''
+    }))
+    .sort((a, b) => b.bestScore - a.bestScore || b.wins - a.wins || b.plays - a.plays || a.name.localeCompare(b.name, 'hu'))
+    .slice(0, 30);
+}
+
 // Persist party_cup & custom_questions to PostgreSQL so they survive Render restarts!
 async function persistPartyKv(key, value) {
   if (!pgPool) return;
@@ -1643,6 +1673,8 @@ async function initPostgresPartyKv() {
         customQuestions.mostlikely = Array.isArray(parsed.mostlikely) ? parsed.mostlikely : [];
         customQuestions.badchoices = Array.isArray(parsed.badchoices) ? parsed.badchoices : [];
         customQuestions.truth = Array.isArray(parsed.truth) ? parsed.truth : [];
+      } else if (row.k === 'game_leaderboards' && parsed && typeof parsed === 'object') {
+        gameLeaderboards = parsed;
       }
     }
   } catch (e) {
@@ -2022,6 +2054,51 @@ app.delete('/api/cup/player/:name', (req, res) => {
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, uptime: Math.floor(process.uptime()), online: plNsp.sockets.size });
+});
+
+// ==================== PER-GAME LEADERBOARD API (ALL 62 GAMES) ====================
+app.get('/api/game-leaderboard/:gameId', (req, res) => {
+  const gameId = String(req.params.gameId || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+  if (!gameId) return res.status(400).json({ ok: false, error: 'Hiányzó játék azonosító' });
+  res.json({ ok: true, gameId, entries: getGameLeaderboardEntries(gameId) });
+});
+
+app.post('/api/game-leaderboard/:gameId/submit', (req, res) => {
+  const gameId = String(req.params.gameId || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+  if (!gameId) return res.status(400).json({ ok: false, error: 'Hiányzó játék azonosító' });
+  const name = String(req.body?.name || '').trim().slice(0, 22);
+  if (!name) return res.status(400).json({ ok: false, error: 'Add meg a neved!' });
+  const score = Math.max(0, Math.min(999999999, Math.floor(Number(req.body?.score) || 0)));
+  const won = Boolean(req.body?.won);
+
+  if (!gameLeaderboards[gameId]) gameLeaderboards[gameId] = { players: {} };
+  const key = name.toLowerCase();
+  const prev = gameLeaderboards[gameId].players[key] || { name, bestScore: 0, wins: 0, plays: 0, lastPlayed: '' };
+  prev.name = name;
+  if (score > prev.bestScore) prev.bestScore = score;
+  if (won) prev.wins += 1;
+  prev.plays += 1;
+  prev.lastPlayed = new Date().toISOString();
+  gameLeaderboards[gameId].players[key] = prev;
+  saveGameLeaderboards();
+
+  res.json({ ok: true, gameId, entries: getGameLeaderboardEntries(gameId) });
+});
+
+app.get('/api/game-leaderboards/summary', (req, res) => {
+  const summary = {};
+  for (const gameId of Object.keys(gameLeaderboards)) {
+    const entries = getGameLeaderboardEntries(gameId);
+    if (entries.length) {
+      summary[gameId] = {
+        topName: entries[0].name,
+        topScore: entries[0].bestScore,
+        topWins: entries[0].wins,
+        totalPlayers: entries.length
+      };
+    }
+  }
+  res.json({ ok: true, games: summary });
 });
 
 app.post('/api/cup/reset', (req, res) => {
