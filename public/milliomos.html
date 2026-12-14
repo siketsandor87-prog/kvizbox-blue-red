@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#060b24" />
+  <title>💰 LEGYEN ÖN IS MILLIOMOS! – PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    body {
+      background: radial-gradient(circle at 50% 0%, #102a6b 0%, #071133 55%, #030718 100%) !important;
+    }
+    .ml-studio-grid {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .ml-studio-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Top question status strip */
+    .ml-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, rgba(16, 42, 107, 0.85), rgba(8, 18, 52, 0.92));
+      border: 1.5px solid rgba(255, 215, 90, 0.45);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+    .ml-prize-pill {
+      font-size: clamp(1rem, 3vw, 1.35rem);
+      font-weight: 900;
+      color: #ffdf5e;
+      text-shadow: 0 0 14px rgba(255, 223, 94, 0.55);
+    }
+    .ml-timer-badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(36, 229, 255, 0.16);
+      border: 1.5px solid #24e5ff;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.92rem;
+      min-width: 78px;
+      text-align: center;
+    }
+    .ml-timer-badge.urgent {
+      background: rgba(255, 71, 87, 0.3);
+      border-color: #ff4757;
+      color: #ffdf5e;
+      animation: mlPulse 0.6s infinite;
+    }
+    @keyframes mlPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    /* Lifelines bar */
+    .ml-lifelines {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 10px 0;
+    }
+    .ml-life-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 2px solid #24e5ff;
+      background: linear-gradient(180deg, #102a6b, #08153d);
+      color: #fff;
+      font-family: var(--font);
+      font-size: 0.82rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.14s, box-shadow 0.15s, opacity 0.15s;
+      box-shadow: 0 0 12px rgba(36, 229, 255, 0.25);
+    }
+    .ml-life-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #ffdf5e;
+      box-shadow: 0 0 18px rgba(255, 223, 94, 0.5);
+    }
+    .ml-life-btn:disabled {
+      opacity: 0.32;
+      text-decoration: line-through;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .ml-walk-btn {
+      border-color: #ffdf5e;
+      background: linear-gradient(180deg, rgba(255, 223, 94, 0.22), rgba(160, 100, 0, 0.35));
+      color: #ffdf5e;
+    }
+
+    /* TV Question Box */
+    .ml-question-box {
+      position: relative;
+      padding: 20px 22px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #0d2159 0%, #071236 100%);
+      border: 2.5px solid #4895ef;
+      box-shadow: 0 0 28px rgba(72, 149, 239, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .ml-q-cat {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: rgba(255, 223, 94, 0.18);
+      border: 1px solid rgba(255, 223, 94, 0.5);
+      color: #ffdf5e;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .ml-q-text {
+      font-size: clamp(1.08rem, 2.8vw, 1.42rem);
+      font-weight: 900;
+      line-height: 1.38;
+      color: #fff;
+    }
+
+    /* Hexagonal / Beveled TV Answer Lozenges */
+    .ml-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .ml-options { grid-template-columns: 1fr; }
+    }
+    .ml-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      border-radius: 999px;
+      border: 2px solid #4895ef;
+      background: linear-gradient(180deg, #102563 0%, #071233 100%);
+      color: #fff;
+      font-family: var(--font);
+      font-size: 0.94rem;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.14s, border-color 0.16s, background 0.18s, box-shadow 0.18s, opacity 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .ml-opt:hover:not(:disabled) {
+      border-color: #ffdf5e;
+      transform: translateY(-2px);
+      box-shadow: 0 0 18px rgba(255, 223, 94, 0.35);
+    }
+    .ml-opt-letter {
+      color: #ffdf5e;
+      font-weight: 900;
+      font-size: 1rem;
+      min-width: 24px;
+    }
+    .ml-opt-votes {
+      margin-left: auto;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: #ffdf5e;
+    }
+    .ml-opt.selected {
+      background: linear-gradient(180deg, #f39c12 0%, #b86506 100%);
+      border-color: #fff3b0;
+      color: #150900;
+      box-shadow: 0 0 22px rgba(243, 156, 18, 0.7);
+    }
+    .ml-opt.selected .ml-opt-letter { color: #150900; }
+    .ml-opt.correct {
+      background: linear-gradient(180deg, #2ed573 0%, #108a42 100%) !important;
+      border-color: #d4ffea !important;
+      color: #fff !important;
+      box-shadow: 0 0 28px rgba(46, 213, 115, 0.85) !important;
+      animation: mlCorrectFlash 0.45s ease-in-out 2;
+    }
+    .ml-opt.correct .ml-opt-letter { color: #fff !important; }
+    .ml-opt.wrong {
+      background: linear-gradient(180deg, #ff4757 0%, #a6111e 100%) !important;
+      border-color: #ffb8bf !important;
+      color: #fff !important;
+    }
+    .ml-opt.eliminated {
+      opacity: 0.14;
+      pointer-events: none;
+      border-style: dashed;
+    }
+    @keyframes mlCorrectFlash {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.35); }
+    }
+
+    /* Lifeline Result Panels */
+    .ml-help-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(8, 20, 56, 0.92);
+      border: 1.5px solid #24e5ff;
+    }
+    .ml-poll-bars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 110px;
+      margin-top: 8px;
+    }
+    .ml-poll-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 4px;
+    }
+    .ml-poll-fill {
+      width: 100%;
+      max-width: 48px;
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(180deg, #ffdf5e, #24e5ff);
+      transition: height 0.5s ease-out;
+    }
+    .ml-poll-pct { font-size: 0.76rem; font-weight: 900; color: #ffdf5e; }
+    .ml-poll-lbl { font-size: 0.8rem; font-weight: 900; }
+
+    /* Team Consensus Box */
+    .ml-team-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 15-Step Illuminated Money Ladder */
+    .ml-ladder-card {
+      background: linear-gradient(180deg, rgba(10, 22, 62, 0.95), rgba(4, 10, 30, 0.95));
+      border: 2px solid rgba(255, 223, 94, 0.4);
+      border-radius: 16px;
+      padding: 10px;
+    }
+    .ml-ladder-list {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 3px;
+    }
+    .ml-step {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: rgba(255, 223, 94, 0.75);
+    }
+    .ml-step.safe {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      border-left: 3px solid #ffdf5e;
+    }
+    .ml-step.passed {
+      color: #2ed573;
+      opacity: 0.7;
+    }
+    .ml-step.current {
+      background: linear-gradient(90deg, #f39c12, #ffdf5e);
+      color: #160900;
+      font-weight: 900;
+      box-shadow: 0 0 14px rgba(255, 223, 94, 0.65);
+      transform: scale(1.02);
+    }
+
+    /* Teams Scoreboard */
+    .ml-standings {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .ml-st-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .ml-st-row.is-me { border-color: #ffdf5e; background: rgba(255, 223, 94, 0.14); }
+    .ml-st-row.out { opacity: 0.48; }
+
+    /* Lobby Team Cards */
+    .ml-team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .ml-team-card {
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .ml-team-card:hover { transform: translateY(-2px); }
+    .ml-team-card.active { background: rgba(255, 223, 94, 0.14); box-shadow: 0 0 14px rgba(255, 223, 94, 0.35); }
+  </style>
+</head>
+<body>
+  <div class="p-app">
+    <header class="p-header">
+      <a href="/" class="p-back">← 🏠 FŐMENÜ</a>
+      <div class="p-brand">💰 LEGYEN ÖN IS <span class="p-gold">MILLIOMOS!</span></div>
+      <div class="p-hdr-right">
+        <button id="ml-mute" class="p-icon-btn" title="Hang ki/be">🔊</button>
+      </div>
+    </header>
+
+    <!-- ==================== 1. HOME ==================== -->
+    <section id="ml-home" class="p-screen active">
+      <div class="p-hero">
+        <h1>💰 LEGYEN ÖN IS MILLIOMOS!</h1>
+        <p>15 kérdés az 50 millióért — 20–30 fős Csapatverseny, Egyéni Buli mód vagy 1 fős Stúdió játék!</p>
+      </div>
+
+      <div class="p-card p-home-card">
+        <label class="p-label" for="ml-name">A neved</label>
+        <input id="ml-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Sanyi..." autocomplete="off" />
+
+        <button id="ml-btn-create" class="p-btn p-btn-gold">🏆 ÚJ SZOBA (CSAPATOK / BULI — AKÁR 30 FŐ)</button>
+        <button id="ml-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (SZÓLÓ STÚDIÓ)</button>
+
+        <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="p-join-row">
+          <input id="ml-code" class="p-input p-code-input" type="text" maxlength="4" placeholder="KÓD" autocomplete="off" />
+          <button id="ml-btn-join" class="p-btn p-btn-blue">CSATLAKOZÁS</button>
+        </div>
+        <p id="ml-err" class="p-error hidden"></p>
+      </div>
+    </section>
+
+    <!-- ==================== 2. LOBBY ==================== -->
+    <section id="ml-lobby" class="p-screen">
+      <div class="p-lobby-top">
+        <div>
+          <div class="p-label">MILLIOMOS SZOBAKÓD</div>
+          <div id="ml-lobby-code" class="p-big-code">----</div>
+        </div>
+        <div class="p-qr-box">
+          <img id="ml-qr" alt="QR kód" />
+          <div id="ml-url" class="p-qr-url"></div>
+        </div>
+      </div>
+
+      <div class="p-grid-2">
+        <div class="p-card">
+          <h3>⚙️ JÁTÉK BEÁLLÍTÁSOK</h3>
+          <label class="p-setting">
+            <span>Játékmód:</span>
+            <select id="ml-set-mode">
+              <option value="teams">🏆 Csapatok (20–30 főhöz ideális!)</option>
+              <option value="individual">🎯 Egyéni (mindenki magáért)</option>
+            </select>
+          </label>
+          <label class="p-setting" id="ml-wrap-teamcount">
+            <span>Csapatok száma:</span>
+            <select id="ml-set-teamcount">
+              <option value="2">2 csapat (Piros vs Kék)</option>
+              <option value="3">3 csapat</option>
+              <option value="4">4 csapat (20+ főhöz!)</option>
+            </select>
+          </label>
+          <label class="p-setting">
+            <span>Hiba esetén:</span>
+            <select id="ml-set-rule">
+              <option value="party">🎉 Party mód (mindenki végigmegy, pénzt gyűjt)</option>
+              <option value="classic">📺 Klasszikus TV (kiesés + garantált nyeremény)</option>
+            </select>
+          </label>
+          <label class="p-setting">
+            <span>Gondolkodási idő:</span>
+            <select id="ml-set-time">
+              <option value="20">20 mp (Pörgős)</option>
+              <option value="30" selected>30 mp (Klasszikus)</option>
+              <option value="45">45 mp (Csapat-egyeztetős)</option>
+              <option value="0">Korlátlan</option>
+            </select>
+          </label>
+          <label class="p-setting">
+            <span>Nyereménylépcső:</span>
+            <select id="ml-set-steps">
+              <option value="15" selected>15 kérdés (50 000 000 Ft)</option>
+              <option value="10">10 kérdés (Gyors — 25 000 000 Ft)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="p-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <h3 style="margin:0;">👥 JÁTÉKOSOK (<span id="ml-pcnt">0</span> / 30)</h3>
+            <button id="ml-btn-randteams" class="p-btn p-btn-blue" style="padding:6px 10px;font-size:0.74rem;">🎲 Sorsolás</button>
+          </div>
+          <div id="ml-teams-lobby" class="ml-team-grid"></div>
+          <div id="ml-players-plain" class="p-chips hidden" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="p-row" style="justify-content:space-between;">
+        <button id="ml-btn-leave" class="p-btn p-btn-dark">← KILÉPÉS</button>
+        <button id="ml-btn-start" class="p-btn p-btn-gold">🎬 STÚDIÓ INDÍTÁSA!</button>
+        <div id="ml-wait" class="p-banner hidden">Várakozás a műsorvezető indítására...</div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. GAME STUDIO ==================== -->
+    <section id="ml-game" class="p-screen">
+      <div class="ml-topbar">
+        <div>
+          <span class="p-label">KÉRDÉS:</span>
+          <strong id="ml-step-lbl" style="font-size:1rem;">1 / 15</strong>
+        </div>
+        <div id="ml-prize-lbl" class="ml-prize-pill">10 000 Ft</div>
+        <div id="ml-timer" class="ml-timer-badge">⏱️ 30s</div>
+      </div>
+
+      <div id="ml-banner" class="p-banner hidden"></div>
+
+      <div class="ml-studio-grid">
+        <!-- Left: Lifelines + Question + 4 Lozenges + Team Consensus -->
+        <div>
+          <div class="ml-lifelines">
+            <button id="ml-life-fifty" class="ml-life-btn" type="button">✂️ 50:50</button>
+            <button id="ml-life-audience" class="ml-life-btn" type="button">📊 Közönség</button>
+            <button id="ml-life-phone" class="ml-life-btn" type="button">📞 Telefon</button>
+            <button id="ml-btn-walk" class="ml-life-btn ml-walk-btn hidden" type="button">💼 Megállok</button>
+          </div>
+
+          <div class="ml-question-box">
+            <div id="ml-q-cat" class="ml-q-cat">TÉMAKÖR</div>
+            <div id="ml-q-text" class="ml-q-text">Kérdés betöltése...</div>
+          </div>
+
+          <div id="ml-options" class="ml-options"></div>
+
+          <!-- Team Consensus & Lock-in Bar -->
+          <div id="ml-team-bar" class="ml-team-box hidden">
+            <div id="ml-team-status" style="font-size:0.82rem;font-weight:800;"></div>
+            <button id="ml-btn-lock" class="p-btn p-btn-gold" style="padding:7px 14px;font-size:0.8rem;">🔒 Véglegesítés</button>
+          </div>
+
+          <!-- Audience Poll Result -->
+          <div id="ml-poll-box" class="ml-help-box hidden">
+            <div class="p-label">📊 KÖZÖNSÉG SZAVAZÁSA</div>
+            <div id="ml-poll-bars" class="ml-poll-bars"></div>
+          </div>
+
+          <!-- Phone Advisor Result -->
+          <div id="ml-phone-box" class="ml-help-box hidden">
+            <div class="p-label" id="ml-phone-who">📞 TELEFONOS SEGÍTSÉG</div>
+            <div id="ml-phone-txt" style="margin-top:6px;font-size:0.9rem;font-weight:800;color:#fff;"></div>
+          </div>
+
+          <!-- Host / Solo Controls -->
+          <div id="ml-host-bar" class="p-row hidden" style="justify-content:center;margin-top:12px;">
+            <button id="ml-btn-reveal" class="p-btn p-btn-blue hidden">⚡ VÁLASZ FELFEDÉSE</button>
+            <button id="ml-btn-next" class="p-btn p-btn-gold hidden">➡️ KÖVETKEZŐ KÉRDÉS</button>
+          </div>
+        </div>
+
+        <!-- Right: 15-step Prize Ladder + Live Standings -->
+        <aside class="ml-ladder-card">
+          <div class="p-label" style="text-align:center;margin-bottom:6px;">💰 NYEREMÉNYLÉPCSŐ</div>
+          <div id="ml-ladder" class="ml-ladder-list"></div>
+
+          <div class="p-label" style="text-align:center;margin-top:12px;">🏆 ÁLLÁS</div>
+          <div id="ml-standings" class="ml-standings"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 4. GAME OVER ==================== -->
+    <section id="ml-gameover" class="p-screen">
+      <div class="p-card" style="text-align:center;border-color:#ffdf5e;">
+        <h1 style="color:#ffdf5e;font-size:clamp(1.4rem,4vw,2.2rem);margin-bottom:6px;">🏆 MILLIOMOS VÉGEREDMÉNY</h1>
+        <p id="ml-go-sub" style="opacity:0.85;font-weight:700;margin-bottom:14px;"></p>
+        <div id="ml-podium" class="ml-standings" style="max-width:480px;margin:0 auto 16px;"></div>
+        <div class="p-row" style="justify-content:center;">
+          <button id="ml-go-again" class="p-btn p-btn-gold hidden">🔄 ÚJ JÁTÉK</button>
+          <button id="ml-go-lobby" class="p-btn p-btn-blue hidden">⚙️ LOBBY</button>
+          <button id="ml-go-home" class="p-btn p-btn-dark">🏠 KILÉPÉS</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/party-auth.js"></script>
+  <script>
+    (() => {
+      const socket = io('/milliomos');
+      const $ = id => document.getElementById(id);
+      const LETTERS = ['A', 'B', 'C', 'D'];
+      const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const fmtFt = n => Number(n || 0).toLocaleString('hu-HU') + ' Ft';
+
+      let myId = null;
+      let state = null;
+      let lastPhase = null;
+      let tickInterval = null;
+      let netInfo = { lanUrl: window.location.origin };
+
+      fetch('/api/network-info').then(r => r.json()).then(d => { netInfo = d; }).catch(() => {});
+      const savedName = localStorage.getItem('kvizbox_player_name');
+      if (savedName) $('ml-name').value = savedName;
+      const urlRoom = new URLSearchParams(window.location.search).get('room');
+      if (urlRoom) $('ml-code').value = urlRoom.toUpperCase().slice(0, 4);
+
+      function showScreen(name) {
+        ['home', 'lobby', 'game', 'gameover'].forEach(k => {
+          $('ml-' + k).classList.toggle('active', k === name);
+        });
+      }
+
+      function showErr(msg) {
+        $('ml-err').textContent = msg || '';
+        $('ml-err').classList.toggle('hidden', !msg);
+      }
+
+      function loadQR(code) {
+        const base = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+          ? (netInfo.lanUrl || location.origin) : location.origin;
+        const url = `${base}/milliomos.html?room=${code}`;
+        $('ml-url').textContent = url.replace(/^https?:\/\//, '');
+        fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => {
+          if (d.dataUrl) $('ml-qr').src = d.dataUrl;
+        }).catch(() => {});
+      }
+
+      function startTimerLoop() {
+        clearInterval(tickInterval);
+        const update = () => {
+          const el = $('ml-timer');
+          if (!state || state.phase !== 'question' || !state.timeEndsAt) {
+            el.textContent = state?.settings?.timeLimit === 0 ? '∞ Korlátlan' : '⏸️';
+            el.classList.remove('urgent');
+            return;
+          }
+          const left = Math.max(0, Math.ceil((state.timeEndsAt - Date.now()) / 1000));
+          el.textContent = `⏱️ ${left}s`;
+          el.classList.toggle('urgent', left <= 6 && left > 0);
+        };
+        update();
+        tickInterval = setInterval(update, 250);
+      }
+
+      function renderState(st) {
+        const phaseChanged = lastPhase !== st.phase;
+        state = st;
+        const me = st.players.find(p => p.id === myId);
+        const isHost = Boolean(me?.isHost);
+
+        if (st.phase === 'lobby') {
+          showScreen('lobby');
+          $('ml-lobby-code').textContent = st.code;
+          $('ml-pcnt').textContent = st.players.length;
+
+          $('ml-set-mode').value = st.settings.mode === 'solo' ? 'teams' : st.settings.mode;
+          $('ml-set-teamcount').value = String(st.settings.teamCount || 2);
+          $('ml-set-rule').value = st.settings.ruleMode || 'party';
+          $('ml-set-time').value = String(st.settings.timeLimit ?? 30);
+          $('ml-set-steps').value = String(st.settings.totalSteps || 15);
+          ['ml-set-mode', 'ml-set-teamcount', 'ml-set-rule', 'ml-set-time', 'ml-set-steps'].forEach(id => {
+            $(id).disabled = !isHost;
+          });
+
+          const isTeams = st.settings.mode === 'teams';
+          $('ml-wrap-teamcount').classList.toggle('hidden', !isTeams);
+          $('ml-btn-randteams').classList.toggle('hidden', !isTeams || !isHost);
+          $('ml-teams-lobby').classList.toggle('hidden', !isTeams);
+          $('ml-players-plain').classList.toggle('hidden', isTeams);
+
+          if (isTeams) {
+            $('ml-teams-lobby').innerHTML = st.teams.map(t => {
+              const members = st.players.filter(p => p.teamId === t.id);
+              const isMine = me && me.teamId === t.id;
+              return `
+                <div class="ml-team-card ${isMine ? 'active' : ''}" data-tid="${t.id}" style="border-color:${t.color}">
+                  <div style="font-weight:900;color:${t.color};font-size:0.86rem;">${t.icon} ${esc(t.name)} (${members.length})</div>
+                  <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">
+                    ${members.length ? members.map(m => `<span class="p-chip ${m.id === myId ? 'me' : ''}" style="font-size:0.72rem;padding:3px 8px;">${m.isHost ? '👑 ' : ''}${esc(m.name)}</span>`).join('') : '<span style="opacity:0.5;font-size:0.74rem;">Kattints a belépéshez!</span>'}
+                  </div>
+                </div>`;
+            }).join('');
+            $('ml-teams-lobby').querySelectorAll('.ml-team-card').forEach(card => {
+              card.addEventListener('click', () => {
+                socket.emit('ml:pick_team', { teamId: Number(card.dataset.tid) });
+                window.kvizSound?.buttonClick('blue');
+              });
+            });
+          } else {
+            $('ml-players-plain').innerHTML = st.players.map(p =>
+              `<span class="p-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '👤 '}${esc(p.name)}</span>`
+            ).join('');
+          }
+
+          $('ml-btn-start').classList.toggle('hidden', !isHost);
+          $('ml-wait').classList.toggle('hidden', isHost);
+        } else if (st.phase === 'question' || st.phase === 'reveal') {
+          showScreen('game');
+          startTimerLoop();
+
+          const q = st.question;
+          const stepPrize = st.ladder[st.step - 1] || 0;
+          $('ml-step-lbl').textContent = `${st.step} / ${st.totalSteps}`;
+          $('ml-prize-lbl').textContent = fmtFt(stepPrize);
+
+          $('ml-banner').textContent = st.lastBanner || '';
+          $('ml-banner').classList.toggle('hidden', !st.lastBanner);
+
+          const ent = st.myEntity;
+          const isActive = ent && ent.status === 'active';
+          const canAct = st.phase === 'question' && isActive && ent.lockedChoice === null;
+
+          // Lifelines
+          $('ml-life-fifty').disabled = !(canAct && ent.lifelines?.fifty);
+          $('ml-life-audience').disabled = !(canAct && ent.lifelines?.audience);
+          $('ml-life-phone').disabled = !(canAct && ent.lifelines?.phone);
+          const showWalk = st.settings.ruleMode === 'classic' && canAct && (ent?.money || 0) > 0;
+          $('ml-btn-walk').classList.toggle('hidden', !showWalk);
+          if (showWalk) $('ml-btn-walk').textContent = `💼 Megállok (${fmtFt(ent.money)})`;
+
+          // Question & Options
+          if (q) {
+            $('ml-q-cat').textContent = `${q.category} • ${q.tier === 1 ? 'Könnyű' : q.tier === 2 ? 'Közepes' : 'Nehéz'}`;
+            $('ml-q-text').textContent = q.question;
+
+            const elim = ent?.eliminatedOpts || [];
+            const myPick = st.settings.mode === 'teams' ? st.myTeamVotes?.myVote : ent?.myVote;
+            const locked = ent?.lockedChoice;
+
+            $('ml-options').innerHTML = q.options.map((optText, i) => {
+              const cls = ['ml-opt'];
+              if (elim.includes(i)) cls.push('eliminated');
+              if (st.phase === 'reveal') {
+                if (i === q.correctIdx) cls.push('correct');
+                else if (i === locked || i === myPick) cls.push('wrong');
+              } else {
+                if (i === locked || i === myPick) cls.push('selected');
+              }
+              const teamCnt = st.settings.mode === 'teams' && st.myTeamVotes ? st.myTeamVotes.counts[i] : 0;
+              return `
+                <button class="${cls.join(' ')}" data-opt="${i}" type="button" ${st.phase !== 'question' ? 'disabled' : ''}>
+                  <span class="ml-opt-letter">${LETTERS[i]}:</span>
+                  <span>${esc(optText)}</span>
+                  ${teamCnt > 0 ? `<span class="ml-opt-votes">👥 ${teamCnt}</span>` : ''}
+                </button>`;
+            }).join('');
+
+            if (st.phase === 'question') {
+              $('ml-options').querySelectorAll('.ml-opt').forEach(btn => {
+                btn.addEventListener('click', () => {
+                  window.kvizSound?.buttonClick('blue');
+                  socket.emit('ml:vote', { opt: Number(btn.dataset.opt) });
+                });
+              });
+            }
+          }
+
+          // Team consensus bar
+          const showTeamBar = st.settings.mode === 'teams' && st.phase === 'question' && isActive;
+          $('ml-team-bar').classList.toggle('hidden', !showTeamBar);
+          if (showTeamBar) {
+            const myTeam = st.teams.find(t => t.id === me?.teamId);
+            const voters = st.myTeamVotes?.voters || [];
+            if (myTeam?.locked) {
+              $('ml-team-status').textContent = `🔒 A csapatod (${myTeam.name}) véglegesítette a válaszát!`;
+              $('ml-btn-lock').classList.add('hidden');
+            } else {
+              const summary = voters.length
+                ? voters.map(v => `${esc(v.name)}: ${LETTERS[v.opt]}`).join(' • ')
+                : 'Szavazzatok a telefonotokon — a csapat többségi válasza nyer!';
+              $('ml-team-status').innerHTML = `${myTeam?.icon || ''} <strong>${esc(myTeam?.name || '')}:</strong> ${summary}`;
+              $('ml-btn-lock').classList.toggle('hidden', voters.length === 0);
+            }
+          }
+
+          // Audience Poll
+          const poll = ent?.audiencePoll;
+          $('ml-poll-box').classList.toggle('hidden', !poll);
+          if (poll) {
+            $('ml-poll-bars').innerHTML = poll.map((pct, i) => `
+              <div class="ml-poll-col">
+                <div class="ml-poll-pct">${pct}%</div>
+                <div class="ml-poll-fill" style="height:${Math.max(4, pct)}%"></div>
+                <div class="ml-poll-lbl">${LETTERS[i]}</div>
+              </div>`).join('');
+          }
+
+          // Phone Hint
+          const phone = ent?.phoneHint;
+          $('ml-phone-box').classList.toggle('hidden', !phone);
+          if (phone) {
+            $('ml-phone-who').textContent = `📞 ${phone.advisor}`;
+            $('ml-phone-txt').textContent = phone.text;
+          }
+
+          // Host / Solo Next controls
+          const canControl = isHost || st.settings.mode === 'solo';
+          $('ml-host-bar').classList.toggle('hidden', !canControl);
+          $('ml-btn-reveal').classList.toggle('hidden', !(isHost && st.phase === 'question' && st.settings.mode !== 'solo'));
+          $('ml-btn-next').classList.toggle('hidden', !(canControl && st.phase === 'reveal'));
+
+          if (phaseChanged && st.phase === 'reveal') {
+            if (ent?.lastCorrect) window.kvizSound?.correct();
+            else if (ent?.lastCorrect === false) window.kvizSound?.wrong();
+          }
+
+          // Money Ladder
+          $('ml-ladder').innerHTML = st.ladder.map((val, idx) => {
+            const num = idx + 1;
+            const cls = ['ml-step'];
+            if (st.safeSteps.includes(num)) cls.push('safe');
+            if (num === st.step) cls.push('current');
+            else if (num < st.step) cls.push('passed');
+            return `<div class="${cls.join(' ')}"><span>${num}. ${st.safeSteps.includes(num) ? '🛡️' : ''}</span><span>${fmtFt(val)}</span></div>`;
+          }).join('');
+
+          // Standings
+          const rows = st.settings.mode === 'teams'
+            ? [...st.teams].filter(t => t.status !== 'empty').sort((a, b) => b.money - a.money)
+            : [...st.players].sort((a, b) => b.money - a.money);
+
+          $('ml-standings').innerHTML = rows.map(r => {
+            const isMine = st.settings.mode === 'teams' ? (me && me.teamId === r.id) : (r.id === myId);
+            const stIcon = r.status === 'eliminated' ? '❌' : r.status === 'walked' ? '💼' : (r.locked || r.voted ? '🔒' : '⏳');
+            return `
+              <div class="ml-st-row ${isMine ? 'is-me' : ''} ${r.status !== 'active' ? 'out' : ''}">
+                <span>${r.icon ? r.icon + ' ' : ''}${esc(r.name)} ${stIcon}</span>
+                <span style="color:#ffdf5e;">${fmtFt(r.money)}</span>
+              </div>`;
+          }).join('');
+
+        } else if (st.phase === 'gameover') {
+          showScreen('gameover');
+          clearInterval(tickInterval);
+          if (phaseChanged) window.kvizSound?.victory();
+
+          const rows = st.settings.mode === 'teams'
+            ? [...st.teams].filter(t => t.status !== 'empty').sort((a, b) => b.money - a.money)
+            : [...st.players].sort((a, b) => b.money - a.money);
+
+          const winner = rows[0];
+          $('ml-go-sub').textContent = winner
+            ? `👑 Győztes: ${winner.name} — ${fmtFt(winner.money)} (${winner.correctCount} helyes válasz)!`
+            : 'Vége a játéknak!';
+
+          $('ml-podium').innerHTML = rows.map((r, i) => `
+            <div class="ml-st-row ${i === 0 ? 'is-me' : ''}" style="font-size:0.95rem;padding:10px 14px;">
+              <span>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`} ${r.icon ? r.icon + ' ' : ''}${esc(r.name)}</span>
+              <span style="color:#ffdf5e;font-weight:900;">${fmtFt(r.money)}</span>
+            </div>`).join('');
+
+          $('ml-go-again').classList.toggle('hidden', !(isHost || st.settings.mode === 'solo'));
+          $('ml-go-lobby').classList.toggle('hidden', !isHost);
+        }
+
+        lastPhase = st.phase;
+      }
+
+      socket.on('ml:state', renderState);
+
+      // Events
+      $('ml-mute').addEventListener('click', () => {
+        if (!window.kvizSound) return;
+        $('ml-mute').textContent = window.kvizSound.toggleMute() ? '🔇' : '🔊';
+      });
+
+      const getName = () => {
+        const n = $('ml-name').value.trim();
+        if (!n) { showErr('Add meg a neved!'); $('ml-name').focus(); return null; }
+        localStorage.setItem('kvizbox_player_name', n);
+        showErr('');
+        return n;
+      };
+
+      $('ml-btn-create').addEventListener('click', () => {
+        window.kvizSound?.ensureContext();
+        const name = getName();
+        if (!name) return;
+        socket.emit('ml:create', { name, solo: false }, (res) => {
+          if (!res?.ok) return showErr(res?.error || 'Hiba!');
+          myId = res.playerId;
+          loadQR(res.code);
+        });
+      });
+
+      $('ml-btn-solo').addEventListener('click', () => {
+        window.kvizSound?.ensureContext();
+        const name = getName();
+        if (!name) return;
+        socket.emit('ml:create', { name, solo: true }, (res) => {
+          if (!res?.ok) return showErr(res?.error || 'Hiba!');
+          myId = res.playerId;
+        });
+      });
+
+      $('ml-btn-join').addEventListener('click', () => {
+        window.kvizSound?.ensureContext();
+        const name = getName();
+        if (!name) return;
+        const code = $('ml-code').value.trim().toUpperCase();
+        if (code.length < 4) { showErr('Add meg a 4 betűs kódot!'); $('ml-code').focus(); return; }
+        socket.emit('ml:join', { code, name }, (res) => {
+          if (!res?.ok) return showErr(res?.error || 'Nem sikerült csatlakozni!');
+          myId = res.playerId;
+          loadQR(res.code);
+        });
+      });
+
+      const emitSettings = () => {
+        socket.emit('ml:settings', {
+          mode: $('ml-set-mode').value,
+          teamCount: Number($('ml-set-teamcount').value),
+          ruleMode: $('ml-set-rule').value,
+          timeLimit: Number($('ml-set-time').value),
+          totalSteps: Number($('ml-set-steps').value)
+        });
+      };
+      ['ml-set-mode', 'ml-set-teamcount', 'ml-set-rule', 'ml-set-time', 'ml-set-steps'].forEach(id => {
+        $(id).addEventListener('change', emitSettings);
+      });
+
+      $('ml-btn-randteams').addEventListener('click', () => {
+        window.kvizSound?.buttonClick('blue');
+        socket.emit('ml:randomize_teams');
+      });
+      $('ml-btn-start').addEventListener('click', () => { window.kvizSound?.ensureContext(); socket.emit('ml:start'); });
+      $('ml-btn-leave').addEventListener('click', () => { socket.emit('ml:leave'); state = null; showScreen('home'); });
+
+      $('ml-life-fifty').addEventListener('click', () => { window.kvizSound?.buttonClick('blue'); socket.emit('ml:lifeline', { type: 'fifty' }); });
+      $('ml-life-audience').addEventListener('click', () => { window.kvizSound?.buttonClick('blue'); socket.emit('ml:lifeline', { type: 'audience' }); });
+      $('ml-life-phone').addEventListener('click', () => { window.kvizSound?.buttonClick('blue'); socket.emit('ml:lifeline', { type: 'phone' }); });
+      $('ml-btn-walk').addEventListener('click', () => { window.kvizSound?.buttonClick('blue'); socket.emit('ml:walk_away'); });
+      $('ml-btn-lock').addEventListener('click', () => { window.kvizSound?.buttonClick('blue'); socket.emit('ml:lock_team'); });
+      $('ml-btn-reveal').addEventListener('click', () => socket.emit('ml:force_reveal'));
+      $('ml-btn-next').addEventListener('click', () => socket.emit('ml:next'));
+      $('ml-go-again').addEventListener('click', () => socket.emit('ml:start'));
+      $('ml-go-lobby').addEventListener('click', () => socket.emit('ml:back_lobby'));
+      $('ml-go-home').addEventListener('click', () => { socket.emit('ml:leave'); state = null; showScreen('home'); });
+    })();
+  </script>
+</body>
+</html>

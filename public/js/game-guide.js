@@ -4,6 +4,18 @@
  * grouping, player-count filtering, and "🎲 Mit játsszunk?" picker.
  * ============================================================================ */
 window.PARTYBOX_GUIDES = {
+  milliomos: {
+    group: 'Kvíz & Szójáték', cats: ['crowd', 'party', 'quiz'],
+    minP: 1, maxP: 30, time: '10–20 perc', diff: 'Közepes',
+    summary: 'A legendás TV kvízműsor 50 millióért — 2–4 fős csapatversenyben (akár 20–30 fővel), egyéniben vagy szóló stúdió módban!',
+    rules: [
+      'Csapat módban 2–4 csapat (Piros, Kék, Zöld, Arany) egyszerre mássza meg a 15 lépcsős nyereménylétrát (10 000 Ft → 50 000 000 Ft).',
+      'Minden csapattárs a saját telefonján szavaz (A/B/C/D) — élőben látszik, ki mire szavaz, és a csapat többségi válasza (vagy a 🔒 Véglegesítés gomb) rögzíti a választ.',
+      '3 klasszikus segítség áll rendelkezésre: ✂️ Felező (50:50), 📊 Közönség segítsége (élő szavazással) és 📞 Telefonos szakértő.',
+      'Party módban mindenki végigmegy a 15 kérdésen és gyűjti a forintokat; Klasszikus TV módban a hiba kiesést és garantált nyereményt (250 000 Ft / 3 000 000 Ft) jelent!'
+    ],
+    tip: '20 fős társaságnál állítsd 4 csapatra és használd a 🎲 Sorsolás gombot a lobbiban!'
+  },
   honfoglalo: {
     group: 'Kvíz & Szójáték', cats: ['crowd', 'party', 'quiz', 'strategy'],
     minP: 1, maxP: 30, time: '10–20 perc', diff: 'Közepes',
