@@ -136,17 +136,19 @@ module.exports = function attachClassicGames(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitUno(r);
     });
-    socket.on('uno:start', () => {
+    socket.on('uno:start', ({ handSize } = {}) => {
       const r = unoRooms.get(cur); if (!r || r.hostId !== socket.id || r.players.length < 2) return;
+      const cnt = [5, 7, 10].includes(Number(handSize)) ? Number(handSize) : (r.handSize || 7);
+      r.handSize = cnt;
       r.deck = buildUnoDeck();
       r.discard = [];
-      r.players.forEach(p => { p.hand = drawUno(r, 7); });
+      r.players.forEach(p => { p.hand = drawUno(r, cnt); });
       let first = r.deck.pop();
       while (first.color === 'wild') { r.deck.unshift(first); first = r.deck.pop(); }
       r.discard.push(first);
       r.activeColor = first.color;
       r.turnIdx = 0; r.dir = 1; r.phase = 'playing';
-      r.lastMsg = `🌈 UNO elindult! ${r.players[0].name} kezd!`;
+      r.lastMsg = `🌈 UNO elindult (${cnt} kezdő lap)! ${r.players[0].name} kezd!`;
       emitUno(r);
     });
     socket.on('uno:play', ({ idx, chosenColor }) => {

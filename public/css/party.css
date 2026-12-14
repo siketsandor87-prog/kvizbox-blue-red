@@ -4,6 +4,9 @@
  * ============================================================================ */
 :root {
   --bg: #060917;
+  --bg-g1: rgba(232, 30, 134, 0.26);
+  --bg-g2: rgba(37, 99, 235, 0.32);
+  --bg-g3: rgba(120, 214, 36, 0.12);
   --card: rgba(12, 17, 38, 0.84);
   --card-elevated: rgba(18, 25, 56, 0.92);
   --border: rgba(255, 255, 255, 0.14);
@@ -16,6 +19,44 @@
   --font: 'Montserrat', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 }
 
+/* 5 Selectable Premium Visual Themes (applied globally across all games!) */
+html[data-pb-theme="gold"] {
+  --bg: #0b0906;
+  --bg-g1: rgba(245, 158, 11, 0.28);
+  --bg-g2: rgba(234, 179, 8, 0.22);
+  --bg-g3: rgba(254, 240, 138, 0.12);
+  --card: rgba(22, 17, 10, 0.86);
+  --border: rgba(250, 204, 21, 0.24);
+}
+html[data-pb-theme="ocean"] {
+  --bg: #04101d;
+  --bg-g1: rgba(6, 182, 212, 0.3);
+  --bg-g2: rgba(37, 99, 235, 0.34);
+  --bg-g3: rgba(20, 184, 166, 0.16);
+  --card: rgba(8, 22, 42, 0.86);
+  --border: rgba(56, 189, 248, 0.24);
+}
+html[data-pb-theme="club"] {
+  --bg: #12061c;
+  --bg-g1: rgba(236, 72, 153, 0.34);
+  --bg-g2: rgba(168, 85, 247, 0.34);
+  --bg-g3: rgba(244, 63, 94, 0.16);
+  --card: rgba(26, 10, 42, 0.86);
+  --border: rgba(232, 30, 134, 0.28);
+}
+html[data-pb-theme="casino"] {
+  --bg: #051610;
+  --bg-g1: rgba(16, 185, 129, 0.26);
+  --bg-g2: rgba(234, 179, 8, 0.2);
+  --bg-g3: rgba(34, 197, 94, 0.14);
+  --card: rgba(8, 30, 22, 0.88);
+  --border: rgba(52, 211, 153, 0.26);
+}
+html[data-pb-font="large"] { font-size: 116%; }
+html[data-pb-motion="reduced"] *, html[data-pb-motion="reduced"] *::before, html[data-pb-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important; transition-duration: 0.01ms !important;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
 html, body {
@@ -23,13 +64,14 @@ html, body {
   font-family: var(--font);
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 75% 48% at 15% 4%, rgba(232, 30, 134, 0.26) 0%, transparent 62%),
-    radial-gradient(ellipse 70% 50% at 86% 10%, rgba(37, 99, 235, 0.32) 0%, transparent 64%),
-    radial-gradient(ellipse 60% 45% at 50% 96%, rgba(120, 214, 36, 0.12) 0%, transparent 70%);
+    radial-gradient(ellipse 75% 48% at 15% 4%, var(--bg-g1) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 50% at 86% 10%, var(--bg-g2) 0%, transparent 64%),
+    radial-gradient(ellipse 60% 45% at 50% 96%, var(--bg-g3) 0%, transparent 70%);
   background-attachment: fixed;
   color: #f8fafc;
   overflow-x: hidden;
   line-height: 1.45;
+  transition: background-color 0.35s ease;
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -99,9 +141,19 @@ html, body {
 .pg-icon-btn:hover { background: rgba(255, 255, 255, 0.16); }
 
 /* Screens */
-.pg-screen { display: none; flex-direction: column; gap: 14px; flex: 1; animation: pgFadeIn 0.22s ease; }
+.pg-screen { display: none; flex-direction: column; gap: 14px; flex: 1; animation: pgFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .pg-screen.active { display: flex; }
-@keyframes pgFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pgFadeIn { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes pgChipPop { from { opacity: 0; transform: scale(0.82); } to { opacity: 1; transform: scale(1); } }
+@keyframes pgSheen { 0% { transform: translateX(-140%) skewX(-20deg); } 100% { transform: translateX(260%) skewX(-20deg); } }
+.pg-chip { animation: pgChipPop 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.pg-btn-gold, .pg-btn-green { position: relative; overflow: hidden; }
+.pg-btn-gold::after, .pg-btn-green::after {
+  content: ''; position: absolute; top: 0; left: 0; width: 42%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+  transform: translateX(-140%) skewX(-20deg); pointer-events: none;
+}
+.pg-btn-gold:hover::after, .pg-btn-green:hover::after { animation: pgSheen 0.65s ease; }
 
 /* Hero */
 .pg-hero {

@@ -365,7 +365,7 @@ module.exports = function attachModernGames(io) {
 
   function emitDB(room) {
     dbNsp.to(room.code).emit('db:state', {
-      code: room.code, phase: room.phase, round: room.round, maxRounds: 15,
+      code: room.code, phase: room.phase, round: room.round, maxRounds: room.maxRounds || 15,
       center: room.pair ? room.pair.center : [],
       playerCard: room.pair ? room.pair.player : [],
       lastMsg: room.lastMsg,
@@ -375,7 +375,7 @@ module.exports = function attachModernGames(io) {
   }
 
   function nextDB(room) {
-    if (room.round >= 15) {
+    if (room.round >= (room.maxRounds || 15)) {
       room.phase = 'gameover';
       const top = [...room.players].sort((a, b) => b.score - a.score);
       room.lastMsg = `👑 DOBBLE VILLÁMSZEM GYŐZTES: ${top[0]?.name} (${top[0]?.score} pont)!`;
@@ -401,9 +401,10 @@ module.exports = function attachModernGames(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitDB(r);
     });
-    socket.on('db:start', () => {
+    socket.on('db:start', ({ maxRounds } = {}) => {
       const r = dbRooms.get(cur); if (!r || r.hostId !== socket.id) return;
-      r.round = 0; r.phase = 'playing'; r.lastMsg = '👁️ Találd meg a 2 kártyán az EGYETLEN közös szimbólumot és nyomj rá!';
+      if ([10, 15, 25].includes(Number(maxRounds))) r.maxRounds = Number(maxRounds);
+      r.round = 0; r.phase = 'playing'; r.lastMsg = `👁️ Találd meg a 2 kártyán az EGYETLEN közös szimbólumot (${r.maxRounds || 15} kör)!`;
       r.players.forEach(p => { p.score = 0; });
       nextDB(r);
     });
@@ -496,8 +497,11 @@ module.exports = function attachModernGames(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitBJ(r);
     });
-    socket.on('bj:start', () => {
+    socket.on('bj:start', ({ startChips } = {}) => {
       const r = bjRooms.get(cur); if (!r || r.hostId !== socket.id) return;
+      if (r.phase === 'lobby' && [500, 1000, 2500].includes(Number(startChips))) {
+        r.players.forEach(p => { p.chips = Number(startChips); });
+      }
       if (r.deck.length < 25) r.deck = buildBJDeck();
       r.dealer = [r.deck.pop(), r.deck.pop()];
       r.players.forEach(p => {
@@ -593,14 +597,16 @@ module.exports = function attachModernGames(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitFR(r);
     });
-    socket.on('fr:start', () => {
+    socket.on('fr:start', ({ handSize } = {}) => {
       const r = frRooms.get(cur); if (!r || r.hostId !== socket.id || r.players.length < 2) return;
+      const cnt = [4, 5, 7].includes(Number(handSize)) ? Number(handSize) : (r.handSize || 5);
+      r.handSize = cnt;
       r.deck = buildHuDeck(); r.discard = [];
-      r.players.forEach(p => { p.hand = drawHu(r, 5); });
+      r.players.forEach(p => { p.hand = drawHu(r, cnt); });
       const first = r.deck.pop();
       r.discard.push(first); r.activeSuit = first.suit;
       r.turnIdx = 0; r.phase = 'playing';
-      r.lastMsg = `🃏 Fáraó / Macao (Magyar kártya) indul! VII = +2 lap • Ász = Kimaradsz • Felső = Színválasztó!`;
+      r.lastMsg = `🃏 Fáraó / Macao (${cnt} lap) indul! VII = +2 • Ász = Kimaradsz • Felső = Színkérő!`;
       emitFR(r);
     });
     socket.on('fr:play', ({ idx, chosenSuit }) => {

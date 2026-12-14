@@ -8,8 +8,15 @@
   <link rel="stylesheet" href="/css/party.css" />
   <style>
     .tk-dice { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:6px 0; }
-    .tk-die { width:52px; height:52px; border-radius:12px; background:#0f172a; color:#fff; font-size:1.45rem; font-weight:900; border:3px solid #64748b; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-    .tk-die.held { border-color:#facc15; background:#422006; transform:translateY(-4px); box-shadow:0 0 14px rgba(250,204,21,0.6); }
+    .tk-die {
+      width:56px; height:56px; border-radius:14px; background:linear-gradient(145deg,#1e293b,#090d1f);
+      color:#fff; font-size:1.55rem; font-weight:900; border:3px solid #64748b; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; box-shadow:0 8px 16px rgba(0,0,0,0.48);
+      transition:transform 0.15s, box-shadow 0.15s; animation:tkRoll 0.24s ease;
+    }
+    .tk-die:hover { transform:translateY(-3px); }
+    .tk-die.held { border-color:#facc15; background:linear-gradient(145deg,#78350f,#422006); transform:translateY(-6px) scale(1.06); box-shadow:0 10px 22px rgba(250,204,21,0.55); animation:none; }
+    @keyframes tkRoll { from { transform:rotate(-14deg) scale(0.86); } to { transform:rotate(0) scale(1); } }
     .tk-monsters { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; width:100%; }
     .tk-m { padding:10px; border-radius:14px; background:rgba(15,23,42,0.85); border:2px solid rgba(255,255,255,0.15); text-align:center; }
     .tk-m.king { border-color:#facc15; box-shadow:0 0 18px rgba(250,204,21,0.45); background:rgba(120,53,15,0.35); }
@@ -41,7 +48,18 @@
         <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
         <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
       </div>
-      <div class="pg-card" style="width:100%;"><h3>🦖 SZÖRNYEK (<span id="lb-cnt">0</span> / 6) – min. 2 fő</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-card" style="width:100%;">
+        <h3>🦖 SZÖRNYEK (<span id="lb-cnt">0</span> / 6) – min. 2 fő</h3>
+        <ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul>
+        <div id="host-opts" class="hidden" style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label class="pg-lbl" style="margin:0;">🏆 Győzelmi cél:</label>
+          <select id="opt-vp" class="pg-input" style="width:auto;padding:7px 12px;">
+            <option value="15">⚡ 15 GP (Gyors)</option>
+            <option value="20" selected>🦖 20 GP (Klasszikus)</option>
+            <option value="25">👑 25 GP (Epikus)</option>
+          </select>
+        </div>
+      </div>
       <div class="pg-footer">
         <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
         <button id="btn-start" class="pg-btn pg-btn-green">🦖 CSATA INDÍTÁSA</button>
@@ -91,6 +109,7 @@
         show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
         $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🦖 '}${esc(p.name)}</li>`).join('');
         $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('host-opts').classList.toggle('hidden', !isHost);
         $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
       }
       show('game');
@@ -121,8 +140,8 @@
     $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
     $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('tk:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
     $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('tk:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
-    $('btn-start').onclick = () => socket.emit('tk:start');
-    $('btn-again').onclick = () => socket.emit('tk:start');
+    $('btn-start').onclick = () => socket.emit('tk:start', { targetVp: Number($('opt-vp').value) });
+    $('btn-again').onclick = () => socket.emit('tk:start', { targetVp: Number($('opt-vp').value) });
     $('btn-roll').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('tk:roll'); };
     $('btn-resolve').onclick = () => { window.kvizSound?.victory(); socket.emit('tk:resolve'); };
     $('btn-leave').onclick = () => { socket.emit('tk:leave'); show('home'); };

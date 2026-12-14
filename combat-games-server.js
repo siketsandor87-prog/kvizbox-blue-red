@@ -231,8 +231,9 @@ module.exports = function attachCombatGames(io) {
   }
 
   function advanceTK(room) {
+    const goal = room.targetVp || 20;
     const alive = room.players.filter(p => p.alive);
-    const vpWin = alive.find(p => p.vp >= 20);
+    const vpWin = alive.find(p => p.vp >= goal);
     if (vpWin || alive.length <= 1) {
       room.phase = 'gameover';
       const w = vpWin || alive[0];
@@ -244,7 +245,7 @@ module.exports = function attachCombatGames(io) {
     if (room.tokyoId === next.id) {
       next.vp += 2;
       room.lastMsg = `🏙️ ${next.name} megtartotta Tokiót (+2 GP)!`;
-      if (next.vp >= 20) { room.phase = 'gameover'; room.lastMsg = `👑 TOKIÓ KIRÁLYA: ${next.name} (20 GP)!`; emitTK(room); return; }
+      if (next.vp >= goal) { room.phase = 'gameover'; room.lastMsg = `👑 TOKIÓ KIRÁLYA: ${next.name} (${next.vp} GP)!`; emitTK(room); return; }
     }
     room.rollsLeft = 3;
     room.held = [false, false, false, false, false, false];
@@ -267,14 +268,16 @@ module.exports = function attachCombatGames(io) {
       cur = r.code; socket.join(r.code);
       if (cb) cb({ ok: true, code: r.code, playerId: socket.id }); emitTK(r);
     });
-    socket.on('tk:start', () => {
+    socket.on('tk:start', ({ targetVp } = {}) => {
       const r = tkRooms.get(cur); if (!r || r.hostId !== socket.id || r.players.length < 2) return;
+      const goal = [15, 20, 25].includes(Number(targetVp)) ? Number(targetVp) : (r.targetVp || 20);
+      r.targetVp = goal;
       r.players.forEach(p => { p.hp = 10; p.vp = 0; p.energy = 0; p.alive = true; });
       r.tokyoId = null; r.turnIdx = 0; r.rollsLeft = 3;
       r.held = [false,false,false,false,false,false];
       r.dice = ['1','2','3','claw','energy','heart'];
       r.phase = 'playing';
-      r.lastMsg = `🦖 KING OF TOKYO! 20 GP vagy utolsó talpon maradt szörny nyer! ${r.players[0].name} dob!`;
+      r.lastMsg = `🦖 KING OF TOKYO (${goal} GP-ig)! ${r.players[0].name} dob!`;
       emitTK(r);
     });
     socket.on('tk:toggle_hold', ({ idx }) => {

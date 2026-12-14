@@ -770,6 +770,91 @@
     const muteBtn = hdr.querySelector('#btn-mute, .pg-icon-btn');
     if (muteBtn) muteBtn.insertAdjacentElement('beforebegin', btn);
     else hdr.appendChild(btn);
+
+    // Universal "⚙️" Preferences Button (Theme, Font size, Animations, Vibration, Bot Speed)
+    if (!document.getElementById('pa-prefs-btn')) {
+      const pbtn = document.createElement('button');
+      pbtn.id = 'pa-prefs-btn';
+      pbtn.type = 'button';
+      pbtn.className = 'pa-rules-btn';
+      pbtn.style.marginLeft = '0';
+      pbtn.textContent = '⚙️';
+      pbtn.title = 'Játékbeállítások (Téma, Hang, Animációk)';
+      pbtn.onclick = openPrefsModal;
+      btn.insertAdjacentElement('afterend', pbtn);
+    }
+  }
+
+  const PREFS_KEY = 'partybox_user_prefs';
+  function loadPrefs() {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch { return {}; }
+  }
+  function applyPrefs(p) {
+    const prefs = { theme: 'aurora', font: 'normal', motion: 'full', vibrate: true, botSpeed: 1, ...p };
+    document.documentElement.dataset.pbTheme = prefs.theme;
+    document.documentElement.dataset.pbFont = prefs.font;
+    document.documentElement.dataset.pbMotion = prefs.motion;
+    botSpeedMult = Number(prefs.botSpeed) || 1;
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+    return prefs;
+  }
+
+  function openPrefsModal() {
+    let modal = document.getElementById('pa-prefs-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pa-prefs-modal';
+      modal.className = 'pa-rmodal-bg';
+      modal.innerHTML = `
+        <div class="pa-rmodal">
+          <button type="button" class="pa-rmodal-x" aria-label="Bezárás">✕</button>
+          <div class="pa-rmodal-grp">TESTRESZABÁS</div>
+          <h3 class="pa-rmodal-title">⚙️ Játékbeállítások</h3>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <div style="font-size:0.75rem;font-weight:800;color:#7dd3fc;margin-bottom:6px;">🎨 VIZUÁLIS TÉMA</div>
+              <div id="pa-theme-row" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+                <button type="button" class="pa-poll-opt" data-th="aurora">🌌 Neon Aurora</button>
+                <button type="button" class="pa-poll-opt" data-th="gold">✨ Szilveszter Arany</button>
+                <button type="button" class="pa-poll-opt" data-th="ocean">🌊 Óceán Kiber</button>
+                <button type="button" class="pa-poll-opt" data-th="club">🍒 Buli Magenta</button>
+                <button type="button" class="pa-poll-opt" data-th="casino" style="grid-column:span 2;">🌲 Klasszikus Kaszinó Zöld</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <label style="font-size:0.78rem;font-weight:800;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;">📏 Betűméret
+                <select id="pa-pr-font" class="pa-opt-sel" style="padding:8px;"><option value="normal">Normál</option><option value="large">Nagy (TV / Olvasható)</option></select>
+              </label>
+              <label style="font-size:0.78rem;font-weight:800;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;">✨ Animációk
+                <select id="pa-pr-motion" class="pa-opt-sel" style="padding:8px;"><option value="full">Teljes &amp; Konfetti</option><option value="reduced">Visszafogott</option></select>
+              </label>
+            </div>
+            <label style="font-size:0.78rem;font-weight:800;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;">🤖 1 Játékos Bot sebesség
+              <select id="pa-pr-bot" class="pa-opt-sel" style="padding:8px;"><option value="1.6">🐢 Lassú</option><option value="1">⚡ Normál</option><option value="0.42">🚀 Gyors</option></select>
+            </label>
+          </div>
+        </div>`;
+      modal.querySelector('.pa-rmodal-x').onclick = () => modal.classList.remove('open');
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+      modal.querySelectorAll('[data-th]').forEach(b => b.onclick = () => {
+        const cur = applyPrefs({ ...loadPrefs(), theme: b.dataset.th });
+        syncPrefsUI(modal, cur);
+        showBotToast(`🎨 Téma aktiválva: ${b.textContent}`);
+      });
+      modal.querySelector('#pa-pr-font').onchange = e => applyPrefs({ ...loadPrefs(), font: e.target.value });
+      modal.querySelector('#pa-pr-motion').onchange = e => applyPrefs({ ...loadPrefs(), motion: e.target.value });
+      modal.querySelector('#pa-pr-bot').onchange = e => applyPrefs({ ...loadPrefs(), botSpeed: Number(e.target.value) });
+      document.body.appendChild(modal);
+    }
+    syncPrefsUI(modal, applyPrefs(loadPrefs()));
+    modal.classList.add('open');
+  }
+
+  function syncPrefsUI(modal, cur) {
+    modal.querySelectorAll('[data-th]').forEach(b => b.classList.toggle('voted', b.dataset.th === cur.theme));
+    modal.querySelector('#pa-pr-font').value = cur.font;
+    modal.querySelector('#pa-pr-motion').value = cur.motion;
+    modal.querySelector('#pa-pr-bot').value = String(cur.botSpeed);
   }
 
   function injectStyles() {
@@ -1777,6 +1862,7 @@
   }
 
   function boot() {
+    applyPrefs(loadPrefs());
     registerPwa();
     initMobileReliability();
     initTelemetry();
