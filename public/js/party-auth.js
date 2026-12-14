@@ -1289,6 +1289,9 @@
           setTimeout(celebrate, 900);
           showBotToast(d?.title || '🎆 BOLDOG ÚJ ÉVET! 🥂');
         });
+        plSock.on('pl:sfx', d => {
+          if (d?.sound) playPartySfx(d.sound);
+        });
       }
       const st = getStored();
       const rawName = findNameInput()?.value?.trim() || st.name || 'Játékos';
@@ -1336,6 +1339,27 @@
     };
   }
 
+  let paAudioCtx = null;
+  function playPartySfx(name) {
+    try {
+      if (!paAudioCtx) paAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (paAudioCtx.state === 'suspended') paAudioCtx.resume();
+      const tone = (f, d, type = 'sine', s = 0, v = 0.2) => {
+        const t = paAudioCtx.currentTime + s;
+        const o = paAudioCtx.createOscillator(), g = paAudioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+        o.connect(g); g.connect(paAudioCtx.destination); o.start(t); o.stop(t + d);
+      };
+      if (name === 'victory') [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.25, 'triangle', i * 0.12, 0.22));
+      else if (name === 'fail') [300, 275, 250, 210].forEach((f, i) => tone(f, 0.26, 'sawtooth', i * 0.25, 0.18));
+      else if (name === 'airhorn') [0, 0.22, 0.44].forEach((s, i) => tone(440, i === 2 ? 0.5 : 0.15, 'sawtooth', s, 0.2));
+      else if (name === 'drama') [220, 165, 110].forEach((f, i) => tone(f, 0.35, 'sawtooth', i * 0.28, 0.22));
+      else if (name === 'tick') tone(880, 0.08, 'sine', 0, 0.18);
+      else tone(520, 0.22, 'triangle', 0, 0.2);
+    } catch {}
+  }
+
   function registerPwa() {
     if (!document.querySelector('link[rel="manifest"]')) {
       const l = document.createElement('link'); l.rel = 'manifest'; l.href = '/manifest.json';
@@ -1368,6 +1392,15 @@
       initPartyLiveAndReconnect();
     } else {
       injectStyles();
+      // On Main Hub, also listen for live Fireworks & All-Phones Soundboard!
+      if (typeof window.io === 'function') {
+        const hubSock = window.io('/party-live');
+        hubSock.on('pl:fireworks', d => {
+          celebrate(); setTimeout(celebrate, 900);
+          showBotToast(d?.title || '🎆 BOLDOG ÚJ ÉVET! 🥂');
+        });
+        hubSock.on('pl:sfx', d => { if (d?.sound) playPartySfx(d.sound); });
+      }
     }
   }
 

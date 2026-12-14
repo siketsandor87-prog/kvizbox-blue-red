@@ -103,6 +103,7 @@
         <div class="note">Nyisd meg a TV Képernyőt, húzd át a 2. monitorra (TV-re), és irányíts mindent innen!</div>
       </div>
       <div class="hdr-btns">
+        <span id="live-status" class="btn" style="cursor:default;background:rgba(245,158,11,0.16);border-color:rgba(245,158,11,0.5);color:#fde68a;">📺 TV: 0 • 📱 Online: 1</span>
         <button id="btn-open-tv" class="btn btn-lime" type="button">📺 TV KÉPERNYŐ MEGNYITÁSA</button>
         <a href="/" class="btn">🏠 FŐMENÜ</a>
         <button id="btn-adm-logout" class="btn btn-pink" type="button">🔒 KILÉPÉS</button>
@@ -281,16 +282,53 @@
     };
     $('btn-adm-logout').onclick = lockAdmin;
 
-    function toast(msg) {
-      const t = $('toast'); t.textContent = msg; t.classList.add('show');
-      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2600);
+    function toast(msg, isErr) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.style.background = isErr ? 'rgba(220,38,38,0.95)' : 'rgba(16,185,129,0.95)';
+      t.classList.add('show');
+      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2800);
     }
 
-    // Populate game selector from PARTYBOX_GUIDES
+    sock.on('pl:stats', d => {
+      const el = $('live-status');
+      if (!el) return;
+      const tvOk = (d?.tvCount || 0) > 0;
+      el.textContent = `📺 TV: ${d?.tvCount || 0} ${tvOk ? 'aktív' : 'nincs nyitva'} • 📱 Online: ${d?.totalOnline || 0}`;
+      el.style.background = tvOk ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.16)';
+      el.style.borderColor = tvOk ? 'rgba(52,211,153,0.55)' : 'rgba(245,158,11,0.5)';
+      el.style.color = tvOk ? '#a7f3d0' : '#fde68a';
+    });
+
+    const GAME_LABELS = {
+      honfoglalo:['🏰','HONFOGLALÓ'], badchoices:['💩','SZ@R DÖNTÉSEK'], dumbdeath:['💀','AKI HÜLYE, HALJON MEG!'],
+      mutyi:['🚓','MUTYIBÓL A DUTYIBA'], chaos:['⚡','20 MP TOTÁLKÁOSZ'], mafia:['🐺','MAFFIA / VÉRFARKAS'],
+      truth:['🎤','IGAZ VAGY KAMU?'], kvizbox:['🔴🔵','KVIZBOX BLUE-RED'], bingo:['🎱','SZILVESZTERI BINGÓ'],
+      majority:['🐮','TÖBBSÉG NYER!'], activity:['🎨','ACTIVITY'], spy:['🕵️','KÉM A TÁRSASÁGBAN'],
+      bluff:['🤥','BLÖFF-MESTER'], chain:['🎨📞','RAJZLÁNC'], mostlikely:['👉','KI TENNÉ MEG LEGINKÁBB?'],
+      bomb:['💣','KETYEGŐ BOMBA'], poker:['🃏',"TEXAS HOLD'EM PÓKER"], rummy:['🎴','MAGYAR RÖMI'],
+      meme:['🃏','MEMEKIRÁLY'], cah:['⚫','FEKETE LAPOK (CAH)'], tabu:['🤐','TABU (TILTOTT SZAVAK)'],
+      chameleon:['🎭','KAMÉLEON'], wavelength:['📈','HULLÁMHOSSZ'], quiplash:['🔥','POÉNPÁRBAJ'],
+      codenames:['🕵️‍♂️','FEDŐNEVEK (CODENAMES)'], kittens:['💣','ROBBANÓ CICÁK'], perudo:['💰','CINKELT KOCKÁK'],
+      saboteur:['🏛️','SZABOTŐRÖK'], auction:['⚖️','VESZÉLYES LICIT'], uno:['🌈','UNO / SOLO'],
+      yahtzee:['🎲','KOCKAPÓKER / YAHTZEE'], orszagvaros:['🔤','ORSZÁG-VÁROS VILLÁM'], timeline:['🎵','SLÁGER-IDŐVONAL'],
+      monopoly:['🎩','MONOPOLY'], catan:['🏝️','CATAN TELEPESEI'], ttr:['🚂','TICKET TO RIDE EURÓPA'],
+      risk:['🌍','RIZIKÓ'], bang:['🤠','BANG! (VADNYUGAT)'], tokyo:['🦖','KING OF TOKYO'],
+      battleship:['⚓','TORPEDÓ PRO'], ludo:['🏃','KI NEVET A VÉGÉN?'], cluedo:['🔍','CLUEDO'],
+      scrabble:['🔤','SCRABBLE SZÓKIRAKÓ'], chess:['♟️','ONLINE VILLÁMSAKK'], connect4:['🔴🟡','CONNECT 4'],
+      mastermind:['🧩','MASTERMIND KÓDTÖRŐ'], splendor:['💎','SPLENDOR'], azul:['🎨','AZUL CSEMPEMESTER'],
+      carcassonne:['🏰','CARCASSONNE'], dobble:['👁️','DOBBLE VILLÁMSZEM'], blackjack:['🃏','BLACKJACK 21'],
+      farao:['🃏','FÁRAÓ / MACAO']
+    };
+
+    // Populate game selector with proper Hungarian names & emojis
     const guides = window.PARTYBOX_GUIDES || {};
-    $('sel-game').innerHTML = Object.entries(guides)
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([id, g]) => `<option value="${id}">${id.toUpperCase()} (${g.group})</option>`).join('');
+    $('sel-game').innerHTML = Object.keys(guides)
+      .sort((a, b) => (GAME_LABELS[a]?.[1] || a).localeCompare(GAME_LABELS[b]?.[1] || b, 'hu'))
+      .map(id => {
+        const [ic, nm] = GAME_LABELS[id] || ['🎮', id.toUpperCase()];
+        return `<option value="${id}">${ic} ${nm}</option>`;
+      }).join('');
 
     // Default midnight target
     const yr = new Date().getFullYear();
@@ -305,9 +343,10 @@
 
     $('btn-show-game').onclick = () => {
       const id = $('sel-game').value;
+      const [icon, title] = GAME_LABELS[id] || ['🎮', id.toUpperCase()];
       const roomCode = $('in-room-code').value.trim().toUpperCase();
-      sock.emit('pl:tv_update', { mode: 'game', featuredGame: { id, title: id.toUpperCase(), icon: '🎮', roomCode } });
-      toast(`📺 ${id.toUpperCase()} kivetítve a TV-re!`);
+      sock.emit('pl:tv_update', { mode: 'game', featuredGame: { id, title, icon, roomCode } });
+      toast(`📺 ${icon} ${title} kivetítve a TV-re!`);
     };
     $('btn-launch-game').onclick = () => {
       const id = $('sel-game').value;
@@ -316,16 +355,17 @@
     };
 
     $('btn-show-msg').onclick = () => {
-      const bannerText = $('in-banner').value.trim();
-      if (!bannerText) return;
-      sock.emit('pl:tv_update', { mode: 'message', bannerText });
+      const messageText = $('in-banner').value.trim();
+      if (!messageText) { toast('Írj be előbb egy üzenetet!', true); return; }
+      sock.emit('pl:tv_update', { mode: 'message', messageText });
       toast('📢 Üzenet kivetítve a TV-re!');
     };
+    $('in-banner').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-show-msg').click(); });
 
     // Soundboard
     document.querySelectorAll('[data-sfx]').forEach(b => b.onclick = () => {
       sock.emit('pl:sfx', { sound: b.dataset.sfx, allPhones: $('chk-all-phones').checked });
-      toast(`🔊 Hang lejátszva: ${b.textContent}`);
+      toast(`🔊 Hang elküldve: ${b.textContent}`);
     });
 
     // Wheel
@@ -333,13 +373,24 @@
       sock.emit('pl:wheel_spin', { pack: $('sel-wheel-pack').value, playerName: $('in-wheel-player').value.trim() });
       toast('🎰 Szerencsekerék pörög a TV-n!');
     };
+    $('in-wheel-player').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-spin-wheel').click(); });
     sock.on('pl:wheel_spin', d => {
       $('wheel-admin-res').textContent = `Eredmény: ${d.text}`;
     });
 
-    // Countdown & Fireworks
+    // Countdown & Synced Fireworks (auto-triggers on ALL phones at 00:00:00!)
+    let activeCdMs = 0, cdFired = false;
+    setInterval(() => {
+      if (!activeCdMs || cdFired || !adminToken) return;
+      if (Date.now() >= activeCdMs) {
+        cdFired = true;
+        sock.emit('pl:fireworks', { title: '🎆 BOLDOG ÚJ ÉVET! 🥂' });
+      }
+    }, 500);
+
     $('btn-cd-test').onclick = () => {
       const t = new Date(Date.now() + 15000);
+      activeCdMs = t.getTime(); cdFired = false;
       const pad = n => String(n).padStart(2, '0');
       const iso = `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}T${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
       sock.emit('pl:tv_update', { mode: 'countdown', countdownTarget: iso, countdownTitle: '⚡ 15 MP TESZT VISSZASZÁMLÁLÓ' });
@@ -347,7 +398,8 @@
     };
     $('btn-cd-start').onclick = () => {
       const val = $('in-cd-time').value;
-      if (!val) return;
+      if (!val) { toast('Adj meg egy időpontot!', true); return; }
+      activeCdMs = new Date(val + ':00').getTime(); cdFired = false;
       sock.emit('pl:tv_update', { mode: 'countdown', countdownTarget: val + ':00', countdownTitle: $('in-cd-title').value.trim() });
       toast('⏱️ Visszaszámláló kivetítve a TV-re!');
     };
@@ -365,14 +417,20 @@
         : '<div class="note">Még nincs rögzített győzelem.</div>';
     }
     $('btn-cup-add').onclick = async () => {
-      const name = $('in-cup-name').value.trim(); if (!name) return;
+      const name = $('in-cup-name').value.trim();
+      if (!name) { toast('Add meg a győztes nevét!', true); return; }
       const game = $('in-cup-game').value.trim() || 'PARTYBOX';
-      await fetch('/api/cup/win', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, game, points: 3 }) });
+      const r = await fetch('/api/cup/win', { method: 'POST', headers: admHeaders(), body: JSON.stringify({ name, game, points: 3 }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { toast(d.error || 'Hiba a mentéskor!', true); return; }
       $('in-cup-name').value = ''; toast(`🏆 ${name} +3 pont rögzítve!`); loadCup();
     };
+    $('in-cup-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-cup-add').click(); });
     $('btn-cup-reset').onclick = async () => {
       if (!confirm('Biztosan nullázod az Esti Bajnokságot?')) return;
-      await fetch('/api/cup/reset', { method: 'POST', headers: admHeaders() }); toast('🔄 Esti Bajnokság nullázva!'); loadCup();
+      const r = await fetch('/api/cup/reset', { method: 'POST', headers: admHeaders() });
+      if (r.status === 403) { toast('Lejárt az admin munkamenet — lépj be újra!', true); lockAdmin(); return; }
+      toast('🔄 Esti Bajnokság nullázva!'); loadCup();
     };
     sock.on('pl:cup_update', loadCup);
 
@@ -386,19 +444,26 @@
         ? arr.map(item => `<div class="list-row"><span>⭐ ${item.text.replace(/[<>&]/g, '')}</span><button class="del-btn" data-id="${item.id}">✕</button></div>`).join('')
         : '<div class="note">Még nincs saját kérdés ebben a kategóriában.</div>';
       $('cq-list').querySelectorAll('.del-btn').forEach(b => b.onclick = async () => {
-        await fetch(`/api/custom-questions/${type}/${b.dataset.id}`, { method: 'DELETE', headers: admHeaders() });
+        const dr = await fetch(`/api/custom-questions/${type}/${b.dataset.id}`, { method: 'DELETE', headers: admHeaders() });
+        if (dr.status === 403) { toast('Lejárt az admin munkamenet!', true); lockAdmin(); return; }
+        toast('🗑️ Kérdés törölve!');
         loadCQ();
       });
     }
     $('sel-cq-type').onchange = loadCQ;
     $('btn-cq-add').onclick = async () => {
-      const text = $('in-cq-text').value.trim(); if (text.length < 4) return;
-      await fetch('/api/custom-questions', {
+      const text = $('in-cq-text').value.trim();
+      if (text.length < 4) { toast('Legalább 4 karakteres kérdést írj be!', true); return; }
+      const r = await fetch('/api/custom-questions', {
         method: 'POST', headers: admHeaders(),
         body: JSON.stringify({ type: $('sel-cq-type').value, text })
       });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 403) { toast('Lejárt az admin munkamenet!', true); lockAdmin(); return; }
+      if (!r.ok || !d.ok) { toast(d.error || 'Hiba a mentéskor!', true); return; }
       $('in-cq-text').value = ''; toast('⭐ Belsős kérdés mentve!'); loadCQ();
     };
+    $('in-cq-text').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-cq-add').click(); });
   })();
   </script>
 </body>

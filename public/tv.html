@@ -317,8 +317,8 @@
       ['welcome', 'game', 'countdown', 'wheel', 'message'].forEach(m => {
         $('view-' + m).classList.toggle('active', st.mode === m);
       });
-      $('welcome-banner').textContent = st.bannerText || '🎉 52 játék telepítés nélkül!';
-      $('msg-banner').textContent = st.bannerText || '🎉 BULI VAN!';
+      $('welcome-banner').textContent = st.bannerText || '🎉 52 játék telefonról, telepítés nélkül!';
+      $('msg-banner').textContent = st.messageText || st.bannerText || '🎉 BULI VAN!';
       $('cd-title').textContent = st.countdownTitle || '🎆 VISSZASZÁMLÁLÁS ÉJFÉLIG';
       if (lb) renderCup(lb);
 
@@ -331,7 +331,7 @@
         const targetUrl = `${baseUrl}/${st.featuredGame.id}.html${rc ? '?room=' + rc : ''}`;
         loadQR('qr-game', 'url-game', targetUrl);
       }
-      if (st.mode === 'wheel') {
+      if (st.mode === 'wheel' && !$('wheel-svg').innerHTML.trim()) {
         const list = wheelPacks[st.wheelPack] || wheelPacks.family;
         if (list.length) drawWheel(list);
       }
@@ -414,14 +414,16 @@
       const step = 360 / n;
       const targetOffset = 360 - (d.idx * step + step / 2);
       wheelAngle = wheelAngle - (wheelAngle % 360) + 360 * 5 + targetOffset;
-      $('wheel-svg').style.transform = `rotate(${wheelAngle}deg)`;
       $('wheel-player').textContent = d.playerName ? `🎯 ${d.playerName} pörget...` : '🎰 Pörgés...';
       $('wheel-result').textContent = '...';
       playSfx('drumroll');
       setTimeout(() => {
+        $('wheel-svg').style.transform = `rotate(${wheelAngle}deg)`;
+      }, 60);
+      setTimeout(() => {
         $('wheel-result').textContent = d.text;
         playSfx('victory');
-      }, 4450);
+      }, 4520);
     });
   })();
   </script>

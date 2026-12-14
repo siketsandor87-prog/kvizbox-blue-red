@@ -1629,7 +1629,8 @@ const WHEEL_PACKS = {
 
 let tvState = {
   mode: 'welcome', // 'welcome' | 'game' | 'countdown' | 'wheel' | 'message'
-  bannerText: '🎉 Üdv a PARTYBOX buliban!',
+  bannerText: '🎉 52 játék telefonról, telepítés nélkül!',
+  messageText: '🎉 BULI VAN!',
   featuredGame: null, // { id, title, icon, roomCode }
   countdownTarget: `${new Date().getFullYear()}-12-31T23:59:59`,
   countdownTitle: '🎆 VISSZASZÁMLÁLÁS ÉJFÉLIG',
@@ -1640,6 +1641,12 @@ let tvState = {
 const plNsp = io.of('/party-live');
 const plRooms = new Map(); // roomKey -> { members: Map<socketId, { id, name, isHost }>, chat: [] }
 const ALLOWED_EMOJIS = new Set(['👏', '😂', '🔥', '😱', '🤯', '💀', '🍻', '🎉', '❤️', '👑']);
+
+function emitPLStats() {
+  const tvCount = plNsp.adapter.rooms.get('TV_SCREEN')?.size || 0;
+  const totalOnline = plNsp.sockets.size;
+  plNsp.emit('pl:stats', { tvCount, totalOnline });
+}
 
 function emitPLMembers(roomKey) {
   const r = plRooms.get(roomKey);
@@ -1653,6 +1660,7 @@ plNsp.on('connection', socket => {
 
   // Send current TV state on connect (used by /tv.html & /host.html)
   socket.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS });
+  emitPLStats();
 
   socket.on('pl:join', ({ roomKey, name, isHost } = {}) => {
     const cleanKey = String(roomKey || '').trim().slice(0, 48);
@@ -1670,6 +1678,7 @@ plNsp.on('connection', socket => {
     r.members.set(socket.id, { id: socket.id, name: myName, isHost: Boolean(isHost) });
     socket.emit('pl:chat_history', { chat: r.chat });
     emitPLMembers(curKey);
+    emitPLStats();
   });
 
   socket.on('pl:react', ({ emoji } = {}) => {
@@ -1715,6 +1724,7 @@ plNsp.on('connection', socket => {
     if (!isAuthedAdmin || !patch || typeof patch !== 'object') return;
     if (['welcome', 'game', 'countdown', 'wheel', 'message'].includes(patch.mode)) tvState.mode = patch.mode;
     if (typeof patch.bannerText === 'string') tvState.bannerText = patch.bannerText.trim().slice(0, 120);
+    if (typeof patch.messageText === 'string') tvState.messageText = patch.messageText.trim().slice(0, 120);
     if (patch.featuredGame !== undefined) tvState.featuredGame = patch.featuredGame;
     if (typeof patch.countdownTarget === 'string') tvState.countdownTarget = patch.countdownTarget;
     if (typeof patch.countdownTitle === 'string') tvState.countdownTitle = patch.countdownTitle.trim().slice(0, 60);
@@ -1738,8 +1748,9 @@ plNsp.on('connection', socket => {
     tvState.mode = 'wheel';
     tvState.wheelPack = pKey;
     tvState.wheelLast = { idx, text: list[idx], playerName: String(playerName || '').trim().slice(0, 22), ts: Date.now() };
-    plNsp.emit('pl:wheel_spin', { pack: pKey, idx, text: list[idx], playerName: tvState.wheelLast.playerName, items: list });
+    // Emit tv_state FIRST so TV switches to wheel view BEFORE starting the spin animation!
     plNsp.emit('pl:tv_state', { tvState, leaderboard: getCupLeaderboard(), wheelPacks: WHEEL_PACKS });
+    plNsp.emit('pl:wheel_spin', { pack: pKey, idx, text: list[idx], playerName: tvState.wheelLast.playerName, items: list });
   });
 
   socket.on('pl:fireworks', ({ title } = {}) => {
@@ -1748,6 +1759,7 @@ plNsp.on('connection', socket => {
   });
 
   socket.on('disconnect', () => {
+    emitPLStats();
     if (!curKey) return;
     const r = plRooms.get(curKey);
     if (!r) return;
