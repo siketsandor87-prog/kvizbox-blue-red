@@ -203,7 +203,7 @@
     majority:    { nsp: '/majority',    joinEv: 'maj:join',   stateEv: 'maj:state',   count: 3 },
     spy:         { nsp: '/spy',         joinEv: 'spy:join',   stateEv: 'spy:state',   count: 3 },
     bluff:       { nsp: '/bluff',       joinEv: 'bluff:join', stateEv: 'bluff:state', count: 2 },
-    chain:       { nsp: '/chain',       joinEv: 'ch:join',    stateEv: 'ch:state',    count: 2 },
+    chain:       { nsp: '/chain',       joinEv: 'chain:join', stateEv: 'chain:state', count: 2 },
     mostlikely:  { nsp: '/mostlikely',  joinEv: 'ml:join',    stateEv: 'ml:state',    count: 3 },
     bomb:        { nsp: '/bomb',        joinEv: 'bomb:join',  stateEv: 'bomb:state',  count: 2 },
     honfoglalo:  { nsp: '/honfoglalo',  joinEv: 'hf:join',    stateEv: 'hf:state',    count: 2 },
@@ -248,8 +248,8 @@
     blackjack:   { nsp: '/blackjack',   joinEv: 'bj:join',    stateEv: 'bj:state',    count: 2 },
     farao:       { nsp: '/farao',       joinEv: 'fr:join',    stateEv: 'fr:state',    count: 2 },
     activity:    { nsp: '/activity',    joinEv: 'act:join',   stateEv: 'act:state',   count: 3, codeEl: '#act-lobby-code', createBtn: '#act-btn-create' },
-    poker:       { nsp: '/poker',       joinEv: 'pk:join',    stateEv: 'pk:state',    count: 2, codeEl: '#pk-lobby-code',  createBtn: '#pk-btn-create' },
-    rummy:       { nsp: '/rummy',       joinEv: 'rm:join',    stateEv: 'rm:state',    count: 1, codeEl: '#rm-lobby-code',  createBtn: '#rm-btn-create' }
+    poker:       { nsp: '/poker',       joinEv: 'poker:join', stateEv: 'poker:state', count: 2, codeEl: '#pk-lobby-code',  createBtn: '#pk-btn-create' },
+    rummy:       { nsp: '/rummy',       joinEv: 'rummy:join', stateEv: 'rummy:state', count: 1, codeEl: '#rm-lobby-code',  createBtn: '#rm-btn-create' }
   };
 
   function attachBotBrain(gameId, sock, botId) {
@@ -264,6 +264,11 @@
 
     const cfg = SOLO_CONFIG[gameId];
     if (!cfg) return;
+
+    let botRummyHand = [];
+    if (gameId === 'rummy') {
+      sock.on('rummy:hand', d => { botRummyHand = d?.hand || []; });
+    }
 
     sock.on(cfg.stateEv, st => {
       if (!st || st.phase === 'lobby' || st.phase === 'gameover') return;
@@ -397,10 +402,33 @@
         else act(k + 'res', () => sock.emit('tk:resolve'), 1100);
       }
       else if (gameId === 'battleship' && st.phase === 'playing' && st.turnId === botId) {
+        if (!sock._fired) sock._fired = new Set();
         act(k + Math.random(), () => {
-          const r = Math.floor(Math.random() * 10), c = Math.floor(Math.random() * 10);
+          const untried = [];
+          for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) {
+            const key = `${r}-${c}`;
+            if (!sock._fired.has(key)) untried.push([r, c, key]);
+          }
+          if (!untried.length) return;
+          const [r, c, key] = rand(untried);
+          sock._fired.add(key);
           sock.emit('bs:fire', { r, c, weapon: 'normal' });
-        }, 1000);
+        }, 900);
+      }
+      else if (gameId === 'poker' && st.phase && st.phase !== 'lobby' && st.phase !== 'showdown' && st.turnPlayerId === botId) {
+        act(k + (st.pot || 0) + (st.phase || '') + (st.currentBet || 0), () => sock.emit('poker:action', { action: 'call' }), 1100);
+      }
+      else if (gameId === 'rummy' && st.phase === 'playing' && st.turnPlayerId === botId) {
+        act(k + (st.turnStep || '') + Math.random(), () => {
+          if (st.turnStep === 'draw') sock.emit('rummy:draw', { source: 'stock' });
+          else if (botRummyHand.length) sock.emit('rummy:discard', { cardUid: botRummyHand[0].uid });
+        }, 1100);
+      }
+      else if (gameId === 'chain' && st.phase === 'playing' && !me?.hasSubmitted) {
+        act(k + (st.step || 0), () => {
+          if (st.step % 2 === 0) sock.emit('chain:submit', { data: rand(BOT_LINES).slice(0, 50) });
+          else sock.emit('chain:submit', { data: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' });
+        }, 1200);
       }
       else if (gameId === 'ludo' && st.phase === 'playing' && st.turnId === botId) {
         if (!st.hasRolled) act(k + 'r', () => sock.emit('ld:roll'), 900);
@@ -418,20 +446,60 @@
       else if (gameId === 'connect4' && st.phase === 'playing' && st.turnId === botId) {
         act(k + Math.random(), () => {
           const valid = [0,1,2,3,4,5,6].filter(c => st.grid[0][c] === 0);
-          if (valid.length) sock.emit('c4:drop', { col: rand(valid) });
-        }, 900);
+          if (!valid.length) return;
+          // Smart C4 bot: check winning move or block opponent
+          const simWin = (col, color) => {
+            let row = -1;
+            for (let rr = 5; rr >= 0; rr--) if (st.grid[rr][col] === 0) { row = rr; break; }
+            if (row < 0) return false;
+            const g = st.grid.map(r => [...r]); g[row][col] = color;
+            const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+            for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) if (g[r][c] === color)
+              for (const [dr, dc] of dirs) if ([1,2,3].every(t => g[r+dr*t]?.[c+dc*t] === color)) return true;
+            return false;
+          };
+          const myCol = me?.color || 2, oppCol = myCol === 1 ? 2 : 1;
+          const winMove = valid.find(c => simWin(c, myCol));
+          const blkMove = valid.find(c => simWin(c, oppCol));
+          sock.emit('c4:drop', { col: winMove ?? blkMove ?? (valid.includes(3) ? 3 : rand(valid)) });
+        }, 850);
       }
       else if (gameId === 'chess' && st.phase === 'playing' && me && st.turn === me.color) {
         act(k + Math.random(), () => {
-          // Pick a simple valid forward pawn or random legal move
-          for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-            const p = st.board[r][c];
-            if (p === me.color + 'P') {
-              const nr = r + (me.color === 'w' ? -1 : 1);
-              if (nr >= 0 && nr < 8 && !st.board[nr][c]) { sock.emit('chs:move', { r1: r, c1: c, r2: nr, c2: c }); return; }
+          // Smart Chess bot: generate ALL legal moves & prefer captures!
+          const b = st.board, col = me.color, moves = [];
+          const clear = (r1, c1, r2, c2) => {
+            const sr = Math.sign(r2 - r1), sc = Math.sign(c2 - c1);
+            let r = r1 + sr, c = c1 + sc;
+            while (r !== r2 || c !== c2) { if (b[r][c]) return false; r += sr; c += sc; }
+            return true;
+          };
+          for (let r1 = 0; r1 < 8; r1++) for (let c1 = 0; c1 < 8; c1++) {
+            const p = b[r1][c1]; if (!p || p[0] !== col) continue;
+            const t = p[1];
+            for (let r2 = 0; r2 < 8; r2++) for (let c2 = 0; c2 < 8; c2++) {
+              if (r1 === r2 && c1 === c2) continue;
+              const dst = b[r2][c2]; if (dst && dst[0] === col) continue;
+              const dr = r2 - r1, dc = c2 - c1, adr = Math.abs(dr), adc = Math.abs(dc);
+              let ok = false;
+              if (t === 'P') {
+                const dir = col === 'w' ? -1 : 1, sr = col === 'w' ? 6 : 1;
+                if (dc === 0 && dr === dir && !dst) ok = true;
+                else if (dc === 0 && r1 === sr && dr === 2*dir && !dst && !b[r1+dir][c1]) ok = true;
+                else if (adc === 1 && dr === dir && dst) ok = true;
+              } else if (t === 'R') ok = (dr === 0 || dc === 0) && clear(r1,c1,r2,c2);
+              else if (t === 'B') ok = adr === adc && clear(r1,c1,r2,c2);
+              else if (t === 'Q') ok = (dr === 0 || dc === 0 || adr === adc) && clear(r1,c1,r2,c2);
+              else if (t === 'N') ok = (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+              else if (t === 'K') ok = adr <= 1 && adc <= 1;
+              if (ok) moves.push({ r1, c1, r2, c2, cap: Boolean(dst) });
             }
           }
-        }, 1200);
+          if (!moves.length) return;
+          const caps = moves.filter(m => m.cap);
+          const pick = caps.length ? rand(caps) : rand(moves);
+          sock.emit('chs:move', pick);
+        }, 1000);
       }
       else if (gameId === 'splendor' && st.phase === 'playing' && st.turnId === botId) {
         act(k + Math.random(), () => {
@@ -468,19 +536,40 @@
     });
   }
 
+  function showBotToast(msg) {
+    let t = document.getElementById('pa-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'pa-toast';
+      t.className = 'pa-toast';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => t.classList.remove('show'), 4200);
+  }
+
   function spawnSoloBots(gameId, code) {
     const cfg = SOLO_CONFIG[gameId];
     if (!cfg || typeof window.io !== 'function') return;
     // Disconnect any old bots
     while (activeBots.length) { try { activeBots.pop().disconnect(); } catch {} }
 
+    let joined = 0;
     for (let i = 0; i < cfg.count; i++) {
       const botName = BOT_NAMES[i % BOT_NAMES.length];
       const botSock = window.io(cfg.nsp, { forceNew: true });
       activeBots.push(botSock);
       botSock.on('connect', () => {
         botSock.emit(cfg.joinEv, { code, name: botName }, res => {
-          if (res?.ok) attachBotBrain(gameId, botSock, res.playerId || botSock.id);
+          if (res?.ok) {
+            attachBotBrain(gameId, botSock, res.playerId || botSock.id);
+            joined++;
+            if (joined === cfg.count) {
+              showBotToast(`🤖 ${joined} bot csatlakozott — már indíthatod is a játékot!`);
+            }
+          }
         });
       });
     }
@@ -560,6 +649,15 @@
         cursor: pointer; box-shadow: 0 4px 16px rgba(14,165,233,0.35);
       }
       .pa-solo-btn:hover { filter: brightness(1.12); }
+      .pa-toast {
+        position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+        background: linear-gradient(135deg, rgba(16,185,129,0.95), rgba(5,150,105,0.95));
+        color: #fff; padding: 12px 20px; border-radius: 999px; font-weight: 800; font-size: 0.9rem;
+        box-shadow: 0 12px 32px rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.3);
+        opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 9999;
+        max-width: 92vw; text-align: center;
+      }
+      .pa-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     `;
     document.head.appendChild(st);
   }

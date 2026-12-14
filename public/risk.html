@@ -101,7 +101,16 @@
       $('btn-end').classList.toggle('hidden', !(st.phase === 'playing' && (myTurn || isHost)));
       $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
 
-      let svg = '';
+      let svg = `
+        <defs><linearGradient id="rk-land" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="rgba(51,65,85,0.55)"/><stop offset="100%" stop-color="rgba(15,23,42,0.75)"/></linearGradient></defs>
+        <!-- 6 Stylized Continents -->
+        <path d="M40,55 L210,45 L295,40 L285,95 L200,120 L195,215 L105,210 L50,140 Z" fill="url(#rk-land)" stroke="rgba(56,189,248,0.22)" stroke-width="2" />
+        <path d="M170,245 L265,260 L255,390 L175,395 L165,310 Z" fill="url(#rk-land)" stroke="rgba(56,189,248,0.22)" stroke-width="2" />
+        <path d="M330,90 L525,75 L535,165 L340,175 Z" fill="url(#rk-land)" stroke="rgba(56,189,248,0.22)" stroke-width="2" />
+        <path d="M335,205 L505,205 L490,375 L395,380 L345,280 Z" fill="url(#rk-land)" stroke="rgba(56,189,248,0.22)" stroke-width="2" />
+        <path d="M520,55 L755,60 L755,155 L700,255 L520,240 Z" fill="url(#rk-land)" stroke="rgba(56,189,248,0.22)" stroke-width="2" />
+        <path d="M610,275 L775,285 L775,395 L615,398 Z" fill="url(#rk-land)" stroke="rgba(56,189,248,0.22)" stroke-width="2" />
+      `;
       const drawn = new Set();
       Object.values(st.map).forEach(t => {
         const [x1, y1] = POS[t.id];

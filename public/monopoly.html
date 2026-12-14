@@ -12,8 +12,10 @@
     .mn-tile {
       position:relative; border-radius:12px; padding:8px 6px 6px; background:rgba(15,23,42,0.88);
       border:2px solid rgba(255,255,255,0.14); text-align:center; min-height:78px;
-      display:flex; flex-direction:column; justify-content:space-between;
+      display:flex; flex-direction:column; justify-content:space-between; transition:transform .18s, box-shadow .18s;
     }
+    .mn-tile.cur-here { box-shadow:0 0 18px rgba(250,204,21,0.45); transform:translateY(-2px); }
+    .mn-dice-pill { display:inline-flex; gap:8px; align-items:center; padding:5px 14px; border-radius:999px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); font-weight:900; font-size:0.95rem; }
     .mn-bar { height:6px; border-radius:4px; margin-bottom:4px; }
     .mn-name { font-size:0.7rem; font-weight:900; line-height:1.15; }
     .mn-price { font-size:0.65rem; opacity:0.8; color:#fde047; font-weight:800; }
@@ -58,9 +60,13 @@
     <section id="scr-game" class="pg-screen">
       <div class="pg-card pg-center-card">
         <div id="players-bar" class="pg-chips" style="justify-content:center;width:100%;"></div>
-        <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:900;width:100%;"></div>
+        <div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%;">
+          <div id="dice-pill" class="mn-dice-pill">🎲 1 + 1 = 2</div>
+          <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:900;"></div>
+        </div>
 
         <div id="turn-ctrls" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button id="btn-bail" class="pg-btn pg-btn-red hidden">💸 ÓVADÉK (50M)</button>
           <button id="btn-roll" class="pg-btn pg-btn-gold hidden">🎲 DOBÁS!</button>
           <button id="btn-buy" class="pg-btn pg-btn-green hidden">🏠 MEGVÉTEL</button>
           <button id="btn-end" class="pg-btn pg-btn-blue hidden">➡️ KÖR VÉGE</button>
@@ -95,23 +101,29 @@
         $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
       }
       show('game');
+      const d = st.lastDice || [1, 1];
+      $('dice-pill').textContent = `🎲 ${d[0]} + ${d[1]} = ${d[0] + d[1]}`;
       $('g-msg').textContent = st.lastMsg;
       $('players-bar').innerHTML = st.players.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}" style="border-color:${p.color};opacity:${p.bankrupt ? 0.4 : 1};">${p.id === st.turnId ? '▶️ ' : ''}${esc(p.name)}: 💰${p.money}M${p.jail ? ' ⛓️' : ''}</span>`).join('');
 
       const myTile = me ? st.tiles[me.pos] : null;
+      const canBail = st.phase === 'playing' && myTurn && !st.hasRolled && me && me.jail > 0 && me.money >= 50;
       const canBuy = st.phase === 'playing' && myTurn && st.hasRolled && myTile && (myTile.type === 'prop' || myTile.type === 'rail') && !myTile.ownerId && me.money >= myTile.price;
+      $('btn-bail').classList.toggle('hidden', !canBail);
       $('btn-roll').classList.toggle('hidden', !(st.phase === 'playing' && !st.hasRolled && (myTurn || isHost)));
       $('btn-buy').classList.toggle('hidden', !canBuy);
       if (canBuy) $('btn-buy').textContent = `🏠 MEGVÉTEL (${myTile.price}M)`;
       $('btn-end').classList.toggle('hidden', !(st.phase === 'playing' && st.hasRolled && (myTurn || isHost)));
       $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
 
+      const curP = st.players.find(p => p.id === st.turnId);
       $('board').innerHTML = st.tiles.map(t => {
         const here = st.players.filter(p => !p.bankrupt && p.pos === t.id);
         const hStr = t.houses === 3 ? '🏨' : '🏠'.repeat(t.houses || 0);
         const canBuild = st.phase === 'playing' && myTurn && t.type === 'prop' && t.ownerId === myId && (t.houses || 0) < 3 && me && me.money >= t.houseCost;
+        const isCurHere = curP && !curP.bankrupt && curP.pos === t.id;
         return `
-          <div class="mn-tile" style="${t.ownerColor ? `border-color:${t.ownerColor};box-shadow:inset 0 0 12px ${t.ownerColor}33;` : ''}">
+          <div class="mn-tile ${isCurHere ? 'cur-here' : ''}" style="${t.ownerColor ? `border-color:${t.ownerColor};box-shadow:inset 0 0 12px ${t.ownerColor}33;` : ''}">
             ${t.group ? `<div class="mn-bar" style="background:${t.group}"></div>` : ''}
             <div class="mn-name">${esc(t.name)}</div>
             <div class="mn-price">${t.price ? `${t.price}M • Bér: ${t.rent}M` : ''} ${hStr}</div>
@@ -126,6 +138,7 @@
     $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('mn:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
     $('btn-start').onclick = () => socket.emit('mn:start');
     $('btn-again').onclick = () => socket.emit('mn:start');
+    $('btn-bail').onclick = () => { window.kvizSound?.buttonClick('red'); socket.emit('mn:bail'); };
     $('btn-roll').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('mn:roll'); };
     $('btn-buy').onclick = () => { window.kvizSound?.victory(); socket.emit('mn:buy'); };
     $('btn-end').onclick = () => socket.emit('mn:end_turn');

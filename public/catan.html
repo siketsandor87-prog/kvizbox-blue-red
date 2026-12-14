@@ -7,23 +7,34 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/party.css" />
   <style>
-    .ct-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; width:100%; max-width:620px; }
-    @media (max-width:520px) { .ct-grid { grid-template-columns:repeat(4,1fr); } }
-    .ct-hex {
-      border-radius:14px; padding:10px 4px; text-align:center; border:2px solid rgba(255,255,255,0.2);
-      cursor:pointer; min-height:82px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+    .ct-ocean {
+      width:100%; max-width:600px; padding:18px 10px; border-radius:24px;
+      background: radial-gradient(circle at 50% 45%, #0c4a6e 0%, #082f49 65%, #041b2d 100%);
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      box-shadow: inset 0 0 36px rgba(56, 189, 248, 0.2), 0 14px 34px rgba(0, 0, 0, 0.55);
+      display:flex; flex-direction:column; align-items:center;
     }
-    .ct-hex.selected { border-color:#fef08a; box-shadow:0 0 16px #facc15; }
-    .r-wood { background:linear-gradient(135deg,#15803d,#052e16); }
-    .r-brick { background:linear-gradient(135deg,#b91c1c,#450a0a); }
-    .r-wheat { background:linear-gradient(135deg,#ca8a04,#713f12); }
-    .r-sheep { background:linear-gradient(135deg,#65a30d,#1a2e05); }
-    .r-ore { background:linear-gradient(135deg,#475569,#0f172a); }
-    .r-desert { background:linear-gradient(135deg,#d97706,#451a03); }
-    .ct-num { width:26px; height:26px; border-radius:50%; background:#f8fafc; color:#0f172a; font-weight:900; font-size:0.82rem; display:flex; align-items:center; justify-content:center; }
-    .ct-num.hot { color:#dc2626; }
-    .ct-blds { display:flex; gap:3px; flex-wrap:wrap; justify-content:center; }
-    .ct-bld { padding:1px 4px; border-radius:6px; font-size:0.72rem; font-weight:900; border:1px solid #fff; }
+    .ct-row { display:flex; justify-content:center; gap:5px; margin-top:-18px; }
+    .ct-row:first-child { margin-top:0; }
+    .ct-hex {
+      width:clamp(60px, 16vw, 96px); height:clamp(68px, 18vw, 108px);
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+      cursor:pointer; transition:transform 0.14s, filter 0.16s; position:relative;
+      padding:8px 4px; text-align:center;
+    }
+    .ct-hex:hover { filter:brightness(1.16); transform:scale(1.05); z-index:2; }
+    .ct-hex.selected { filter:brightness(1.22) drop-shadow(0 0 10px #facc15); transform:scale(1.07); z-index:3; }
+    .r-wood   { background:radial-gradient(circle at 35% 30%, #22c55e, #15803d 65%, #052e16); }
+    .r-brick  { background:radial-gradient(circle at 35% 30%, #ef4444, #b91c1c 65%, #450a0a); }
+    .r-wheat  { background:radial-gradient(circle at 35% 30%, #fde047, #ca8a04 65%, #713f12); }
+    .r-sheep  { background:radial-gradient(circle at 35% 30%, #a3e635, #4d7c0f 65%, #1a2e05); }
+    .r-ore    { background:radial-gradient(circle at 35% 30%, #94a3b8, #475569 65%, #1e293b); }
+    .r-desert { background:radial-gradient(circle at 35% 30%, #fbbf24, #b45309 65%, #451a03); }
+    .ct-num { width:24px; height:24px; border-radius:50%; background:#fef9c3; color:#0f172a; font-weight:900; font-size:0.78rem; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.45); }
+    .ct-num.hot { color:#dc2626; box-shadow:0 0 8px rgba(239,68,68,0.6); }
+    .ct-blds { display:flex; gap:2px; flex-wrap:wrap; justify-content:center; }
+    .ct-bld { padding:1px 3px; border-radius:5px; font-size:0.64rem; font-weight:900; border:1px solid #fff; }
   </style>
 </head>
 <body>
@@ -65,7 +76,7 @@
         <div id="my-res" class="pg-wait" style="color:#86efac;font-weight:900;"></div>
         <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:800;"></div>
 
-        <div id="board" class="ct-grid"></div>
+        <div id="board" class="ct-ocean"></div>
 
         <div id="ctrls" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%;">
           <button id="btn-roll" class="pg-btn pg-btn-gold hidden">🎲 DOBÁS!</button>
@@ -125,13 +136,17 @@
       $('btn-end').classList.toggle('hidden', !(st.phase === 'playing' && st.hasRolled && (myTurn || isHost)));
       $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
 
-      $('board').innerHTML = st.hexes.map((h, i) => `
-        <div class="ct-hex r-${h.res} ${selHex === i ? 'selected' : ''}" data-i="${i}">
-          <div style="font-size:1.15rem;">${ICONS[h.res]}${st.robberIdx === i ? ' 🏴‍☠️' : ''}</div>
-          ${h.num ? `<div class="ct-num ${h.num === 6 || h.num === 8 ? 'hot' : ''}">${h.num}</div>` : '<small style="opacity:0.7">Sivatag</small>'}
-          <div class="ct-blds">${h.buildings.map(b => `<span class="ct-bld" style="background:${b.color}">${b.type === 'city' ? '🏰' : '🏠'}</span>`).join('')}</div>
-        </div>
-      `).join('');
+      const rows = [[0,3], [3,7], [7,12], [12,16], [16,19]];
+      $('board').innerHTML = rows.map(([a, b]) => `<div class="ct-row">${
+        st.hexes.slice(a, b).map((h, k) => {
+          const i = a + k;
+          return `<div class="ct-hex r-${h.res} ${selHex === i ? 'selected' : ''}" data-i="${i}">
+            <div style="font-size:1.1rem;line-height:1;">${ICONS[h.res]}${st.robberIdx === i ? '🏴‍☠️' : ''}</div>
+            ${h.num ? `<div class="ct-num ${h.num === 6 || h.num === 8 ? 'hot' : ''}">${h.num}</div>` : '<small style="font-size:0.62rem;opacity:0.85;">Sivatag</small>'}
+            <div class="ct-blds">${h.buildings.map(bl => `<span class="ct-bld" style="background:${bl.color}">${bl.type === 'city' ? '🏰' : '🏠'}</span>`).join('')}</div>
+          </div>`;
+        }).join('')
+      }</div>`).join('');
       $('board').querySelectorAll('.ct-hex').forEach(el => el.onclick = () => {
         selHex = Number(el.dataset.i);
         if (st.lastRoll === 7 && myTurn) socket.emit('ct:robber', { hexId: selHex });

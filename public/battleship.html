@@ -58,6 +58,10 @@
 
     <section id="scr-game" class="pg-screen">
       <div class="pg-card pg-center-card">
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%;">
+          <span class="pg-chip" id="bs-my-hits">💥 Találataid: 0 / 17</span>
+          <span class="pg-chip" id="bs-opp-hits">🛡️ Saját sérülés: 0 / 17</span>
+        </div>
         <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:900;width:100%;"></div>
 
         <div id="wep-bar" class="bs-wep hidden">
@@ -126,6 +130,10 @@
         $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
       }
       show('game');
+      const myHitsCnt = Object.values(st.oppShots || {}).filter(v => v === 'hit').length;
+      const oppHitsCnt = Object.values(st.myHitsReceived || {}).filter(v => v === 'hit').length;
+      $('bs-my-hits').textContent = `💥 Találataid: ${myHitsCnt} / 17`;
+      $('bs-opp-hits').textContent = `🛡️ Saját sérülés: ${oppHitsCnt} / 17`;
       $('g-msg').textContent = st.lastMsg;
       $('opp-name').textContent = st.oppName;
       $('wep-bar').classList.toggle('hidden', !(st.phase === 'playing' && myTurn));

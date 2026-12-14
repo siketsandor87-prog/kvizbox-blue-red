@@ -7,11 +7,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/party.css" />
   <style>
-    .chs-board { display:grid; grid-template-columns:repeat(8,1fr); width:100%; max-width:440px; aspect-ratio:1/1; border:3px solid #facc15; border-radius:10px; overflow:hidden; }
-    .chs-sq { display:flex; align-items:center; justify-content:center; font-size:clamp(1.4rem,5vw,2.2rem); cursor:pointer; user-select:none; }
+    .chs-board { display:grid; grid-template-columns:repeat(8,1fr); width:100%; max-width:460px; aspect-ratio:1/1; border:3px solid #facc15; border-radius:12px; overflow:hidden; box-shadow:0 16px 40px rgba(0,0,0,0.55); }
+    .chs-sq { position:relative; display:flex; align-items:center; justify-content:center; font-size:clamp(1.4rem,5vw,2.2rem); cursor:pointer; user-select:none; transition:filter .12s; }
     .chs-sq.light { background:#e2e8f0; color:#0f172a; }
     .chs-sq.dark { background:#475569; color:#0f172a; }
     .chs-sq.sel { background:#facc15 !important; }
+    .chs-sq.legal::after { content:''; width:28%; height:28%; border-radius:50%; background:rgba(34,197,94,0.72); position:absolute; pointer-events:none; box-shadow:0 0 8px rgba(34,197,94,0.8); }
+    .chs-sq.legal-cap { box-shadow:inset 0 0 0 4px rgba(239,68,68,0.85); }
+    .chs-coord-r { position:absolute; top:2px; left:3px; font-size:0.58rem; font-weight:900; opacity:0.55; pointer-events:none; }
+    .chs-coord-c { position:absolute; bottom:2px; right:3px; font-size:0.58rem; font-weight:900; opacity:0.55; pointer-events:none; }
   </style>
 </head>
 <body>
@@ -55,7 +59,10 @@
         </div>
         <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:800;"></div>
         <div id="board" class="chs-board"></div>
-        <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ PARTI</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button id="btn-resign" class="pg-btn pg-btn-red hidden" style="padding:8px 16px;font-size:0.85rem;">🏳️ FELADÁS</button>
+          <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ PARTI</button>
+        </div>
       </div>
     </section>
   </div>
@@ -89,38 +96,75 @@
       $('clk-w').textContent = `⬜ ${wp?.name || 'Fehér'}: ${fmt(st.wTime)}`;
       $('clk-b').textContent = `⬛ ${bp?.name || 'Fekete'}: ${fmt(st.bTime)}`;
       $('g-msg').textContent = st.lastMsg;
+      $('btn-resign').classList.toggle('hidden', st.phase !== 'playing');
       $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
 
-      let html = '';
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const isSel = sel && sel[0] === r && sel[1] === c;
-          const p = st.board[r][c];
-          html += `<div class="chs-sq ${(r + c) % 2 === 0 ? 'light' : 'dark'} ${isSel ? 'sel' : ''}" data-r="${r}" data-c="${c}">${SYM[p] || ''}</div>`;
+      function legalMoves(b, r1, c1, col) {
+        const p = b[r1]?.[c1]; if (!p || p[0] !== col) return new Set();
+        const t = p[1], out = new Set();
+        const clear = (r2, c2) => {
+          const sr = Math.sign(r2 - r1), sc = Math.sign(c2 - c1);
+          let r = r1 + sr, c = c1 + sc;
+          while (r !== r2 || c !== c2) { if (b[r][c]) return false; r += sr; c += sc; }
+          return true;
+        };
+        for (let r2 = 0; r2 < 8; r2++) for (let c2 = 0; c2 < 8; c2++) {
+          if (r1 === r2 && c1 === c2) continue;
+          const dst = b[r2][c2]; if (dst && dst[0] === col) continue;
+          const dr = r2 - r1, dc = c2 - c1, adr = Math.abs(dr), adc = Math.abs(dc);
+          let ok = false;
+          if (t === 'P') {
+            const dir = col === 'w' ? -1 : 1, sr = col === 'w' ? 6 : 1;
+            if (dc === 0 && dr === dir && !dst) ok = true;
+            else if (dc === 0 && r1 === sr && dr === 2*dir && !dst && !b[r1+dir][c1]) ok = true;
+            else if (adc === 1 && dr === dir && dst) ok = true;
+          } else if (t === 'R') ok = (dr === 0 || dc === 0) && clear(r2, c2);
+          else if (t === 'B') ok = adr === adc && clear(r2, c2);
+          else if (t === 'Q') ok = (dr === 0 || dc === 0 || adr === adc) && clear(r2, c2);
+          else if (t === 'N') ok = (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+          else if (t === 'K') ok = adr <= 1 && adc <= 1;
+          if (ok) out.add(`${r2}-${c2}`);
+        }
+        return out;
+      }
+
+      const FILES = 'abcdefgh';
+      function renderBoard() {
+        const legals = (sel && me && st.phase === 'playing' && me.color === st.turn) ? legalMoves(st.board, sel[0], sel[1], me.color) : new Set();
+        let html = '';
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const isSel = sel && sel[0] === r && sel[1] === c;
+            const p = st.board[r][c];
+            const isLeg = legals.has(`${r}-${c}`);
+            const legCls = isLeg ? (p ? 'legal-cap' : 'legal') : '';
+            html += `<div class="chs-sq ${(r + c) % 2 === 0 ? 'light' : 'dark'} ${isSel ? 'sel' : ''} ${legCls}" data-r="${r}" data-c="${c}">${c === 0 ? `<span class="chs-coord-r">${8 - r}</span>` : ''}${r === 7 ? `<span class="chs-coord-c">${FILES[c]}</span>` : ''}${SYM[p] || ''}</div>`;
+          }
+        }
+        $('board').innerHTML = html;
+        if (st.phase === 'playing' && me && me.color === st.turn) {
+          $('board').querySelectorAll('.chs-sq').forEach(el => el.onclick = () => {
+            const r = Number(el.dataset.r), c = Number(el.dataset.c), p = st.board[r][c];
+            if (sel) {
+              if (p && p[0] === me.color) { sel = [r, c]; renderBoard(); return; }
+              else {
+                window.kvizSound?.buttonClick('blue');
+                socket.emit('chs:move', { r1: sel[0], c1: sel[1], r2: r, c2: c });
+                sel = null; return;
+              }
+            } else if (p && p[0] === me.color) {
+              sel = [r, c]; renderBoard();
+            }
+          });
         }
       }
-      $('board').innerHTML = html;
-      if (st.phase === 'playing' && me && me.color === st.turn) {
-        $('board').querySelectorAll('.chs-sq').forEach(el => el.onclick = () => {
-          const r = Number(el.dataset.r), c = Number(el.dataset.c), p = st.board[r][c];
-          if (sel) {
-            if (p && p[0] === me.color) { sel = [r, c]; }
-            else {
-              window.kvizSound?.buttonClick('blue');
-              socket.emit('chs:move', { r1: sel[0], c1: sel[1], r2: r, c2: c });
-              sel = null; return;
-            }
-          } else if (p && p[0] === me.color) {
-            sel = [r, c];
-          }
-          $('board').querySelectorAll('.chs-sq').forEach(x => x.classList.toggle('sel', sel && Number(x.dataset.r) === sel[0] && Number(x.dataset.c) === sel[1]));
-        });
-      }
+      renderBoard();
     });
     $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
     $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('chs:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
     $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('chs:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
     $('btn-start').onclick = () => { sel = null; socket.emit('chs:start'); };
+    $('btn-resign').onclick = () => { if (confirm('Biztosan feladod a partit?')) socket.emit('chs:resign'); };
     $('btn-again').onclick = () => { sel = null; socket.emit('chs:start'); };
     $('btn-leave').onclick = () => { socket.emit('chs:leave'); show('home'); };
   })();

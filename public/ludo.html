@@ -7,13 +7,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/party.css" />
   <style>
-    .ld-track { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; width:100%; max-width:560px; }
-    .ld-cell { aspect-ratio:1/1; border-radius:8px; background:rgba(15,23,42,0.85); border:1.5px solid rgba(255,255,255,0.16); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:2px; font-size:0.62rem; position:relative; }
-    .ld-cell.start-0 { border-color:#ef4444; background:rgba(239,68,68,0.22); }
-    .ld-cell.start-1 { border-color:#3b82f6; background:rgba(59,130,246,0.22); }
-    .ld-cell.start-2 { border-color:#22c55e; background:rgba(34,197,94,0.22); }
-    .ld-cell.start-3 { border-color:#eab308; background:rgba(234,179,8,0.22); }
-    .ld-pawn { width:16px; height:16px; border-radius:50%; border:2px solid #fff; display:inline-block; box-shadow:0 2px 6px rgba(0,0,0,0.6); }
+    .ld-cross { display:grid; grid-template-columns:repeat(11,1fr); gap:3px; width:100%; max-width:460px; aspect-ratio:1/1; padding:8px; border-radius:18px; background:#090d1f; border:2px solid rgba(255,255,255,0.2); box-shadow:0 14px 34px rgba(0,0,0,0.55); }
+    .ld-sq { border-radius:6px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:2px; font-size:0.55rem; }
+    .ld-sq.track { background:rgba(30,41,59,0.92); border:1.5px solid rgba(255,255,255,0.2); }
+    .ld-sq.start-0 { background:rgba(239,68,68,0.45); border-color:#ef4444; }
+    .ld-sq.start-1 { background:rgba(59,130,246,0.45); border-color:#3b82f6; }
+    .ld-sq.start-2 { background:rgba(34,197,94,0.45); border-color:#22c55e; }
+    .ld-sq.start-3 { background:rgba(234,179,8,0.45); border-color:#eab308; }
+    .ld-sq.base-0 { background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.35); }
+    .ld-sq.base-1 { background:rgba(59,130,246,0.16); border:1px solid rgba(59,130,246,0.35); }
+    .ld-sq.base-2 { background:rgba(34,197,94,0.16); border:1px solid rgba(34,197,94,0.35); }
+    .ld-sq.base-3 { background:rgba(234,179,8,0.16); border:1px solid rgba(234,179,8,0.35); }
+    .ld-sq.center { background:radial-gradient(circle,#fde047,#ca8a04); border:2px solid #fff; font-size:1.1rem; }
+    .ld-pawn { width:15px; height:15px; border-radius:50%; border:2px solid #fff; display:inline-block; box-shadow:0 2px 6px rgba(0,0,0,0.7); }
     .ld-pieces { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; width:100%; max-width:460px; }
   </style>
 </head>
@@ -58,7 +64,7 @@
         <button id="btn-roll" class="pg-btn pg-btn-gold hidden" style="font-size:1.2rem;padding:14px 28px;">🎲 DOBÁS!</button>
         <div id="my-pieces" class="ld-pieces hidden"></div>
 
-        <div id="track" class="ld-track"></div>
+        <div id="track" class="ld-cross"></div>
         <button id="btn-again" class="pg-btn pg-btn-green hidden">🔄 ÚJ JÁTÉK</button>
       </div>
     </section>
@@ -105,7 +111,15 @@
         });
       }
 
-      // Render 40-cell track
+      // Classic 11x11 Cross Ludo Path (40 perimeter squares clockwise)
+      const PATH40 = [
+        [4,0],[4,1],[4,2],[4,3],[4,4],[3,4],[2,4],[1,4],[0,4],[0,5],
+        [0,6],[1,6],[2,6],[3,6],[4,6],[4,7],[4,8],[4,9],[4,10],[5,10],
+        [6,10],[6,9],[6,8],[6,7],[6,6],[7,6],[8,6],[9,6],[10,6],[10,5],
+        [10,4],[9,4],[8,4],[7,4],[6,4],[6,3],[6,2],[6,1],[6,0],[5,0]
+      ];
+      const pathMap = {};
+      PATH40.forEach(([r, c], idx) => { pathMap[`${r}-${c}`] = idx; });
       const cells = Array.from({ length: 40 }, () => []);
       st.players.forEach(p => {
         p.pieces.forEach(steps => {
@@ -115,10 +129,31 @@
           }
         });
       });
-      $('track').innerHTML = cells.map((pawns, idx) => {
-        const sCls = idx % 10 === 0 ? `start-${idx / 10}` : '';
-        return `<div class="ld-cell ${sCls}">${pawns.length ? pawns.map(c => `<span class="ld-pawn" style="background:${c}"></span>`).join('') : `<span style="opacity:0.35">${idx + 1}</span>`}</div>`;
-      }).join('');
+      let html = '';
+      for (let r = 0; r < 11; r++) {
+        for (let c = 0; c < 11; c++) {
+          const idx = pathMap[`${r}-${c}`];
+          if (idx !== undefined) {
+            const sCls = idx % 10 === 0 ? `start-${idx / 10}` : '';
+            const pawns = cells[idx];
+            html += `<div class="ld-sq track ${sCls}">${pawns.map(col => `<span class="ld-pawn" style="background:${col}"></span>`).join('')}</div>`;
+          } else if (r === 5 && c === 5) {
+            html += `<div class="ld-sq center">👑</div>`;
+          } else if (r < 4 && c < 4) {
+            html += `<div class="ld-sq base-0"></div>`;
+          } else if (r < 4 && c > 6) {
+            html += `<div class="ld-sq base-1"></div>`;
+          } else if (r > 6 && c > 6) {
+            html += `<div class="ld-sq base-2"></div>`;
+          } else if (r > 6 && c < 4) {
+            html += `<div class="ld-sq base-3"></div>`;
+          } else {
+            const lane = r === 5 && c < 5 ? 'base-0' : c === 5 && r < 5 ? 'base-1' : r === 5 && c > 5 ? 'base-2' : 'base-3';
+            html += `<div class="ld-sq ${lane}"></div>`;
+          }
+        }
+      }
+      $('track').innerHTML = html;
     });
     $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
     $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('ld:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };

@@ -483,6 +483,15 @@ module.exports = function attachClassics2(io) {
       if (!r.players.length) { stopChessClock(r); chsRooms.delete(r.code); return; }
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitCHS(r);
     }
+    socket.on('chs:resign', () => {
+      const r = chsRooms.get(cur); if (!r || r.phase !== 'playing') return;
+      const p = r.players.find(x => x.id === socket.id); if (!p) return;
+      const opp = r.players.find(x => x.id !== socket.id);
+      stopChessClock(r);
+      r.phase = 'gameover';
+      r.lastMsg = `🏳️ ${p.name} feladta! 👑 GYŐZTES: ${opp?.name || 'Ellenfél'}!`;
+      emitCHS(r);
+    });
     socket.on('chs:leave', leave); socket.on('disconnect', leave);
   });
 

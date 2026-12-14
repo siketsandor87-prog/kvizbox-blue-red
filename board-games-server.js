@@ -276,6 +276,13 @@ module.exports = function attachBoardGames(io) {
       r.lastMsg = `🏗️ ${p.name} fejlesztette: ${tile.name} (${h + 1 === 3 ? '🏨 Szálloda' : (h + 1) + ' ház'})!`;
       emitMN(r);
     });
+    socket.on('mn:bail', () => {
+      const r = mnRooms.get(cur); if (!r || r.phase !== 'playing' || r.hasRolled) return;
+      const p = r.players[r.turnIdx]; if (!p || p.id !== socket.id || p.jail <= 0 || p.money < 50) return;
+      p.money -= 50; p.jail = 0;
+      r.lastMsg = `💸 ${p.name} kifizette az 50M Ft óvadékot és kiszabadult! Most dobhat!`;
+      emitMN(r);
+    });
     socket.on('mn:end_turn', () => {
       const r = mnRooms.get(cur); if (!r || r.phase !== 'playing') return;
       const p = r.players[r.turnIdx]; if (!p || (p.id !== socket.id && r.hostId !== socket.id)) return;
