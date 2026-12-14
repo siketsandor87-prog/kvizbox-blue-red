@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>♟️ SAKK – Online Villámsakk</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .chs-board { display:grid; grid-template-columns:repeat(8,1fr); width:100%; max-width:440px; aspect-ratio:1/1; border:3px solid #facc15; border-radius:10px; overflow:hidden; }
+    .chs-sq { display:flex; align-items:center; justify-content:center; font-size:clamp(1.4rem,5vw,2.2rem); cursor:pointer; user-select:none; }
+    .chs-sq.light { background:#e2e8f0; color:#0f172a; }
+    .chs-sq.dark { background:#475569; color:#0f172a; }
+    .chs-sq.sel { background:#facc15 !important; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">♟️ <span class="pg-gold">SAKK</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>♟️ ONLINE VILLÁMSAKK</h1><p>Klasszikus 8×8-as sakk 5–5 perces sakkórával! Ki ad sakk-mattot gyorsabban? (2 fő)</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Kaszparov..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ SAKKASZTAL</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;"><h3>♟️ JÁTÉKOSOK (<span id="lb-cnt">0</span> / 2)</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">♟️ PARTI INDÍTÁSA</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a 2. játékosra / indításra...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div style="display:flex;gap:14px;font-weight:900;flex-wrap:wrap;justify-content:center;">
+          <span class="pg-chip" id="clk-w">⬜ Fehér: 05:00</span>
+          <span class="pg-chip" id="clk-b">⬛ Fekete: 05:00</span>
+        </div>
+        <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:800;"></div>
+        <div id="board" class="chs-board"></div>
+        <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ PARTI</button>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/chess'), $ = id => document.getElementById(id);
+    let myId = null, sel = null, netUrl = location.origin;
+    const SYM = { wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙', bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟' };
+    const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/chess.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    socket.on('chs:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost);
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.color === 'w' ? '⬜ ' : '⬛ '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
+      }
+      show('game');
+      const wp = st.players.find(p => p.color === 'w'), bp = st.players.find(p => p.color === 'b');
+      $('clk-w').textContent = `⬜ ${wp?.name || 'Fehér'}: ${fmt(st.wTime)}`;
+      $('clk-b').textContent = `⬛ ${bp?.name || 'Fekete'}: ${fmt(st.bTime)}`;
+      $('g-msg').textContent = st.lastMsg;
+      $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
+
+      let html = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isSel = sel && sel[0] === r && sel[1] === c;
+          const p = st.board[r][c];
+          html += `<div class="chs-sq ${(r + c) % 2 === 0 ? 'light' : 'dark'} ${isSel ? 'sel' : ''}" data-r="${r}" data-c="${c}">${SYM[p] || ''}</div>`;
+        }
+      }
+      $('board').innerHTML = html;
+      if (st.phase === 'playing' && me && me.color === st.turn) {
+        $('board').querySelectorAll('.chs-sq').forEach(el => el.onclick = () => {
+          const r = Number(el.dataset.r), c = Number(el.dataset.c), p = st.board[r][c];
+          if (sel) {
+            if (p && p[0] === me.color) { sel = [r, c]; }
+            else {
+              window.kvizSound?.buttonClick('blue');
+              socket.emit('chs:move', { r1: sel[0], c1: sel[1], r2: r, c2: c });
+              sel = null; return;
+            }
+          } else if (p && p[0] === me.color) {
+            sel = [r, c];
+          }
+          $('board').querySelectorAll('.chs-sq').forEach(x => x.classList.toggle('sel', sel && Number(x.dataset.r) === sel[0] && Number(x.dataset.c) === sel[1]));
+        });
+      }
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('chs:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('chs:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-start').onclick = () => { sel = null; socket.emit('chs:start'); };
+    $('btn-again').onclick = () => { sel = null; socket.emit('chs:start'); };
+    $('btn-leave').onclick = () => { socket.emit('chs:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

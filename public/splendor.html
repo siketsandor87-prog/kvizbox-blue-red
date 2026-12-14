@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>💎 SPLENDOR – Drágakő Kereskedők</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .sp-bank { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+    .sp-gem { padding:8px 12px; border-radius:999px; border:2px solid rgba(255,255,255,0.25); background:rgba(15,23,42,0.85); color:#fff; font-weight:900; cursor:pointer; }
+    .sp-gem.sel { border-color:#facc15; box-shadow:0 0 12px #facc15; background:rgba(250,204,21,0.2); }
+    .sp-market { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%; max-width:540px; }
+    .sp-card { padding:10px; border-radius:12px; background:rgba(15,23,42,0.88); border:2px solid rgba(255,255,255,0.2); text-align:center; cursor:pointer; }
+    .sp-card:hover:not(:disabled) { border-color:#22c55e; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">💎 <span class="pg-gold">SPLENDOR</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>💎 SPLENDOR (DRÁGAKŐ KERESKEDŐK)</h1><p>Gyűjts drágakő-zsetonokat, vegyél állandó kedvezményt adó kártyákat és szerezz Nemeseket 15 Győzelmi Pontig! (2–4 fő)</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Dóra..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ SPLENDOR SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;"><h3>💎 KERESKEDŐK (<span id="lb-cnt">0</span> / 4) – min. 2 fő</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">💎 INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div id="players-bar" class="pg-chips" style="justify-content:center;width:100%;"></div>
+        <div id="my-bag" class="pg-wait" style="color:#86efac;font-weight:900;"></div>
+        <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:800;"></div>
+
+        <div class="pg-lbl">BANK (válassz max 3 különböző követ és nyomj a FELVÉTEL-re):</div>
+        <div id="bank" class="sp-bank"></div>
+        <button id="btn-take" class="pg-btn pg-btn-gold hidden">💎 KIVÁLASZTOTT KÖVEK FELVÉTELE</button>
+
+        <div class="pg-lbl" style="margin-top:6px;">PIAC (kattints egy kártyára a megvételhez):</div>
+        <div id="market" class="sp-market"></div>
+        <button id="btn-again" class="pg-btn pg-btn-green hidden">🔄 ÚJ JÁTÉK</button>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/splendor'), $ = id => document.getElementById(id);
+    let myId = null, selGems = [], netUrl = location.origin;
+    const GI = { ruby: '🔴', sapphire: '🔵', emerald: '🟢', diamond: '⚪', onyx: '⚫' };
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/splendor.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    socket.on('sp:state', st => {
+      selGems = [];
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost), myTurn = st.turnId === myId;
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '💎 '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
+      }
+      show('game');
+      $('g-msg').textContent = `${st.lastMsg} ${st.phase === 'playing' ? `(Soron: ${st.turnName})` : ''}`;
+      $('players-bar').innerHTML = st.players.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${p.id === st.turnId ? '▶️ ' : ''}${esc(p.name)}: 🏆${p.vp}/15</span>`).join('');
+      if (me) {
+        $('my-bag').textContent = 'Köveid (+bónusz): ' + Object.keys(GI).map(g => `${GI[g]}${me.gems[g] || 0}(+${me.bonuses[g] || 0})`).join(' ');
+      }
+      $('bank').innerHTML = Object.keys(GI).map(g => `<button class="sp-gem" data-g="${g}" ${(!myTurn || st.phase !== 'playing' || !st.bank[g]) ? 'disabled' : ''}>${GI[g]} ${st.bank[g] || 0}</button>`).join('');
+      $('bank').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => {
+        const g = b.dataset.g;
+        if (selGems.includes(g)) selGems = selGems.filter(x => x !== g);
+        else if (selGems.length < 3) selGems.push(g);
+        b.classList.toggle('sel', selGems.includes(g));
+        $('btn-take').classList.toggle('hidden', selGems.length === 0);
+      });
+      $('btn-take').classList.add('hidden');
+      $('market').innerHTML = st.market.map(c => {
+        const costTxt = Object.entries(c.cost).map(([g, n]) => `${GI[g]}${n}`).join(' ');
+        return `<div class="sp-card" data-id="${c.id}"><div style="font-size:1.1rem;font-weight:900;">${GI[c.bonus]} • 🏆${c.vp}</div><div style="font-size:0.75rem;margin-top:6px;">Ár: ${costTxt}</div></div>`;
+      }).join('');
+      if (myTurn && st.phase === 'playing') {
+        $('market').querySelectorAll('.sp-card').forEach(el => el.onclick = () => {
+          window.kvizSound?.victory();
+          socket.emit('sp:buy', { cardId: Number(el.dataset.id) });
+        });
+      }
+      $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('sp:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('sp:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-start').onclick = () => socket.emit('sp:start');
+    $('btn-again').onclick = () => socket.emit('sp:start');
+    $('btn-take').onclick = () => { if (!selGems.length) return; window.kvizSound?.buttonClick('blue'); socket.emit('sp:take', { gems: selGems }); };
+    $('btn-leave').onclick = () => { socket.emit('sp:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

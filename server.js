@@ -1444,6 +1444,10 @@ const attachBoardGames = require('./board-games-server');
 attachBoardGames(io);
 const attachCombatGames = require('./combat-games-server');
 attachCombatGames(io);
+const attachClassics2 = require('./classics2-server');
+attachClassics2(io);
+const attachModernGames = require('./modern-games-server');
+attachModernGames(io);
 
 // ==================== GAME POPULARITY & ANALYTICS API ====================
 const GAME_STATS_PATH = path.join(__dirname, 'data', 'game_stats.json');

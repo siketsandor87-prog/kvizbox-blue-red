@@ -235,6 +235,18 @@
     bang:        { nsp: '/bang',        joinEv: 'bg:join',    stateEv: 'bg:state',    count: 3 },
     tokyo:       { nsp: '/tokyo',       joinEv: 'tk:join',    stateEv: 'tk:state',    count: 2 },
     battleship:  { nsp: '/battleship',  joinEv: 'bs:join',    stateEv: 'bs:state',    count: 1 },
+    ludo:        { nsp: '/ludo',        joinEv: 'ld:join',    stateEv: 'ld:state',    count: 2 },
+    cluedo:      { nsp: '/cluedo',      joinEv: 'cl:join',    stateEv: 'cl:state',    count: 2 },
+    scrabble:    { nsp: '/scrabble',    joinEv: 'sc:join',    stateEv: 'sc:state',    count: 1 },
+    chess:       { nsp: '/chess',       joinEv: 'chs:join',   stateEv: 'chs:state',   count: 1 },
+    connect4:    { nsp: '/connect4',    joinEv: 'c4:join',    stateEv: 'c4:state',    count: 1 },
+    mastermind:  { nsp: '/mastermind',  joinEv: 'mm2:join',   stateEv: 'mm2:state',   count: 2 },
+    splendor:    { nsp: '/splendor',    joinEv: 'sp:join',    stateEv: 'sp:state',    count: 2 },
+    azul:        { nsp: '/azul',        joinEv: 'az:join',    stateEv: 'az:state',    count: 2 },
+    carcassonne: { nsp: '/carcassonne', joinEv: 'cc:join',    stateEv: 'cc:state',    count: 2 },
+    dobble:      { nsp: '/dobble',      joinEv: 'db:join',    stateEv: 'db:state',    count: 2 },
+    blackjack:   { nsp: '/blackjack',   joinEv: 'bj:join',    stateEv: 'bj:state',    count: 2 },
+    farao:       { nsp: '/farao',       joinEv: 'fr:join',    stateEv: 'fr:state',    count: 2 },
     activity:    { nsp: '/activity',    joinEv: 'act:join',   stateEv: 'act:state',   count: 3, codeEl: '#act-lobby-code', createBtn: '#act-btn-create' },
     poker:       { nsp: '/poker',       joinEv: 'pk:join',    stateEv: 'pk:state',    count: 2, codeEl: '#pk-lobby-code',  createBtn: '#pk-btn-create' },
     rummy:       { nsp: '/rummy',       joinEv: 'rm:join',    stateEv: 'rm:state',    count: 1, codeEl: '#rm-lobby-code',  createBtn: '#rm-btn-create' }
@@ -389,6 +401,69 @@
           const r = Math.floor(Math.random() * 10), c = Math.floor(Math.random() * 10);
           sock.emit('bs:fire', { r, c, weapon: 'normal' });
         }, 1000);
+      }
+      else if (gameId === 'ludo' && st.phase === 'playing' && st.turnId === botId) {
+        if (!st.hasRolled) act(k + 'r', () => sock.emit('ld:roll'), 900);
+        else {
+          const pi = (me?.pieces || []).findIndex(s => (s === -1 && st.dice === 6) || (s >= 0 && s < 40 && s + st.dice <= 40));
+          if (pi >= 0) act(k + 'm' + st.dice, () => sock.emit('ld:move', { pieceIdx: pi }), 900);
+        }
+      }
+      else if (gameId === 'cluedo' && st.phase === 'playing' && st.turnId === botId && st.suspects) {
+        act(k + Math.random(), () => sock.emit('cl:suggest', { s: rand(st.suspects), w: rand(st.weapons), r: rand(st.rooms) }), 1200);
+      }
+      else if (gameId === 'scrabble' && st.phase === 'playing' && st.turnId === botId) {
+        act(k + Math.random(), () => sock.emit('sc:pass'), 1100);
+      }
+      else if (gameId === 'connect4' && st.phase === 'playing' && st.turnId === botId) {
+        act(k + Math.random(), () => {
+          const valid = [0,1,2,3,4,5,6].filter(c => st.grid[0][c] === 0);
+          if (valid.length) sock.emit('c4:drop', { col: rand(valid) });
+        }, 900);
+      }
+      else if (gameId === 'chess' && st.phase === 'playing' && me && st.turn === me.color) {
+        act(k + Math.random(), () => {
+          // Pick a simple valid forward pawn or random legal move
+          for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+            const p = st.board[r][c];
+            if (p === me.color + 'P') {
+              const nr = r + (me.color === 'w' ? -1 : 1);
+              if (nr >= 0 && nr < 8 && !st.board[nr][c]) { sock.emit('chs:move', { r1: r, c1: c, r2: nr, c2: c }); return; }
+            }
+          }
+        }, 1200);
+      }
+      else if (gameId === 'splendor' && st.phase === 'playing' && st.turnId === botId) {
+        act(k + Math.random(), () => {
+          const avail = Object.keys(st.bank || {}).filter(g => st.bank[g] > 0).slice(0, 3);
+          if (avail.length) sock.emit('sp:take', { gems: avail });
+        }, 1100);
+      }
+      else if (gameId === 'azul' && st.phase === 'playing' && st.turnId === botId) {
+        act(k + Math.random(), () => {
+          const fi = (st.factories || []).findIndex(f => f.length > 0);
+          if (fi >= 0) sock.emit('az:pick', { source: fi, color: st.factories[fi][0] });
+          else if (st.center?.length) sock.emit('az:pick', { source: 'center', color: st.center[0] });
+        }, 1000);
+      }
+      else if (gameId === 'carcassonne' && st.phase === 'playing' && st.turnId === botId) {
+        act(k + st.tilesLeft, () => {
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+            if (!st.board[r][c] && [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([y,x]) => st.board[y]?.[x])) {
+              sock.emit('cc:place', { r, c }); return;
+            }
+          }
+        }, 1000);
+      }
+      else if (gameId === 'blackjack' && st.phase === 'playing' && me && !me.done) {
+        act(k + me.val, () => sock.emit('bj:action', { type: me.val < 16 ? 'hit' : 'stand' }), 900);
+      }
+      else if (gameId === 'farao' && st.phase === 'playing' && st.turnId === botId) {
+        act(k + (st.hand?.length || 0), () => {
+          const idx = (st.hand || []).findIndex(c => c.rank === 'Felső' || c.suit === st.activeSuit || c.rank === st.top?.rank);
+          if (idx >= 0) sock.emit('fr:play', { idx, chosenSuit: rand(['piros','zold','makk','tok']) });
+          else sock.emit('fr:draw');
+        }, 1100);
       }
     });
   }

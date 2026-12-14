@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🏃 KI NEVET A VÉGÉN? – Ludo Táblajáték</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .ld-track { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; width:100%; max-width:560px; }
+    .ld-cell { aspect-ratio:1/1; border-radius:8px; background:rgba(15,23,42,0.85); border:1.5px solid rgba(255,255,255,0.16); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:2px; font-size:0.62rem; position:relative; }
+    .ld-cell.start-0 { border-color:#ef4444; background:rgba(239,68,68,0.22); }
+    .ld-cell.start-1 { border-color:#3b82f6; background:rgba(59,130,246,0.22); }
+    .ld-cell.start-2 { border-color:#22c55e; background:rgba(34,197,94,0.22); }
+    .ld-cell.start-3 { border-color:#eab308; background:rgba(234,179,8,0.22); }
+    .ld-pawn { width:16px; height:16px; border-radius:50%; border:2px solid #fff; display:inline-block; box-shadow:0 2px 6px rgba(0,0,0,0.6); }
+    .ld-pieces { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; width:100%; max-width:460px; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">🏃 KI NEVET A <span class="pg-gold">VÉGÉN?</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>🏃 KI NEVET A VÉGÉN? (LUDO)</h1><p>A klasszikus családi és buli táblajáték! 4 bábuval körbeérni, 6-ossal indulni és kiütni a többieket a pályáról! (2–4 fő)</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Peti..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ LUDO SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;"><h3>👥 JÁTÉKOSOK (<span id="lb-cnt">0</span> / 4) – min. 2 fő</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🏃 INDÍTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div id="players-bar" class="pg-chips" style="justify-content:center;width:100%;"></div>
+        <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:900;width:100%;"></div>
+
+        <button id="btn-roll" class="pg-btn pg-btn-gold hidden" style="font-size:1.2rem;padding:14px 28px;">🎲 DOBÁS!</button>
+        <div id="my-pieces" class="ld-pieces hidden"></div>
+
+        <div id="track" class="ld-track"></div>
+        <button id="btn-again" class="pg-btn pg-btn-green hidden">🔄 ÚJ JÁTÉK</button>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/ludo'), $ = id => document.getElementById(id);
+    let myId = null, netUrl = location.origin;
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/ludo.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    socket.on('ld:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost), myTurn = st.turnId === myId;
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}" style="border-color:${p.color}">${p.isHost ? '👑 ' : '🏃 '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
+      }
+      show('game');
+      $('g-msg').textContent = st.lastMsg;
+      $('players-bar').innerHTML = st.players.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}" style="border-color:${p.color}">${p.id === st.turnId ? '▶️ ' : ''}${esc(p.name)} (🏁${p.pieces.filter(x => x === 40).length}/4)</span>`).join('');
+      $('btn-roll').classList.toggle('hidden', !(st.phase === 'playing' && !st.hasRolled && (myTurn || isHost)));
+      $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
+
+      const canPick = st.phase === 'playing' && st.hasRolled && myTurn && me;
+      $('my-pieces').classList.toggle('hidden', !canPick);
+      if (canPick) {
+        $('my-pieces').innerHTML = me.pieces.map((steps, i) => {
+          const valid = (steps === -1 && st.dice === 6) || (steps >= 0 && steps < 40 && steps + st.dice <= 40);
+          const lbl = steps === -1 ? '🏠 Bázis' : steps === 40 ? '🏁 Cél' : `${steps}/40`;
+          return `<button class="pg-btn pg-btn-green" data-i="${i}" ${valid ? '' : 'disabled'} style="padding:8px 4px;font-size:0.75rem;">#${i + 1}<br/>${lbl}</button>`;
+        }).join('');
+        $('my-pieces').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => {
+          window.kvizSound?.buttonClick('blue'); socket.emit('ld:move', { pieceIdx: Number(b.dataset.i) });
+        });
+      }
+
+      // Render 40-cell track
+      const cells = Array.from({ length: 40 }, () => []);
+      st.players.forEach(p => {
+        p.pieces.forEach(steps => {
+          if (steps >= 0 && steps < 40) {
+            const pos = (p.slot * 10 + steps) % 40;
+            cells[pos].push(p.color);
+          }
+        });
+      });
+      $('track').innerHTML = cells.map((pawns, idx) => {
+        const sCls = idx % 10 === 0 ? `start-${idx / 10}` : '';
+        return `<div class="ld-cell ${sCls}">${pawns.length ? pawns.map(c => `<span class="ld-pawn" style="background:${c}"></span>`).join('') : `<span style="opacity:0.35">${idx + 1}</span>`}</div>`;
+      }).join('');
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('ld:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('ld:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-start').onclick = () => socket.emit('ld:start');
+    $('btn-again').onclick = () => socket.emit('ld:start');
+    $('btn-roll').onclick = () => { window.kvizSound?.buttonClick('blue'); socket.emit('ld:roll'); };
+    $('btn-leave').onclick = () => { socket.emit('ld:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>

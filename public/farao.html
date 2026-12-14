@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🃏 FÁRAÓ / MACAO – Magyar Kártya</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/party.css" />
+  <style>
+    .fr-card {
+      min-width:66px; height:92px; border-radius:12px; border:3px solid #fef3c7;
+      font-size:0.9rem; font-weight:900; color:#fff; display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+      cursor:pointer; box-shadow:0 6px 14px rgba(0,0,0,0.45);
+    }
+    .fr-card:disabled { opacity:0.45; cursor:not-allowed; }
+    .fs-piros { background:linear-gradient(135deg,#dc2626,#7f1d1d); }
+    .fs-zold  { background:linear-gradient(135deg,#16a34a,#14532d); }
+    .fs-makk  { background:linear-gradient(135deg,#78350f,#451a03); }
+    .fs-tok   { background:linear-gradient(135deg,#d97706,#78350f); }
+    .fr-hand { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; width:100%; }
+  </style>
+</head>
+<body>
+  <div class="pg-app">
+    <header class="pg-hdr">
+      <a href="/" class="pg-back">← 🏠 FŐMENÜ</a>
+      <div class="pg-brand">🃏 FÁRAÓ / <span class="pg-gold">MACAO</span></div>
+      <button id="btn-mute" class="pg-icon-btn">🔊</button>
+    </header>
+
+    <section id="scr-home" class="pg-screen active">
+      <div class="pg-hero"><h1>🃏 FÁRAÓ / MACAO (MAGYAR KÁRTYA)</h1><p>A hazai házibulik királya! ❤️ Piros, 🍃 Zöld, 🌰 Makk, 🔔 Tök — VII-es = +2 lap • Ász = Kimaradsz • Felső = Színválasztó! (2–6 fő)</p></div>
+      <div class="pg-card pg-home-card">
+        <label class="pg-lbl">A neved</label>
+        <input id="in-name" class="pg-input" maxlength="18" placeholder="Pl. Sanyi..." />
+        <button id="btn-create" class="pg-btn pg-btn-gold">👑 ÚJ MAGYAR KÁRTYA SZOBA</button>
+        <div class="pg-divider">VAGY CSATLAKOZZ KÓDDAL</div>
+        <div class="pg-join-row"><input id="in-code" class="pg-input pg-code" maxlength="4" placeholder="KÓD" /><button id="btn-join" class="pg-btn pg-btn-blue">CSATLAKOZÁS</button></div>
+        <p id="err" class="pg-err hidden"></p>
+      </div>
+    </section>
+
+    <section id="scr-lobby" class="pg-screen">
+      <div class="pg-lobby-top">
+        <div><div class="pg-lbl">SZOBAKÓD</div><div id="lb-code" class="pg-big-code">----</div></div>
+        <div class="pg-qr"><img id="lb-qr" alt="QR" /><div id="lb-url" class="pg-qr-url"></div></div>
+      </div>
+      <div class="pg-card" style="width:100%;"><h3>🃏 JÁTÉKOSOK (<span id="lb-cnt">0</span> / 6) – min. 2 fő</h3><ul id="lb-players" class="pg-chips" style="margin-top:8px;"></ul></div>
+      <div class="pg-footer">
+        <button id="btn-leave" class="pg-btn pg-btn-dark">← KILÉPÉS</button>
+        <button id="btn-start" class="pg-btn pg-btn-green">🃏 OSZTÁS</button>
+        <div id="wait-msg" class="pg-wait hidden">Várakozás a szobagazdára...</div>
+      </div>
+    </section>
+
+    <section id="scr-game" class="pg-screen">
+      <div class="pg-card pg-center-card">
+        <div id="g-msg" class="pg-wait" style="color:#fde047;font-weight:900;"></div>
+        <div style="display:flex;align-items:center;gap:16px;justify-content:center;">
+          <div id="top-card" class="fr-card fs-piros" style="width:82px;height:112px;font-size:1.05rem;cursor:default;"></div>
+          <button id="btn-draw" class="pg-btn pg-btn-blue hidden">🃏 HÚZÁS</button>
+        </div>
+        <div id="turn-lbl" class="pg-lbl"></div>
+
+        <div id="suit-picker" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <span class="pg-lbl" style="width:100%;text-align:center;">Válassz színt (Felső):</span>
+          <button class="pg-btn" data-s="piros" style="background:#dc2626;">❤️ Piros</button>
+          <button class="pg-btn" data-s="zold" style="background:#16a34a;">🍃 Zöld</button>
+          <button class="pg-btn" data-s="makk" style="background:#78350f;">🌰 Makk</button>
+          <button class="pg-btn" data-s="tok" style="background:#d97706;">🔔 Tök</button>
+        </div>
+
+        <div id="my-hand" class="fr-hand"></div>
+        <button id="btn-again" class="pg-btn pg-btn-gold hidden">🔄 ÚJ OSZTÁS</button>
+        <div id="players-bar" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/sound.js"></script><script src="/js/party-auth.js"></script>
+  <script>
+  (() => {
+    const socket = io('/farao'), $ = id => document.getElementById(id);
+    let myId = null, pendingFelso = null, netUrl = location.origin;
+    const SI = { piros: '❤️', zold: '🍃', makk: '🌰', tok: '🔔' };
+    const saved = localStorage.getItem('kvizbox_player_name'); if (saved) $('in-name').value = saved;
+    const uRoom = new URLSearchParams(location.search).get('room'); if (uRoom) $('in-code').value = uRoom.toUpperCase().slice(0, 4);
+    fetch('/api/network-info').then(r => r.json()).then(d => { if (d.lanUrl) netUrl = d.lanUrl; }).catch(() => {});
+    const show = s => ['home', 'lobby', 'game'].forEach(k => $('scr-' + k).classList.toggle('active', k === s));
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function loadQR(code) {
+      const url = `${(['localhost', '127.0.0.1'].includes(location.hostname) ? netUrl : location.origin)}/farao.html?room=${code}`;
+      $('lb-url').textContent = url.replace(/^https?:\/\//, '');
+      fetch(`/api/qr?text=${encodeURIComponent(url)}`).then(r => r.json()).then(d => { if (d.dataUrl) $('lb-qr').src = d.dataUrl; });
+    }
+    socket.on('fr:state', st => {
+      const me = st.players.find(p => p.id === myId), isHost = Boolean(me?.isHost), myTurn = st.turnId === myId;
+      if (st.phase === 'lobby') {
+        show('lobby'); $('lb-code').textContent = st.code; $('lb-cnt').textContent = st.players.length;
+        $('lb-players').innerHTML = st.players.map(p => `<li class="pg-chip ${p.id === myId ? 'me' : ''}">${p.isHost ? '👑 ' : '🃏 '}${esc(p.name)}</li>`).join('');
+        $('btn-start').classList.toggle('hidden', !isHost); $('btn-start').disabled = st.players.length < 2;
+        $('wait-msg').classList.toggle('hidden', isHost && st.players.length >= 2); return;
+      }
+      show('game');
+      $('g-msg').textContent = st.lastMsg;
+      if (st.top) {
+        $('top-card').className = 'fr-card fs-' + st.activeSuit;
+        $('top-card').innerHTML = `<span style="font-size:1.5rem;">${SI[st.activeSuit]}</span><span>${st.top.rank}</span>`;
+      }
+      $('turn-lbl').textContent = st.phase === 'playing' ? (myTurn ? '🔥 TE JÖSSZ!' : `⏳ Soron: ${st.turnName}`) : '🏁 VÉGE';
+      $('btn-draw').classList.toggle('hidden', !(st.phase === 'playing' && (myTurn || isHost)));
+      $('btn-again').classList.toggle('hidden', !(st.phase === 'gameover' && isHost));
+      $('suit-picker').classList.add('hidden');
+      $('my-hand').innerHTML = (st.hand || []).map((c, i) => {
+        const ok = st.phase === 'playing' && myTurn && (c.rank === 'Felső' || c.suit === st.activeSuit || c.rank === st.top?.rank);
+        return `<button class="fr-card fs-${c.suit}" data-i="${i}" data-felso="${c.rank === 'Felső' ? '1' : '0'}" ${ok ? '' : 'disabled'}><span style="font-size:1.35rem;">${SI[c.suit]}</span><span>${c.rank}</span></button>`;
+      }).join('');
+      $('my-hand').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => {
+        const idx = Number(b.dataset.i);
+        if (b.dataset.felso === '1') { pendingFelso = idx; $('suit-picker').classList.remove('hidden'); }
+        else { window.kvizSound?.buttonClick('blue'); socket.emit('fr:play', { idx }); }
+      });
+      $('players-bar').innerHTML = `<div class="pg-chips" style="justify-content:center;">${st.players.map(p => `<span class="pg-chip ${p.id === myId ? 'me' : ''}">${p.id === st.turnId ? '▶️ ' : ''}${esc(p.name)}: ${p.cards} lap</span>`).join('')}</div>`;
+    });
+    $('suit-picker').querySelectorAll('button').forEach(b => b.onclick = () => {
+      if (pendingFelso === null) return;
+      window.kvizSound?.buttonClick('blue');
+      socket.emit('fr:play', { idx: pendingFelso, chosenSuit: b.dataset.s });
+      pendingFelso = null; $('suit-picker').classList.add('hidden');
+    });
+    $('btn-mute').onclick = () => { const m = window.kvizSound?.toggleMute(); $('btn-mute').textContent = m ? '🔇' : '🔊'; };
+    $('btn-create').onclick = () => { const name = $('in-name').value.trim(); if (!name) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('fr:create', { name }, r => { if (r?.ok) { myId = r.playerId; loadQR(r.code); } }); };
+    $('btn-join').onclick = () => { const name = $('in-name').value.trim(), code = $('in-code').value.trim().toUpperCase(); if (!name || code.length < 4) return; localStorage.setItem('kvizbox_player_name', name); socket.emit('fr:join', { code, name }, r => { if (!r?.ok) { $('err').textContent = r?.error || 'Hiba'; $('err').classList.remove('hidden'); return; } myId = r.playerId; loadQR(r.code); }); };
+    $('btn-start').onclick = () => socket.emit('fr:start');
+    $('btn-again').onclick = () => socket.emit('fr:start');
+    $('btn-draw').onclick = () => { window.kvizSound?.buttonClick('red'); socket.emit('fr:draw'); };
+    $('btn-leave').onclick = () => { socket.emit('fr:leave'); show('home'); };
+  })();
+  </script>
+</body>
+</html>
