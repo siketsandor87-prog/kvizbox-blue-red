@@ -310,6 +310,7 @@ module.exports = function attachSocialGames(io) {
       if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { bcRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id;
       emitBC(r);
     }
@@ -537,6 +538,7 @@ module.exports = function attachSocialGames(io) {
       if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { mfRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id;
       emitMF(r);
     }
@@ -700,6 +702,7 @@ module.exports = function attachSocialGames(io) {
       if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { trRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id;
       emitTR(r);
     }
@@ -915,6 +918,7 @@ module.exports = function attachSocialGames(io) {
       if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { ddRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id;
       emitDD(r);
     }
@@ -1112,6 +1116,7 @@ module.exports = function attachSocialGames(io) {
       if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { mtRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id;
       emitMT(r);
     }
@@ -1319,6 +1324,7 @@ module.exports = function attachSocialGames(io) {
       if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { stopChaosTimer(r); chRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id;
       emitCH(r);
     }

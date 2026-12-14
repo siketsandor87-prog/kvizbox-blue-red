@@ -204,6 +204,7 @@ module.exports = function attachClassicGames(io) {
       if (!cur) return; const r = unoRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { unoRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitUno(r);
     }
     socket.on('uno:leave', leave); socket.on('disconnect', leave);
@@ -258,6 +259,7 @@ module.exports = function attachClassicGames(io) {
       if (!cur) return; const r = yzRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { yzRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitYZ(r);
     }
     socket.on('yz:leave', leave); socket.on('disconnect', leave);
@@ -374,6 +376,7 @@ module.exports = function attachClassicGames(io) {
       if (!cur) return; const r = ovRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { stopOVTimer(r); ovRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitOV(r);
     }
     socket.on('ov:leave', leave); socket.on('disconnect', leave);
@@ -463,6 +466,7 @@ module.exports = function attachClassicGames(io) {
       if (!cur) return; const r = tlRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { tlRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitTL(r);
     }
     socket.on('tl:leave', leave); socket.on('disconnect', leave);

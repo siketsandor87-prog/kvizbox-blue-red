@@ -199,6 +199,7 @@ module.exports = function attachCombatGames(io) {
       if (!cur) return; const r = bgRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { bgRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitBG(r);
     }
     socket.on('bg:leave', leave); socket.on('disconnect', leave);
@@ -337,6 +338,7 @@ module.exports = function attachCombatGames(io) {
       if (!cur) return; const r = tkRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { tkRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitTK(r);
     }
     socket.on('tk:leave', leave); socket.on('disconnect', leave);
@@ -474,6 +476,7 @@ module.exports = function attachCombatGames(io) {
       if (!cur) return; const r = bsRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { bsRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitBS(r);
     }
     socket.on('bs:leave', leave); socket.on('disconnect', leave);

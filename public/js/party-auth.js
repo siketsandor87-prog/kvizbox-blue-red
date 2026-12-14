@@ -544,6 +544,16 @@
           else sock.emit('fr:draw');
         }, 1100);
       }
+      else if (gameId === 'chaos' && st.phase === 'playing' && me && me.team === st.activeTeam) {
+        act(k + (st.challenge || ''), () => sock.emit('ch:pass'), 3200);
+      }
+      else if (gameId === 'yahtzee' && st.phase === 'playing' && me && (me.filled || 0) < 13) {
+        act(k + (me.filled || 0), () => {
+          const filled = (me.filled || 0) + 1;
+          const total = (me.total || 0) + 8 + Math.floor(Math.random() * 20);
+          sock.emit('yz:update', { total, filled });
+        }, 4200);
+      }
     });
   }
 

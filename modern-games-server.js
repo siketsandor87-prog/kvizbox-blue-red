@@ -154,6 +154,7 @@ module.exports = function attachModernGames(io) {
       if (!cur) return; const r = spRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { spRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitSP(r);
     }
     socket.on('sp:leave', leave); socket.on('disconnect', leave);
@@ -265,6 +266,7 @@ module.exports = function attachModernGames(io) {
       if (!cur) return; const r = azRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { azRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitAZ(r);
     }
     socket.on('az:leave', leave); socket.on('disconnect', leave);
@@ -349,6 +351,7 @@ module.exports = function attachModernGames(io) {
       if (!cur) return; const r = ccRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { ccRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitCC(r);
     }
     socket.on('cc:leave', leave); socket.on('disconnect', leave);
@@ -417,6 +420,7 @@ module.exports = function attachModernGames(io) {
       if (!cur) return; const r = dbRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { dbRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitDB(r);
     }
     socket.on('db:leave', leave); socket.on('disconnect', leave);
@@ -530,6 +534,7 @@ module.exports = function attachModernGames(io) {
       if (!cur) return; const r = bjRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { bjRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitBJ(r);
     }
     socket.on('bj:leave', leave); socket.on('disconnect', leave);
@@ -642,6 +647,7 @@ module.exports = function attachModernGames(io) {
       if (!cur) return; const r = frRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { frRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitFR(r);
     }
     socket.on('fr:leave', leave); socket.on('disconnect', leave);

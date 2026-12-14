@@ -294,6 +294,7 @@ module.exports = function attachBoardGames(io) {
       if (!cur) return; const r = mnRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { mnRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitMN(r);
     }
     socket.on('mn:leave', leave); socket.on('disconnect', leave);
@@ -449,6 +450,7 @@ module.exports = function attachBoardGames(io) {
       if (!cur) return; const r = ctRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { ctRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitCT(r);
     }
     socket.on('ct:leave', leave); socket.on('disconnect', leave);
@@ -568,6 +570,7 @@ module.exports = function attachBoardGames(io) {
       if (!cur) return; const r = ttrRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { ttrRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitTTR(r);
     }
     socket.on('ttr:leave', leave); socket.on('disconnect', leave);
@@ -695,6 +698,7 @@ module.exports = function attachBoardGames(io) {
       if (!cur) return; const r = rkRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { rkRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitRK(r);
     }
     socket.on('rk:leave', leave); socket.on('disconnect', leave);

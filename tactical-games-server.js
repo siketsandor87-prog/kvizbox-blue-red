@@ -180,6 +180,7 @@ module.exports = function attachTacticalGames(io) {
       if (!cur) return; const r = cnRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { cnRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitCN(r);
     }
     socket.on('cn:leave', leave); socket.on('disconnect', leave);
@@ -323,6 +324,7 @@ module.exports = function attachTacticalGames(io) {
       if (!cur) return; const r = ekRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { ekRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitEK(r);
     }
     socket.on('ek:leave', leave); socket.on('disconnect', leave);
@@ -424,6 +426,7 @@ module.exports = function attachTacticalGames(io) {
       if (!cur) return; const r = prRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { prRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitPR(r);
     }
     socket.on('pr:leave', leave); socket.on('disconnect', leave);
@@ -546,6 +549,7 @@ module.exports = function attachTacticalGames(io) {
       if (!cur) return; const r = sbRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { sbRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitSB(r);
     }
     socket.on('sb:leave', leave); socket.on('disconnect', leave);
@@ -646,6 +650,7 @@ module.exports = function attachTacticalGames(io) {
       if (!cur) return; const r = auRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { auRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitAU(r);
     }
     socket.on('au:leave', leave); socket.on('disconnect', leave);

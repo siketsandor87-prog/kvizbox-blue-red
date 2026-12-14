@@ -155,6 +155,7 @@ module.exports = function attachClassics2(io) {
       if (!cur) return; const r = ldRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { ldRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitLD(r);
     }
     socket.on('ld:leave', leave); socket.on('disconnect', leave);
@@ -258,6 +259,7 @@ module.exports = function attachClassics2(io) {
       if (!cur) return; const r = clRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { clRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitCL(r);
     }
     socket.on('cl:leave', leave); socket.on('disconnect', leave);
@@ -363,6 +365,7 @@ module.exports = function attachClassics2(io) {
       if (!cur) return; const r = scRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { scRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitSC(r);
     }
     socket.on('sc:leave', leave); socket.on('disconnect', leave);
@@ -485,6 +488,7 @@ module.exports = function attachClassics2(io) {
       if (!cur) return; const r = chsRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { stopChessClock(r); chsRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitCHS(r);
     }
     socket.on('chs:resign', () => {
@@ -572,6 +576,7 @@ module.exports = function attachClassics2(io) {
       if (!cur) return; const r = c4Rooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { c4Rooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitC4(r);
     }
     socket.on('c4:leave', leave); socket.on('disconnect', leave);
@@ -652,6 +657,7 @@ module.exports = function attachClassics2(io) {
       if (!cur) return; const r = mmRooms.get(cur); socket.leave(cur); cur = null; if (!r) return;
       r.players = r.players.filter(p => p.id !== socket.id);
       if (!r.players.length) { mmRooms.delete(r.code); return; }
+      if (typeof r.turnIdx === 'number') r.turnIdx = r.turnIdx % r.players.length;
       if (r.hostId === socket.id) r.hostId = r.players[0].id; emitMM(r);
     }
     socket.on('mm2:leave', leave); socket.on('disconnect', leave);
