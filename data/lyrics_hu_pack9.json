@@ -1,0 +1,255 @@
+[
+  {
+    "artist": "Kálmán Imre (Csárdáskirálynő) — Hajmási Péter",
+    "line": "„Hajmási Péter, Hajmási Pál, a barométer esőre áll. Ne búsulj rózsám, mert az egy garast sem ér, ne búsulj...”",
+    "a": [
+      "lesz még szőlő, lesz még lágy kenyér!",
+      "lesz még nyár és napsugár az égen!",
+      "lesz még zene, lesz még tánc hajnalig!",
+      "lesz még bor a pincében elég!"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Kálmán Imre (Csárdáskirálynő) — Te rongyos élet",
+    "line": "„Te rongyos élet, bolondos élet, mitől tudsz olyan édes lenni...”",
+    "a": [
+      "mint a méz?",
+      "mint a nyár?",
+      "mint a bor?",
+      "mint egy dal?"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Kálmán Imre (Csárdáskirálynő) — Jaj, cica",
+    "line": "„Jaj, cica, eszem azt a csöpp kis szád! Nézd ezt, nem szabad! Hagyd a nőket abba már...”",
+    "a": [
+      "mért vagy oly szamár?",
+      "mért vagy oly bohó?",
+      "mért nem nyugszol már?",
+      "mért fáj a szívem?"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Magyarnóta — Az a szép, az a szép",
+    "line": "„Az a szép, az a szép, akinek a szeme kék, lám az enyém sötétkék...”",
+    "a": [
+      "Mégse vagyok a babámnak elég szép!",
+      "Mégis értem dobog a szíve még!",
+      "Mégis velem táncol a bálban rég!",
+      "Mégse feled el engem soha már!"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Omega — Fekete pillangó",
+    "line": "„Szállj, csak szállj tovább! Kitárt karom útvesztő. Fagyos lett a szívem, kemény, mint a kő...”",
+    "a": [
+      "Menekülj, amíg nem késő!",
+      "Repülj el a messzi távolba!",
+      "Ne nézz vissza többé rám!",
+      "Hagyd itt ezt a sötét éjt!"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Omega — Ha én szél lehetnék",
+    "line": "„Jöttem, hadd lássalak, ismerj meg engem, eddig ember voltam...”",
+    "a": [
+      "immár szél lettem",
+      "immár fény lettem",
+      "immár dal lettem",
+      "immár tűz lettem"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Omega — Trombitás Frédi",
+    "line": "„Ó, Trombitás Frédi, óóó... újra a régi. Hétalvók, hej, keljetek most fel...”",
+    "a": [
+      "Frédi jött hozzánk el!",
+      "Itt a nyár és a szél!",
+      "Szól a zene a téren!",
+      "Indul a nagy parádé!"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Omega — Nem tudom a neved",
+    "line": "„Nem tudom a neved, hogy segítsek neked...”",
+    "a": [
+      "Hogy megtalálj, ha keresnél?",
+      "Hogy elindulj felém az éjben?",
+      "Hogy halljam a hangod a szélben?",
+      "Hogy visszatérj még hozzám?"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Omega — Ezüst eső",
+    "line": "„Sötéten néz le rám az éj, a múltak árnya itt kísért. És hull, csak hull reám...”",
+    "a": [
+      "Ezüst eső",
+      "Arany csillag",
+      "Hideg szél",
+      "Fehér hó"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Hungária — Isztambul",
+    "line": "„Ó, Isztambul, vágyom nálad lenni bitangul, ahol tárva-nyitva a sok bazár...”",
+    "a": [
+      "Csacska szívem arra vár",
+      "Minden este szól a bár",
+      "Keleti szél fúj tovább",
+      "Arany fényben ég a nyár"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Edda Művek — Minden sarkon álltam már",
+    "line": "„Minden sarkon álltam már, minden lépcsőn ültem már. És ha elrúgtam egy követ, amerre gurult...”",
+    "a": [
+      "Arra mentem tovább",
+      "Arra vitt az utam",
+      "Arra várt a holnap",
+      "Arra néztem mindig"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Edda Művek — A keselyű",
+    "line": "„Zúg a szél, a keselyű még él, magasból les rád...”",
+    "a": [
+      "csak azért, hogy félj!",
+      "csak a prédát várja!",
+      "minden lépésed látja!",
+      "nem enged el innen!"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Edda Művek — Lelkünkből",
+    "line": "„Lelkünkből szól ez a dal, örökre velünk maradsz...”",
+    "a": [
+      "Őrizzük mosolyodat",
+      "Nem feledjük a neved",
+      "Égjen a gyertya érted",
+      "Mindig veled vagyunk"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Bikini — Nehéz a dolga",
+    "line": "„Nehéz a dolga...”",
+    "a": [
+      "a katonának",
+      "a vándornak",
+      "a zenésznek",
+      "a hajósnak"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Bikini — Megüssem vagy ne üssem",
+    "line": "„Megüssem, vagy ne üssem, azon tűnődtem...”",
+    "a": [
+      "Egy nagy pofon nem old meg semmit sem",
+      "Egy rossz szó sem ér ma semmit sem",
+      "Jobb lesz, ha inkább elmegyek innen",
+      "A harag csak bajt hoz az emberre"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Halott Pénz feat. Agebeat & Kovary — Élnünk kellett volna",
+    "line": "„Élnünk kellett volna még, élnünk... Valahogy ahogy...”",
+    "a": [
+      "valahogy ahogy elképzeltük",
+      "valahogy ahogy megálmodtuk",
+      "valahogy ahogy szerettük volna",
+      "valahogy ahogy régen volt"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Halott Pénz — A feneked a gyengém",
+    "line": "„Hogy legyek én igazán gyengéd, amikor a feneked...”",
+    "a": [
+      "az én igazi gyengém?",
+      "a világ legszebb csodája?",
+      "elvette az eszemet?",
+      "mindig elvarázsol engem?"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Halott Pénz feat. Diaz & Mentha — Hello lányok",
+    "line": "„Hello lányok, akiket várunk mi a széllel, hello lányok, akikért kiáltunk mi éjjel, hello lányok, minket izgat, hogyha néztek, hello lányok...”",
+    "a": [
+      "mert nekünk ti vagytok a péntek",
+      "mert veletek szép az egész nyár",
+      "mert értetek szól minden dalunk",
+      "mert hajnalig tart ma az éjszaka"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Máté Péter — Zene nélkül mit érek én",
+    "line": "„És zene nélkül...”",
+    "a": [
+      "mit érek én!",
+      "nem élhetek!",
+      "üres a nap!",
+      "nincs is világ!"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Máté Péter — Egyszer véget ér",
+    "line": "„Egyszer véget ér a lázas ifjúság, egyszer elmúlnak a színes éjszakák, sajnos véget ér az álom, sajnos véget ér a nyár...”",
+    "a": [
+      "De a szívünk addig új csodára vár",
+      "De az emlékek örökre megmaradnak",
+      "De a zene még tovább szól nekünk",
+      "De a csillagok ragyognak fenn az égen"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Cserháti Zsuzsa — Különös szilveszter",
+    "line": "„Különös szilveszter, köszön egy hóember, utánunk néz, míg száll velünk a bűvös szék. Különös szilveszter, táncol a hóember, akár egy filmben...”",
+    "a": [
+      "felvillan sok furcsa kép",
+      "újra kezdődik az év",
+      "elszáll a régi bánat",
+      "csengenek a poharak"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Cserháti Zsuzsa & Horváth Charlie — Száguldás, Porsche, szerelem",
+    "line": "„Pompás utakon, édes szerelem, éles kanyar után cserélünk, felbőg a motor, rajtad van a sor, angyalszemű...”",
+    "a": [
+      "csak egyszer élünk",
+      "nyomd a gázt bátran",
+      "repüljünk messze",
+      "vár ránk az éjjel"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Koncz Zsuzsa — Rohan az idő",
+    "line": "„Rohan az idő, elmúlik az ősz, évek múlnak el, megállítanám, de nem lehet, mert az idő könyörtelen vonatán...”",
+    "a": [
+      "fut minden tovább",
+      "elszáll a nyár",
+      "nincs megállás",
+      "múlik minden el"
+    ],
+    "lang": "hu"
+  }
+]

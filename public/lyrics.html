@@ -47,6 +47,14 @@
       <div class="p-card p-home-card">
         <label class="p-label" for="ly-name">A neved</label>
         <input id="ly-name" class="p-input" type="text" maxlength="18" placeholder="Pl. Gabi..." autocomplete="off" />
+        <label class="p-setting" style="margin:6px 0 10px;">
+          <span>🌐 Dalok nyelve:</span>
+          <select id="ly-home-lang">
+            <option value="hu" selected>🇭🇺 Csak magyar dalok</option>
+            <option value="mixed">🌍 Magyar + Külföldi vegyesen</option>
+            <option value="intl">🇬🇧 Csak külföldi dalok</option>
+          </select>
+        </label>
         <button id="ly-btn-create" class="p-btn p-btn-gold">🎤 ÚJ BULI SZOBA (AKÁR 30 FŐ)</button>
         <button id="ly-btn-solo" class="p-btn p-btn-purple">👤 1 JÁTÉKOS (SZÓLÓ)</button>
         <div class="p-divider">VAGY CSATLAKOZZ KÓDDAL</div>
@@ -66,6 +74,13 @@
       <div class="p-grid-2">
         <div class="p-card">
           <h3>⚙️ BEÁLLÍTÁSOK</h3>
+          <label class="p-setting"><span>🌐 Dalok nyelve:</span>
+            <select id="ly-set-lang">
+              <option value="hu" selected>🇭🇺 Csak magyar dalok</option>
+              <option value="mixed">🌍 Magyar + Külföldi vegyesen</option>
+              <option value="intl">🇬🇧 Csak külföldi dalok</option>
+            </select>
+          </label>
           <label class="p-setting"><span>Dalok száma:</span>
             <select id="ly-set-q"><option value="8">8 dal</option><option value="10" selected>10 dal</option><option value="15">15 dal</option><option value="20">20 dal</option><option value="30">30 dal (Maraton)</option></select>
           </label>
@@ -147,9 +162,10 @@
           show('lobby'); clearInterval(tickInt);
           $('ly-lobby-code').textContent = st.code;
           $('ly-pcnt').textContent = st.players.length;
+          $('ly-set-lang').value = String(st.settings.lang||'hu');
           $('ly-set-q').value = String(st.settings.totalQ||10);
           $('ly-set-t').value = String(st.settings.timeLimit||20);
-          $('ly-set-q').disabled = !isHost; $('ly-set-t').disabled = !isHost;
+          $('ly-set-lang').disabled = !isHost; $('ly-set-q').disabled = !isHost; $('ly-set-t').disabled = !isHost;
           $('ly-players').innerHTML = st.players.map(p=>`<span class="p-chip ${p.id===myId?'me':''}">${p.isHost?'👑 ':'🎤 '}${esc(p.name)}</span>`).join('');
           $('ly-btn-start').classList.toggle('hidden', !isHost);
           $('ly-wait').classList.toggle('hidden', isHost);
@@ -187,11 +203,11 @@
       });
       $('ly-mute').addEventListener('click',()=>{if(window.kvizSound)$('ly-mute').textContent=window.kvizSound.toggleMute()?'🔇':'🔊';});
       const getName = () => { const n=$('ly-name').value.trim(); if(!n){err('Add meg a neved!');return null;} localStorage.setItem('kvizbox_player_name',n); err(''); return n; };
-      $('ly-btn-create').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('ly:create',{name,solo:false},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
-      $('ly-btn-solo').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('ly:create',{name,solo:true},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;});});
+      $('ly-btn-create').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('ly:create',{name,solo:false,lang:$('ly-home-lang').value},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
+      $('ly-btn-solo').addEventListener('click',()=>{const name=getName();if(!name)return;socket.emit('ly:create',{name,solo:true,lang:$('ly-home-lang').value},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;});});
       $('ly-btn-join').addEventListener('click',()=>{const name=getName();if(!name)return;const code=$('ly-code').value.trim().toUpperCase();if(code.length<4)return err('4 betűs kód!');socket.emit('ly:join',{code,name},r=>{if(!r?.ok)return err(r?.error);myId=r.playerId;loadQR(r.code);});});
-      const emitSet = () => socket.emit('ly:settings',{totalQ:Number($('ly-set-q').value),timeLimit:Number($('ly-set-t').value)});
-      $('ly-set-q').addEventListener('change',emitSet); $('ly-set-t').addEventListener('change',emitSet);
+      const emitSet = () => socket.emit('ly:settings',{lang:$('ly-set-lang').value,totalQ:Number($('ly-set-q').value),timeLimit:Number($('ly-set-t').value)});
+      $('ly-set-lang').addEventListener('change',emitSet); $('ly-set-q').addEventListener('change',emitSet); $('ly-set-t').addEventListener('change',emitSet);
       $('ly-btn-start').addEventListener('click',()=>socket.emit('ly:start'));
       $('ly-btn-leave').addEventListener('click',()=>{socket.emit('ly:leave');show('home');});
       $('ly-btn-next').addEventListener('click',()=>socket.emit('ly:next'));

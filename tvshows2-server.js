@@ -997,13 +997,57 @@ const LYRIC_QUESTIONS = [
   { artist: 'Omega — Petróleumlámpa', line: '„Petróleumlámpa...”', a: ['Milyen szép a lángja!', 'Világít az éjben!', 'Fénye messze látszik!', 'Ég az asztalomon!'] }
 ];
 {
-  const seenL = new Set(LYRIC_QUESTIONS.map(l => l.artist.toLowerCase()));
-  for (const extra of [...readJsonSafe('lyrics_extra.json', []), ...readJsonSafe('lyrics_extra_2.json', [])]) {
-    if (extra?.artist && extra?.line && Array.isArray(extra.a) && extra.a.length === 4 && !seenL.has(extra.artist.toLowerCase())) {
-      seenL.add(extra.artist.toLowerCase());
-      LYRIC_QUESTIONS.push(extra);
+  const seenL = new Set(LYRIC_QUESTIONS.map(l => `${l.artist}::${l.line}`.toLowerCase()));
+  const seenArtist = new Set(LYRIC_QUESTIONS.map(l => String(l.artist || '').toLowerCase().trim()));
+  const extraFiles = [
+    'lyrics_extra.json',
+    'lyrics_extra_2.json',
+    'lyrics_hu_pack1.json',
+    'lyrics_hu_pack2.json',
+    'lyrics_hu_pack3.json',
+    'lyrics_hu_pack4.json',
+    'lyrics_hu_pack5.json',
+    'lyrics_hu_pack6.json',
+    'lyrics_hu_pack7.json',
+    'lyrics_hu_pack8.json',
+    'lyrics_hu_pack9.json',
+    'lyrics_hu_pack10.json',
+    'lyrics_hu_pack11.json',
+    'lyrics_hu_pack12.json'
+  ];
+  for (const fn of extraFiles) {
+    for (const extra of readJsonSafe(fn, [])) {
+      const k = `${extra?.artist || ''}::${extra?.line || ''}`.toLowerCase();
+      const ak = String(extra?.artist || '').toLowerCase().trim();
+      if (extra?.artist && extra?.line && Array.isArray(extra.a) && extra.a.length === 4 && !seenL.has(k) && !seenArtist.has(ak)) {
+        seenL.add(k);
+        seenArtist.add(ak);
+        LYRIC_QUESTIONS.push(extra);
+      }
     }
   }
+  const HU_UNIQUE_RE = /[őűŐŰ]|(\b(és|hogy|nem|egy|vagy|már|még|csak|minden|szív|szerelem|éjjel|reggel|világ|élet|fény|szél|boldog|örök|téged|nekem|veled|hozzád|kérlek|mondd|látom|érzem|tudom|vagyok|leszek|voltam)\b)/i;
+  const HU_CHARS_RE = /[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]/;
+  const INTL_FORCE_RE = /\b(Luis Fonsi|Daddy Yankee|Despacito|Beyonc|Stromae|Shakira|Enrique Iglesias|Ricky Martin|Celine Dion|Céline Dion|Gipsy Kings|Manu Chao|Rammstein|Nena|Falco|Måneskin|Edith Piaf|Édith Piaf|Andrea Bocelli|Eros Ramazzotti|Al Bano)\b/i;
+  for (const item of LYRIC_QUESTIONS) {
+    if (!item.lang) {
+      if (INTL_FORCE_RE.test(item.artist)) {
+        item.lang = 'intl';
+      } else if (HU_UNIQUE_RE.test(item.line + ' ' + item.a[0])) {
+        item.lang = 'hu';
+      } else if (HU_CHARS_RE.test(item.line) || HU_CHARS_RE.test(item.a[0])) {
+        item.lang = 'hu';
+      } else {
+        item.lang = 'intl';
+      }
+    }
+  }
+}
+
+function getLyricsPool(lang) {
+  if (lang === 'hu') return LYRIC_QUESTIONS.filter(x => x.lang === 'hu');
+  if (lang === 'intl') return LYRIC_QUESTIONS.filter(x => x.lang === 'intl');
+  return LYRIC_QUESTIONS;
 }
 
 function attachLyricsServer(io) {
@@ -1089,12 +1133,13 @@ function attachLyricsServer(io) {
   nsp.on('connection', (socket) => {
     let currentRoom = null;
 
-    socket.on('ly:create', ({ name, solo } = {}, cb) => {
+    socket.on('ly:create', ({ name, solo, lang } = {}, cb) => {
       const cleanName = String(name || '').trim().slice(0, 18) || 'Játékos';
+      const cleanLang = ['hu', 'mixed', 'intl'].includes(lang) ? lang : 'hu';
       const code = genCode(rooms);
       const room = {
         code, hostId: socket.id, phase: 'lobby',
-        settings: { totalQ: 10, timeLimit: 20, solo: Boolean(solo) },
+        settings: { totalQ: 10, timeLimit: 20, lang: cleanLang, solo: Boolean(solo) },
         players: [{ id: socket.id, name: cleanName, score: 0, streak: 0, pick: null, pickAt: 0, lastOk: null }],
         questions: [], qIdx: 0, qStartAt: 0, timeEndsAt: null, timer: null, lastBanner: ''
       };
@@ -1102,7 +1147,8 @@ function attachLyricsServer(io) {
       currentRoom = room;
       if (cb) cb({ ok: true, code, playerId: socket.id });
       if (solo) {
-        room.questions = shuffle(LYRIC_QUESTIONS).slice(0, room.settings.totalQ).map(q => {
+        const pool = getLyricsPool(room.settings.lang);
+        room.questions = shuffle(pool).slice(0, room.settings.totalQ).map(q => {
           const m = shuffle(q.a.map((t, i) => ({ t, ok: i === 0 })));
           return { artist: q.artist, line: q.line, options: m.map(x => x.t), correctIdx: m.findIndex(x => x.ok) };
         });
@@ -1130,13 +1176,15 @@ function attachLyricsServer(io) {
       if (!currentRoom || currentRoom.hostId !== socket.id || currentRoom.phase !== 'lobby') return;
       if ([8, 10, 15, 20, 30].includes(Number(patch.totalQ))) currentRoom.settings.totalQ = Number(patch.totalQ);
       if ([15, 20, 30].includes(Number(patch.timeLimit))) currentRoom.settings.timeLimit = Number(patch.timeLimit);
+      if (['hu', 'mixed', 'intl'].includes(patch.lang)) currentRoom.settings.lang = patch.lang;
       broadcast(currentRoom);
     });
 
     socket.on('ly:start', () => {
       if (!currentRoom || currentRoom.hostId !== socket.id) return;
       currentRoom.players.forEach(p => { p.score = 0; p.streak = 0; });
-      currentRoom.questions = shuffle(LYRIC_QUESTIONS).slice(0, currentRoom.settings.totalQ).map(q => {
+      const pool = getLyricsPool(currentRoom.settings.lang);
+      currentRoom.questions = shuffle(pool).slice(0, currentRoom.settings.totalQ).map(q => {
         const m = shuffle(q.a.map((t, i) => ({ t, ok: i === 0 })));
         return { artist: q.artist, line: q.line, options: m.map(x => x.t), correctIdx: m.findIndex(x => x.ok) };
       });

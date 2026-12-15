@@ -1,0 +1,475 @@
+[
+  {
+    "artist": "Dzsúdló feat. Lil Frakk — Lej",
+    "line": "„Neked kéne minden pénz, pénz, hátrafelé mész, mész, mész, pedig...”",
+    "a": [
+      "előre is haladnál",
+      "hazafelé indulnál",
+      "mindent eldobnál",
+      "újra kezdenéd"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Dzsúdló — Keringő",
+    "line": "„Pont úgy álmodsz, ahogy élsz, ha lépned kéne is félsz, de ha kéne megállni, nem tudsz...”",
+    "a": [
+      "Már nem bírod, de még futsz",
+      "Csak rohansz az éjszakában",
+      "A múltad elől elbújsz",
+      "Nem találod a kiutat"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Dzsúdló — Unom",
+    "line": "„Elpattannak a szemek, addig húzom, amíg lehet, addig nézem még a szádat, amíg...”",
+    "a": [
+      "minden hangot elfelejtek",
+      "el nem tűnik a sötétben",
+      "a szívem újra megdobban",
+      "véget nem ér ez az éjjel"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Dzsúdló — Spanom",
+    "line": "„Miért mondod, hogy tönkrement minden? Zaj kell, de...”",
+    "a": [
+      "nem voltál még egyedül",
+      "soha nem figyeltél rám",
+      "minden szó elveszett már",
+      "már nem bírod a csendet"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Honeybeast — A legnagyobb hős",
+    "line": "„Te vagy a legnagyobb hős a világon, én a királynőd és...”",
+    "a": [
+      "te a királyom",
+      "te a bajnokom",
+      "te a menedékem",
+      "te az őrangyalom"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Honeybeast — Bódottá",
+    "line": "„És huss, el is illant már, szálló lufi, mit vártál? Egy perc csak...”",
+    "a": [
+      "a bódottá",
+      "a boldogság",
+      "ez a csoda",
+      "a szabadság"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Honeybeast — Így játszom",
+    "line": "„Te valahogy más vagy, miért fordulok utánad? Pedig jobb dolgom is akad...”",
+    "a": [
+      "elhiheted, én sem bánom",
+      "mégis újra téged várlak",
+      "de a szívem hozzád húz",
+      "és nem tudom elfelejteni"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Honeybeast — Maradok",
+    "line": "„Mind eladtuk már, mi elmozdítható, és most jön, ami nem koncolható...”",
+    "a": [
+      "Így megy ez az én kis falumban",
+      "Itt maradok, bármi történik",
+      "Ez az élet, amit választottam",
+      "Így telnek a napok errefelé"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Honeybeast x Paulina — Tele a szívem",
+    "line": "„De nem voltam még igazán boldog, ennyire jól nem mentek a dolgok, ez a nap ilyen...”",
+    "a": [
+      "tele a szívem",
+      "szállok a felhőkön",
+      "minden tökéletes",
+      "végre szabad vagyok"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Carson Coma — Kék Hullám Kemping",
+    "line": "„Csepel kempingbringák kempingek helyén, árnyékban lángosozó szerelmek...”",
+    "a": [
+      "a parton ők meg én",
+      "a nyári szélben ég",
+      "a vízben csak a fény",
+      "a régi szép idők"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Carson Coma — Pók",
+    "line": "„Nem látod a pókot a pókháló mögött, miért zavar az, hogy létezem, miért hagyjam magam otthon?...”",
+    "a": [
+      "Otthon a négy fal között",
+      "Egyedül a sötét szobában",
+      "A zárt ajtó mögött",
+      "A csendes éjszakában"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Carson Coma — Osztálytalálkozó",
+    "line": "„Álomautó, álomtévé, álomesküvő, álomállás, álomválás...”",
+    "a": [
+      "Álomférfi, álomnő",
+      "Álomélet, álomcél",
+      "Álomotthon, álomkép",
+      "Álomvilág, álomút"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Carson Coma — Feldobom a követ",
+    "line": "„Feldobom a követ, az ráesik a fejemre, New York-ban jut eszembe...”",
+    "a": [
+      "Ady Endre",
+      "Petőfi Sándor",
+      "József Attila",
+      "Radnóti Miklós"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Carson Coma — Én még sohasem",
+    "line": "„Én még sohasem értettem félre barátságot, én még sohasem vontam belőle...”",
+    "a": [
+      "tanulságot",
+      "igazságot",
+      "bölcsességet",
+      "szabadságot"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Punnany Massif — Szabadon",
+    "line": "„Szabadon, nem megakadni nőkön, hozzád címzett átkos szavakon, csak lazán, mély levegő és ének...”",
+    "a": [
+      "nincs itt félelem, hisz szabad vagy",
+      "minden út nyitva áll előtted",
+      "hagyd magad mögött a múltat",
+      "szárnyalj fel a magas égbe"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Punnany Massif — Hétköznapi hősök",
+    "line": "„Hős az a tisztaszívű gyermek, kit a sors is verhet, aki visszaadja a tárcát...”",
+    "a": [
+      "nem pedig elvesz",
+      "és tovább is adja",
+      "mert tiszta a lelke",
+      "és sosem hazudik"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Punnany Massif — Utolsó tánc",
+    "line": "„Várj, egy pillanat, tekints rám kérlek, ezt együtt éljük át. Most megáll ez a pillanat...”",
+    "a": [
+      "hevében forró, mozdulatlan világ",
+      "és csak a zene szól tovább",
+      "amíg az éjszaka véget nem ér",
+      "a csillagos ég alatt együtt"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "30Y — Bogozd ki",
+    "line": "„Szóval, ennyit a lázadásról, ennyit arról, hogy félre, amit összemuzsikálsz nyáron...”",
+    "a": [
+      "azt raktározd el mind télre",
+      "azt felejtsd el majd őszre",
+      "azt vidd magaddal messze",
+      "azt őrizd meg a szívedben"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Cseh Tamás (30Y) — Csönded vagyok",
+    "line": "„Most elmondom mid vagyok, mid nem neked, vártál ha magadról szép éneket, dicsérő éneked én nem leszek, mi más is lehetnék?...”",
+    "a": [
+      "Csak csönd neked",
+      "Csak árnyékod",
+      "Csak szél neked",
+      "Csak emléked"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "30Y — Ahogy elképzeltem",
+    "line": "„És most már azt sem bánom, hogy nincsen semmi úgy...”",
+    "a": [
+      "Ahogy elképzeltem",
+      "Ahogy megálmodtam",
+      "Ahogy régen volt",
+      "Ahogy szeretted volna"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Kowalsky meg a Vega — Mit mondjak még?",
+    "line": "„Nem kell, hogy járj tó vízén, a kereszten megfeszülj, nem kell a vízből bort csinálj! Mit mondjak még!?...”",
+    "a": [
+      "Ennyi és kész",
+      "Ez az élet",
+      "Csak szeress még",
+      "Ne félj, ne félj"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Kowalsky meg a Vega — Varázsszavak",
+    "line": "„Használd mindenre, hogy legyen jobb, ahol élsz, a négy varázsigét: a sajnálom, a bocsáss meg...”",
+    "a": [
+      "a köszönöm és a szeretlek",
+      "a kérlek és az ölellek",
+      "a maradj és a vigyázz rám",
+      "a hiszek és a remélek"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Kowalsky meg a Vega — Tizenötmillióból egy",
+    "line": "„Egy csillag vagy tizenötmillióból, de a fényük összeér, egy csillag vagy tizenötmillióból...”",
+    "a": [
+      "Neked ez mennyit ér?",
+      "Együtt ragyogunk az éjjel",
+      "Sohasem vagy egyedül",
+      "Ez a szív érted él"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Fonográf — Jöjj kedvesem",
+    "line": "„Ne legyél bánatos, én komolyan gondolom, hogy hozzám tartozol, és én hozzád tartozom! Meglátod, rendbe jönnek majd a dolgaink...”",
+    "a": [
+      "Lesznek még szép napjaink",
+      "Elmúlik minden bánatunk",
+      "Újra süt majd ránk a nap",
+      "Együtt megyünk tovább"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Fonográf — Lökd ide a sört",
+    "line": "„Lökd ide a sört, ide a sört, ide a sört! Az Arany Ökörben, a haveri körben...”",
+    "a": [
+      "A sikereim mind értékelik",
+      "A régi nótát énekelik",
+      "Minden poharat felemelnek",
+      "Hajnalig szól a zene"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Fonográf — Levél a távolból",
+    "line": "„Nem kell nekem, hogy válaszolj, nem kell nekem megírnod azt, hogy szerettél...”",
+    "a": [
+      "Tudod, én így is jól érzem magam",
+      "Elég, ha néha rám gondolsz",
+      "A szél majd elhozza a hírt",
+      "A távolból is látlak téged"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Fonográf — Gondolj néha rám",
+    "line": "„Gondolj néha rám, szép, csendes éjszakán, ha dal bokorba kél...”",
+    "a": [
+      "S zizzenve lomb mesél",
+      "S a holdfény rád talál",
+      "S a csillag fenn ragyog",
+      "S a nyári szél zenél"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Fonográf — Mondd, hogy nem haragszol rám",
+    "line": "„Hidd el, hogy bánom már, őszintén bánom már, hogy hirtelen elküldtelek. És most már kérem én, őszintén kérem én...”",
+    "a": [
+      "Hogy egyszer még bocsásd ezt meg",
+      "Hogy gyere vissza még hozzám",
+      "Hogy felejtsük el a múltat",
+      "Hogy szeress úgy, mint régen"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Zorán — Kell ott fenn egy ország",
+    "line": "„Kell ott fenn egy ország, mely talán ránk is vár, kell ott fenn egy ország...”",
+    "a": [
+      "Amit senki nem talál",
+      "Ahol béke van és csend",
+      "Ahol minden álom él",
+      "Ahova a szívünk száll"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Zorán — Volt egy tánc",
+    "line": "„Volt egy tánc, volt egy tánc, ilyen szépet...”",
+    "a": [
+      "csak filmekben látsz",
+      "csak álmodban látsz",
+      "még sosem láttál",
+      "a mesékben látsz"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Zorán — A szerelemnek múlnia kell",
+    "line": "„De jaj, a szerelemnek múlnia kell, s ha múlik, akkor fájnia kell, hogy érezd, mennyit ér...”",
+    "a": [
+      "míg tart, míg él",
+      "ha még veled van",
+      "míg lángol még",
+      "ha újra látod"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "KFT — Balatoni nyár",
+    "line": "„Ültünk a mólón és néztük, hogy járja a táncát a vízen a fény. Élveztük, mennyire jó ez a sablonos helyzet, hamburgert ettünk és vártuk...”",
+    "a": [
+      "hogy jöjjön a fél négy",
+      "hogy induljon a vonat",
+      "hogy lemenjen a nap",
+      "hogy elálljon a szél"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Első Emelet — A film forog tovább",
+    "line": "„Látod már, ez a film az életünk, miénk a főszerep, de még jöhetsz, komédiázz velünk! Vigyázz, a díszletek valódiak...”",
+    "a": [
+      "mozi az egész világ",
+      "színház az egész élet",
+      "csak a fény marad meg",
+      "forog tovább a kerék"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Első Emelet — Csakazértis szerelem",
+    "line": "„Nekem ítélt már a véletlen, nem menekülsz meg az életben, elér bárhol...”",
+    "a": [
+      "a Csakazértis Szerelem",
+      "a végzetünk éjszakája",
+      "ez a lángoló érzés",
+      "a nyári vihar szele"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Dolly Roll — Vakáció",
+    "line": "„Ó, riviéra – forr a tenger, ó, riviéra – sok boldog ember...”",
+    "a": [
+      "Ó-ó-ó-ó, vakáció!",
+      "Ó-ó-ó-ó, nyári éj!",
+      "Ó-ó-ó-ó, szerelem!",
+      "Ó-ó-ó-ó, irány dél!"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Katona Klári — Elvarázsolt éj",
+    "line": "„Még és még, elhinni ne félj, ez elvarázsolt éj. A halvány ég homlokunkhoz ér...”",
+    "a": [
+      "ez elvarázsolt éj",
+      "a csillagfényes éj",
+      "ez csodálatos éj",
+      "a szerelem éjjele"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Edda Művek — Éjjel érkezem",
+    "line": "„Nekem nem kell más, csak téged akarlak. Ha volt is más, feledem...”",
+    "a": [
+      "csak téged akarlak",
+      "csak érted élek én",
+      "csak hozzád tartozom",
+      "csak téged kereslek"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Pokolgép — Hol van a szó",
+    "line": "„Mondd, hol van a szó, ami elmondaná, amit érzek belül, miért hajt a vágy! Egy egyszerű, tiszta...”",
+    "a": [
+      "őszinte szó",
+      "igazi szó",
+      "bátor szó",
+      "szabad szó"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Pokolgép — Ítélet helyett",
+    "line": "„Ítélet helyett! Én nem vádolok senkit, nem is kérhetem, hogy szeressetek. Ítélet helyett!...”",
+    "a": [
+      "Nézz önmagadba",
+      "Nyújtsd a kezed",
+      "Bocsáss meg végre",
+      "Állj mellénk ma"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Lord — Vándor",
+    "line": "„Nem félek, amíg élek, várnak a messzeségek, városok, országút pora! Napfényben, zord télben, minden nap, minden éjjel...”",
+    "a": [
+      "Vándorlok, nem állok meg soha",
+      "Száguldok a széllel tovább",
+      "Keresem a régi utamat",
+      "Megyünk előre, nincs megállás"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Ossian — A rock katonái",
+    "line": "„Elhagynak százak, jönnek ezrek, a rock katonái egyre többen lesznek. Állj közénk te is, harcolj velünk, bárki jön ellenünk...”",
+    "a": [
+      "Csakis mi győzhetünk",
+      "Nem félünk senkitől",
+      "A zene összetart",
+      "Együtt erősek vagyunk"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "TNT — Bolond, aki sír",
+    "line": "„Tudod bolond, aki sír egy lány után, én mégis megteszem majd ezután, de mi a bűnöm mondd?...”",
+    "a": [
+      "Mért van az, hogy így haragszol rám?",
+      "Mért hagytál itt engem egyedül?",
+      "Mért nem jössz vissza már hozzám?",
+      "Mért múlik el a szép szerelem?"
+    ],
+    "lang": "hu"
+  },
+  {
+    "artist": "Crystal — Fújja el a szél",
+    "line": "„Hát fújja el a szél! Addig szóljon a hangom, amíg hozzád ér. A könnyem fújja el a szél...”",
+    "a": [
+      "Holnaptól már nem várok rád",
+      "Tovább lépek az utamon",
+      "Elfelejtem a nevedet",
+      "Új életet kezdek el"
+    ],
+    "lang": "hu"
+  }
+]
