@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zuma Deluxe (Klasszikus) – PARTYBOX</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #0d1610; color: #fef3c7;
+      font-family: "Trebuchet MS", system-ui, sans-serif;
+      overflow: hidden; user-select: none;
+    }
+    .topbar {
+      position: fixed; top: 8px; left: 12px; right: 12px; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(15, 23, 18, 0.85); color: #fef08a;
+      border: 1px solid rgba(234, 179, 8, 0.55);
+      font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .pill:hover { background: rgba(34, 52, 40, 0.95); }
+    .stage-wrap {
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 44px 12px 12px;
+    }
+    .game-frame {
+      position: relative;
+      width: min(96vw, calc((100vh - 58px) * 4 / 3));
+      aspect-ratio: 4 / 3;
+      max-width: 960px;
+      border: 4px solid #856b38;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+      background: #14221a;
+    }
+    canvas {
+      display: block; width: 100%; height: 100%;
+      cursor: crosshair;
+    }
+    /* Original Zuma Main Menu overlay using menu_bg.png & stone buttons */
+    .overlay {
+      position: absolute; inset: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .overlay.hidden { display: none; }
+    .menu-bg {
+      position: absolute; inset: 0;
+      background: url('/assets/original/ui/menu_bg.png') center/100% 100% no-repeat;
+    }
+    .menu-shelf {
+      position: absolute; right: 5.5%; top: 11%; width: 32%; height: 76%;
+      display: flex; flex-direction: column; justify-content: center; gap: 10px;
+      z-index: 2;
+    }
+    .stone-btn {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 3px solid #d4af37;
+      background: linear-gradient(180deg, #4b6e6a 0%, #2d4644 100%);
+      color: #fde047; font-weight: 900; font-size: clamp(11px, 1.5vw, 15px);
+      text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer;
+      text-shadow: 0 2px 3px #000;
+      box-shadow: 0 5px 0 #1b2c2a, 0 8px 16px rgba(0,0,0,0.45);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .stone-btn:hover { filter: brightness(1.18); background: linear-gradient(180deg, #7c3f68 0%, #4b203d 100%); }
+    .stone-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1b2c2a; }
+    .stone-btn.modern {
+      background: linear-gradient(180deg, #7c2d12 0%, #451a03 100%);
+      border-color: #fb923c; color: #ffedd5;
+    }
+    .stone-btn.modern:hover { background: linear-gradient(180deg, #9a3412 0%, #7c2d12 100%); }
+    .modal-card {
+      position: relative; z-index: 25;
+      background: linear-gradient(180deg, #27362b 0%, #141f17 100%);
+      border: 4px solid #d4af37; border-radius: 16px;
+      padding: 20px 22px; width: min(92%, 500px); max-height: 86%;
+      overflow-y: auto; text-align: center;
+      box-shadow: 0 22px 50px rgba(0,0,0,0.8);
+    }
+    .modal-card h2 { margin: 0 0 10px; color: #fde047; font-size: 22px; }
+    .level-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px; margin: 12px 0; text-align: left;
+    }
+    .lvl-item {
+      padding: 7px 8px; border-radius: 9px;
+      background: rgba(0,0,0,0.38); border: 1px solid rgba(212,175,55,0.4);
+      color: #fef3c7; font-size: 11px; cursor: pointer;
+    }
+    .lvl-item:hover { border-color: #fde047; background: rgba(234,179,8,0.18); }
+    .lvl-item strong { display: block; color: #fde047; font-size: 12px; }
+    .slider-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin: 10px 0; font-size: 13px;
+    }
+    .slider-row input[type="range"] { flex: 1; accent-color: #eab308; }
+    .hud-hint {
+      position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+      font-size: 11px; color: rgba(254,240,138,0.8); text-shadow: 0 1px 2px #000;
+      pointer-events: none; white-space: nowrap;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="pill" href="/index.html" id="btn-back">← Vissza a KvízBoxba</a>
+      <button class="pill" type="button" id="btn-lb">🏆 <span id="lbl-lb">Ranglista</span></button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="pill" type="button" id="btn-audio-pop">🔊</button>
+      <button class="pill" type="button" id="btn-pause" style="display:none;">⏸</button>
+      <button class="pill" type="button" id="btn-lang">HU / EN</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="game-frame">
+      <canvas id="zuma-canvas" width="640" height="480"></canvas>
+      <div class="hud-hint" id="hud-hint">Csere: Jobb klikk / Space • Pályaszerkesztő: E</div>
+
+      <!-- Main Menu -->
+      <div id="menu-overlay" class="overlay">
+        <div class="menu-bg"></div>
+        <div class="menu-shelf">
+          <button class="stone-btn" type="button" id="btn-adventure">Zuma Deluxe (Klasszikus)</button>
+          <button class="stone-btn" type="button" id="btn-gauntlet">Pálya választás</button>
+          <button class="stone-btn modern" type="button" id="btn-modern">Zuma 2: Modern Kiadás</button>
+          <button class="stone-btn" type="button" id="btn-options">Beállítások</button>
+        </div>
+      </div>
+
+      <!-- Level Select -->
+      <div id="levels-overlay" class="overlay hidden" style="background:rgba(0,0,0,0.65);">
+        <div class="modal-card">
+          <h2 id="lbl-select-level">Pálya választás</h2>
+          <div id="level-grid" class="level-grid"></div>
+          <button class="stone-btn" type="button" id="btn-levels-close" style="max-width:200px;margin:0 auto;">Bezárás</button>
+        </div>
+      </div>
+
+      <!-- Options Modal -->
+      <div id="options-overlay" class="overlay hidden" style="background:rgba(0,0,0,0.65);">
+        <div class="modal-card" style="max-width:360px;">
+          <h2 id="lbl-options">Hangbeállítások</h2>
+          <div class="slider-row">
+            <span id="lbl-music">Zene</span>
+            <input type="range" id="vol-music" min="0" max="1" step="0.05" />
+          </div>
+          <div class="slider-row">
+            <span id="lbl-sfx">Effektek</span>
+            <input type="range" id="vol-sfx" min="0" max="1" step="0.05" />
+          </div>
+          <button class="stone-btn" type="button" id="btn-mute-modal" style="margin-bottom:8px;">Némítás</button>
+          <button class="stone-btn" type="button" id="btn-opt-close">Bezárás</button>
+        </div>
+      </div>
+
+      <!-- Pause / Win / Game Over -->
+      <div id="state-overlay" class="overlay hidden" style="background:rgba(0,0,0,0.72);">
+        <div class="modal-card" style="max-width:360px;">
+          <h2 id="state-title">Szünet</h2>
+          <p id="state-info" style="font-size:15px;color:#fef08a;margin:8px 0 16px;"></p>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="stone-btn" type="button" id="btn-state-primary">Folytatás</button>
+            <button class="stone-btn" type="button" id="btn-state-restart">Újrakezdés</button>
+            <button class="stone-btn" type="button" id="btn-state-menu">Főmenü</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/party-auth.js"></script>
+  <script type="module" src="/zuma/js/zuma1-app.js"></script>
+</body>
+</html>

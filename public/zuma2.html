@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zuma 2: Modern Kiadás – PARTYBOX</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #070b14; color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden; user-select: none;
+    }
+    .topbar {
+      position: fixed; top: 8px; left: 12px; right: 12px; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88); color: #e2e8f0;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .pill:hover { background: rgba(30, 41, 59, 0.98); border-color: #38bdf8; }
+    .stage-wrap {
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 46px 12px 12px;
+    }
+    .game-frame {
+      position: relative;
+      width: min(96vw, calc((100vh - 60px) * 4 / 3));
+      aspect-ratio: 4 / 3;
+      max-width: 980px;
+      border: 3px solid rgba(56, 189, 248, 0.5);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.85), 0 0 40px rgba(56, 189, 248, 0.14);
+      background: #09111f;
+    }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    .modern-hud {
+      position: absolute; top: 8px; left: 10px; right: 10px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .hud-chip {
+      background: rgba(9, 13, 24, 0.78); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 800;
+      backdrop-filter: blur(6px);
+    }
+    .zuma-bar-wrap {
+      flex: 1; max-width: 190px; height: 14px; border-radius: 999px;
+      background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.22);
+      overflow: hidden; position: relative;
+    }
+    .zuma-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #eab308, #22c55e);
+      transition: width 0.15s ease;
+    }
+    .zuma-bar-txt {
+      position: absolute; inset: 0; font-size: 9px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      text-shadow: 0 1px 2px #000;
+    }
+    .overlay {
+      position: absolute; inset: 0; z-index: 25;
+      background: radial-gradient(circle at center, rgba(15,23,42,0.88), rgba(4,7,15,0.96));
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; overflow-y: auto;
+    }
+    .overlay.hidden { display: none; }
+    .panel {
+      width: min(100%, 600px); max-height: 94%;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px; padding: 18px 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+    }
+    .panel h1, .panel h2 { margin: 0 0 8px; text-align: center; }
+    .sub { text-align: center; font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
+    .sec-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: #38bdf8; font-weight: 800; margin: 12px 0 6px; }
+    .char-grid, .theme-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .pick-card {
+      padding: 9px 10px; border-radius: 12px;
+      background: rgba(30,41,59,0.72); border: 2px solid transparent;
+      color: #f8fafc; text-align: left; cursor: pointer; font-size: 11px;
+    }
+    .pick-card strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .pick-card.active { border-color: #38bdf8; background: rgba(56,189,248,0.16); }
+    .theme-grid { grid-template-columns: repeat(4, 1fr); }
+    .theme-grid .pick-card { text-align: center; font-weight: 800; padding: 8px 4px; }
+    .lvl-strip {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px;
+    }
+    .lvl-btn {
+      padding: 7px 4px; border-radius: 9px; font-size: 11px; font-weight: 800;
+      border: 1px solid rgba(255,255,255,0.18); background: rgba(30,41,59,0.8);
+      color: #e2e8f0; cursor: pointer;
+    }
+    .lvl-btn.active { border-color: #facc15; background: rgba(250,204,21,0.18); color: #fde047; }
+    .primary-btn {
+      width: 100%; padding: 12px 16px; border-radius: 12px; border: none;
+      background: linear-gradient(90deg, #0ea5e9, #8b5cf6);
+      color: #fff; font-weight: 900; font-size: 15px; cursor: pointer;
+      margin-top: 14px;
+    }
+    .primary-btn:hover { filter: brightness(1.1); }
+    .ghost-btn {
+      padding: 8px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(30,41,59,0.75); color: #f8fafc;
+      font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .set-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin: 9px 0; font-size: 13px;
+    }
+    .set-row select, .set-row input[type="range"] { accent-color: #38bdf8; }
+    .set-row select {
+      background: #0f172a; color: #f8fafc; border: 1px solid #334155;
+      border-radius: 8px; padding: 4px 8px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="pill" href="/index.html" id="btn-back">← Vissza a KvízBoxba</a>
+      <a class="pill" href="/zuma.html">🐸 Zuma 1</a>
+      <button class="pill" type="button" id="btn-lb">🏆 <span id="lbl-lb">Ranglista</span></button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="pill" type="button" id="btn-open-set">⚙️</button>
+      <button class="pill" type="button" id="btn-mute">🔊</button>
+      <button class="pill" type="button" id="btn-pause" style="display:none;">⏸</button>
+      <button class="pill" type="button" id="btn-lang">HU / EN</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="game-frame">
+      <canvas id="zuma2-canvas" width="640" height="480"></canvas>
+
+      <div class="modern-hud" id="modern-hud" style="display:none;">
+        <div class="hud-chip">💎 <span id="hud-score">0</span></div>
+        <div class="hud-chip" id="hud-lives">❤️❤️❤️</div>
+        <div class="zuma-bar-wrap">
+          <div class="zuma-bar-fill" id="hud-bar-fill"></div>
+          <div class="zuma-bar-txt" id="hud-bar-txt">0%</div>
+        </div>
+        <div class="hud-chip" id="hud-char">🐸</div>
+      </div>
+
+      <!-- Setup / Main Menu -->
+      <div id="menu-overlay" class="overlay">
+        <div class="panel">
+          <h1 style="background:linear-gradient(90deg,#38bdf8,#e879f9,#facc15);-webkit-background-clip:text;color:transparent;" id="lbl-title">Zuma 2: Modern Kiadás</h1>
+          <div class="sub" id="lbl-sub">2.5D látvány • 4 karakter • 4 téma • 10 vadonatúj pálya</div>
+
+          <div class="sec-title" id="lbl-pick-char">Válassz karaktert</div>
+          <div class="char-grid" id="char-grid"></div>
+
+          <div class="sec-title" id="lbl-pick-theme">Válassz témát</div>
+          <div class="theme-grid" id="theme-grid"></div>
+
+          <div class="sec-title" id="lbl-pick-level">Pálya választás (1–10)</div>
+          <div class="lvl-strip" id="lvl-strip"></div>
+
+          <button type="button" class="primary-btn" id="btn-start">JÁTÉK INDÍTÁSA</button>
+        </div>
+      </div>
+
+      <!-- Settings Modal -->
+      <div id="set-overlay" class="overlay hidden">
+        <div class="panel" style="max-width:430px;">
+          <h2 id="lbl-set-title">Beállítások</h2>
+          <div class="set-row">
+            <span id="lbl-diff">Nehézség</span>
+            <select id="set-diff">
+              <option value="relaxed">Laza</option>
+              <option value="normal" selected>Normál</option>
+              <option value="challenge">Kihívás</option>
+            </select>
+          </div>
+          <div class="set-row">
+            <span id="lbl-aim">Célzóvonal</span>
+            <input type="checkbox" id="set-aim" checked />
+          </div>
+          <div class="set-row">
+            <span id="lbl-cb">Színvak mód</span>
+            <input type="checkbox" id="set-cb" />
+          </div>
+          <div class="set-row">
+            <span id="lbl-fx">Vizuális effektek</span>
+            <input type="range" id="set-fx" min="0.25" max="1.5" step="0.25" value="1" />
+          </div>
+          <div class="set-row">
+            <span id="lbl-music">Zene</span>
+            <input type="range" id="set-music" min="0" max="1" step="0.05" />
+          </div>
+          <div class="set-row">
+            <span id="lbl-sfx">Effektek</span>
+            <input type="range" id="set-sfx" min="0" max="1" step="0.05" />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="ghost-btn" id="btn-export" style="flex:1;">Mentés letöltése (.json)</button>
+            <button type="button" class="ghost-btn" id="btn-import" style="flex:1;">Mentés betöltése</button>
+            <input type="file" id="import-file" accept=".json" class="hidden" />
+          </div>
+          <div id="save-msg" style="text-align:center;font-size:12px;color:#86efac;min-height:18px;margin-top:6px;"></div>
+          <button type="button" class="primary-btn" id="btn-set-close">Bezárás</button>
+        </div>
+      </div>
+
+      <!-- Pause / Win / Game Over -->
+      <div id="state-overlay" class="overlay hidden">
+        <div class="panel" style="max-width:360px;text-align:center;">
+          <h2 id="state-title">Szünet</h2>
+          <p id="state-info" style="color:#fde047;font-size:15px;margin:8px 0 14px;"></p>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="primary-btn" id="btn-state-primary" style="margin-top:0;">Folytatás</button>
+            <button type="button" class="ghost-btn" id="btn-state-restart">Újrakezdés</button>
+            <button type="button" class="ghost-btn" id="btn-state-menu">Főmenü</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/party-auth.js"></script>
+  <script type="module" src="/zuma/js/zuma2-app.js"></script>
+</body>
+</html>

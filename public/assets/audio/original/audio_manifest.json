@@ -1,0 +1,232 @@
+{
+  "generated_at": "2026-12-24T17:47:49Z",
+  "source": "Original Zuma Deluxe Sound Effects.zip (38 OGG files)",
+  "music": [],
+  "sfx": [
+    {
+      "name": "accuracy3",
+      "path": "/assets/audio/original/sfx/accuracy3.ogg",
+      "bytes": 12635
+    },
+    {
+      "name": "ballclick1",
+      "path": "/assets/audio/original/sfx/ballclick1.ogg",
+      "bytes": 6489
+    },
+    {
+      "name": "ballclick2",
+      "path": "/assets/audio/original/sfx/ballclick2.ogg",
+      "bytes": 6310
+    },
+    {
+      "name": "ballsdestroyed1",
+      "path": "/assets/audio/original/sfx/ballsdestroyed1.ogg",
+      "bytes": 11815
+    },
+    {
+      "name": "ballsdestroyed2",
+      "path": "/assets/audio/original/sfx/ballsdestroyed2.ogg",
+      "bytes": 15589
+    },
+    {
+      "name": "ballsdestroyed3",
+      "path": "/assets/audio/original/sfx/ballsdestroyed3.ogg",
+      "bytes": 20567
+    },
+    {
+      "name": "ballsdestroyed4",
+      "path": "/assets/audio/original/sfx/ballsdestroyed4.ogg",
+      "bytes": 20271
+    },
+    {
+      "name": "ballsdestroyed5",
+      "path": "/assets/audio/original/sfx/ballsdestroyed5.ogg",
+      "bytes": 21173
+    },
+    {
+      "name": "bombexplode",
+      "path": "/assets/audio/original/sfx/bombexplode.ogg",
+      "bytes": 32696
+    },
+    {
+      "name": "button1",
+      "path": "/assets/audio/original/sfx/button1.ogg",
+      "bytes": 9737
+    },
+    {
+      "name": "button2",
+      "path": "/assets/audio/original/sfx/button2.ogg",
+      "bytes": 6740
+    },
+    {
+      "name": "chain1",
+      "path": "/assets/audio/original/sfx/chain1.ogg",
+      "bytes": 14230
+    },
+    {
+      "name": "chant1",
+      "path": "/assets/audio/original/sfx/chant1.ogg",
+      "bytes": 37461
+    },
+    {
+      "name": "chant14",
+      "path": "/assets/audio/original/sfx/chant14.ogg",
+      "bytes": 30843
+    },
+    {
+      "name": "chant2",
+      "path": "/assets/audio/original/sfx/chant2.ogg",
+      "bytes": 29024
+    },
+    {
+      "name": "chant3",
+      "path": "/assets/audio/original/sfx/chant3.ogg",
+      "bytes": 17628
+    },
+    {
+      "name": "chant4",
+      "path": "/assets/audio/original/sfx/chant4.ogg",
+      "bytes": 19659
+    },
+    {
+      "name": "chant5",
+      "path": "/assets/audio/original/sfx/chant5.ogg",
+      "bytes": 26839
+    },
+    {
+      "name": "chant6",
+      "path": "/assets/audio/original/sfx/chant6.ogg",
+      "bytes": 27208
+    },
+    {
+      "name": "chant8",
+      "path": "/assets/audio/original/sfx/chant8.ogg",
+      "bytes": 55934
+    },
+    {
+      "name": "chime1",
+      "path": "/assets/audio/original/sfx/chime1.ogg",
+      "bytes": 13873
+    },
+    {
+      "name": "choral1",
+      "path": "/assets/audio/original/sfx/choral1.ogg",
+      "bytes": 36245
+    },
+    {
+      "name": "coingrab",
+      "path": "/assets/audio/original/sfx/coingrab.ogg",
+      "bytes": 14178
+    },
+    {
+      "name": "earthquake",
+      "path": "/assets/audio/original/sfx/earthquake.ogg",
+      "bytes": 54817
+    },
+    {
+      "name": "endoflevelpop1",
+      "path": "/assets/audio/original/sfx/endoflevelpop1.ogg",
+      "bytes": 8940
+    },
+    {
+      "name": "extralife",
+      "path": "/assets/audio/original/sfx/extralife.ogg",
+      "bytes": 10984
+    },
+    {
+      "name": "fireball1",
+      "path": "/assets/audio/original/sfx/fireball1.ogg",
+      "bytes": 12190
+    },
+    {
+      "name": "frogland2",
+      "path": "/assets/audio/original/sfx/frogland2.ogg",
+      "bytes": 37766
+    },
+    {
+      "name": "gapbonus1",
+      "path": "/assets/audio/original/sfx/gapbonus1.ogg",
+      "bytes": 16440
+    },
+    {
+      "name": "gemvanishes",
+      "path": "/assets/audio/original/sfx/gemvanishes.ogg",
+      "bytes": 15086
+    },
+    {
+      "name": "jewelappear",
+      "path": "/assets/audio/original/sfx/jewelappear.ogg",
+      "bytes": 16452
+    },
+    {
+      "name": "lighttrail2",
+      "path": "/assets/audio/original/sfx/lighttrail2.ogg",
+      "bytes": 10991
+    },
+    {
+      "name": "pop",
+      "path": "/assets/audio/original/sfx/pop.ogg",
+      "bytes": 4886
+    },
+    {
+      "name": "reverse1",
+      "path": "/assets/audio/original/sfx/reverse1.ogg",
+      "bytes": 29413
+    },
+    {
+      "name": "rolling",
+      "path": "/assets/audio/original/sfx/rolling.ogg",
+      "bytes": 19154
+    },
+    {
+      "name": "slowdown1",
+      "path": "/assets/audio/original/sfx/slowdown1.ogg",
+      "bytes": 25757
+    },
+    {
+      "name": "ufo1",
+      "path": "/assets/audio/original/sfx/ufo1.ogg",
+      "bytes": 22089
+    },
+    {
+      "name": "warning1",
+      "path": "/assets/audio/original/sfx/warning1.ogg",
+      "bytes": 9643
+    }
+  ],
+  "event_map": {
+    "shoot": "fireball1",
+    "swap": "pop",
+    "hit": "ballclick1",
+    "click": "ballclick2",
+    "explode": "ballsdestroyed1",
+    "combo": "chain1",
+    "combo2": "ballsdestroyed2",
+    "combo3": "ballsdestroyed3",
+    "combo4": "ballsdestroyed4",
+    "combo5": "ballsdestroyed5",
+    "bonus_slow": "slowdown1",
+    "bonus_reverse": "reverse1",
+    "bonus_bomb": "bombexplode",
+    "bonus_laser": "accuracy3",
+    "bonus_multiplier": "chime1",
+    "coin": "coingrab",
+    "coin_appear": "jewelappear",
+    "coin_vanish": "gemvanishes",
+    "gap_bonus": "gapbonus1",
+    "zuma": "choral1",
+    "win": "endoflevelpop1",
+    "lose": "earthquake",
+    "warning": "warning1",
+    "extra_life": "extralife",
+    "button": "button1",
+    "button_hover": "button2",
+    "rolling": "rolling",
+    "chant": "chant1",
+    "fireball": "bombexplode",
+    "chain_lightning": "lighttrail2",
+    "stone_crack": "ballclick2",
+    "stone_break": "bombexplode",
+    "ability_activate": "chant8"
+  }
+}

@@ -4,6 +4,29 @@
  * grouping, player-count filtering, and "🎲 Mit játsszunk?" picker.
  * ============================================================================ */
 window.PARTYBOX_GUIDES = {
+  zuma: {
+    group: 'Ügyességi & Árkád', cats: ['party', 'strategy'],
+    minP: 1, maxP: 1, time: '5–15 perc', diff: 'Közepes',
+    summary: 'Az eredeti PopCap Zuma Deluxe hű böngészős változata valódi eredeti sprite-okkal, 22 pályával és 38 eredeti hangeffekttel!',
+    rules: [
+      'Forgasd a középen ülő kőbékát az egérrel, lőj bal klikkel, és cseréld a következő golyót jobb klikkel vagy Space billentyűvel.',
+      'Ha 3 vagy több azonos színű golyó összeér, felrobbannak — az összezáródó láncok hatalmas láncreakciót (COMBO) indítanak!',
+      'Töltsd fel a Zuma-csíkot, gyűjtsd a bónuszokat (Lassítás, Visszatekerés, Robbanás, Lézer, 2× Pontszorzó) és az arany érméket.',
+      'Tipp: játék közben az „E” billentyűvel megnyílik a vizuális pályaszerkesztő, amellyel bármelyik sín finomhangolható!'
+    ],
+    tip: 'Célozz a réseken keresztül az arany Zuma-érmékre +500 bónuszpontért!'
+  },
+  zuma2: {
+    group: 'Ügyességi & Árkád', cats: ['party', 'strategy'],
+    minP: 1, maxP: 1, time: '5–20 perc', diff: 'Választható',
+    summary: 'A Zuma modernizált 2.5D kiadása 4 látványos témával, 4 választható karakterrel, 10 új pályával és speciális golyókkal!',
+    rules: [
+      'Válassz a 4 karakter közül: Kőbéka (+20% kombó), Tűzszalamandra (minden 8. lövés Tűzgolyó), Időbagoly (lassabb lánc, hosszabb bónusz) vagy Villámgepárd (dupla sebesség + állandó célzó).',
+      'Az új speciális golyók: Kőgolyó (2 találat vagy robbanás kell hozzá), Joker (minden színhez illik), Láncvillám (3 azonos színű golyót csap ki bárhol a pályán).',
+      'A ⚙️ Beállításokban állítható a nehézség, célzóvonal, színvak mód, FX erősség, és JSON-ként menthető/betölthető a játékállás.'
+    ],
+    tip: 'Próbáld ki a Neon Éjszaka témát a Villámgepárddal dupla koponyás pályán!'
+  },
   milliomos: {
     group: 'Kvíz & Szójáték', cats: ['crowd', 'party', 'quiz'],
     minP: 1, maxP: 30, time: '10–20 perc', diff: 'Közepes',

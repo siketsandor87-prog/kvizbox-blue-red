@@ -1,0 +1,734 @@
+{
+  "generated_at": "2026-12-24T18:59:10Z",
+  "source": "Original Zuma Deluxe assets from d:/KvízBox/zuma (all levels cropped to exact 640x480)",
+  "assets": [
+    {
+      "name": "altar_of_tlaloc",
+      "category": "other",
+      "path": "/assets/original/levels/altar_of_tlaloc.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 576161
+    },
+    {
+      "name": "breath_of_ehecatl",
+      "category": "other",
+      "path": "/assets/original/levels/breath_of_ehecatl.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 605269
+    },
+    {
+      "name": "codex_of_mixtec",
+      "category": "other",
+      "path": "/assets/original/levels/codex_of_mixtec.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 708231
+    },
+    {
+      "name": "dark_vortex",
+      "category": "other",
+      "path": "/assets/original/levels/dark_vortex.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 506662
+    },
+    {
+      "name": "lair_of_the_mud_snake",
+      "category": "other",
+      "path": "/assets/original/levels/lair_of_the_mud_snake.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 400938
+    },
+    {
+      "name": "landing_pad",
+      "category": "other",
+      "path": "/assets/original/levels/landing_pad.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 556297
+    },
+    {
+      "name": "long_range",
+      "category": "other",
+      "path": "/assets/original/levels/long_range.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 434281
+    },
+    {
+      "name": "mirror_serpent",
+      "category": "other",
+      "path": "/assets/original/levels/mirror_serpent.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 642279
+    },
+    {
+      "name": "mouth_of_centeotl",
+      "category": "other",
+      "path": "/assets/original/levels/mouth_of_centeotl.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 449443
+    },
+    {
+      "name": "mud_slide",
+      "category": "other",
+      "path": "/assets/original/levels/mud_slide.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 516162
+    },
+    {
+      "name": "osprey_talon",
+      "category": "other",
+      "path": "/assets/original/levels/osprey_talon.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 527474
+    },
+    {
+      "name": "riverbed_mosaic",
+      "category": "other",
+      "path": "/assets/original/levels/riverbed_mosaic.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 524488
+    },
+    {
+      "name": "rorschach",
+      "category": "other",
+      "path": "/assets/original/levels/rorschach.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 465676
+    },
+    {
+      "name": "sand_garden",
+      "category": "other",
+      "path": "/assets/original/levels/sand_garden.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 469813
+    },
+    {
+      "name": "shrine_of_quetzalcoatl",
+      "category": "other",
+      "path": "/assets/original/levels/shrine_of_quetzalcoatl.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 427798
+    },
+    {
+      "name": "snake_pit",
+      "category": "other",
+      "path": "/assets/original/levels/snake_pit.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 487011
+    },
+    {
+      "name": "space",
+      "category": "other",
+      "path": "/assets/original/levels/space.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 166911
+    },
+    {
+      "name": "spiral_of_doom",
+      "category": "other",
+      "path": "/assets/original/levels/spiral_of_doom.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 364118
+    },
+    {
+      "name": "sun_stone",
+      "category": "other",
+      "path": "/assets/original/levels/sun_stone.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 555666
+    },
+    {
+      "name": "switchback",
+      "category": "other",
+      "path": "/assets/original/levels/switchback.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 445964
+    },
+    {
+      "name": "when_spirals_attack",
+      "category": "other",
+      "path": "/assets/original/levels/when_spirals_attack.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 512524
+    },
+    {
+      "name": "zumaic_exodus",
+      "category": "other",
+      "path": "/assets/original/levels/zumaic_exodus.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 625700
+    },
+    {
+      "name": "ball_blue",
+      "category": "other",
+      "path": "/assets/original/sprites/ball_blue.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 3093
+    },
+    {
+      "name": "ball_green",
+      "category": "other",
+      "path": "/assets/original/sprites/ball_green.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2969
+    },
+    {
+      "name": "ball_purple",
+      "category": "other",
+      "path": "/assets/original/sprites/ball_purple.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 3289
+    },
+    {
+      "name": "ball_red",
+      "category": "other",
+      "path": "/assets/original/sprites/ball_red.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 3163
+    },
+    {
+      "name": "ball_white",
+      "category": "other",
+      "path": "/assets/original/sprites/ball_white.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 3338
+    },
+    {
+      "name": "ball_yellow",
+      "category": "other",
+      "path": "/assets/original/sprites/ball_yellow.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 3070
+    },
+    {
+      "name": "balls_sheet",
+      "category": "other",
+      "path": "/assets/original/sprites/balls_sheet.png",
+      "width": 192,
+      "height": 1632,
+      "bytes": 720843
+    },
+    {
+      "name": "characters_sheet",
+      "category": "other",
+      "path": "/assets/original/sprites/characters_sheet.png",
+      "width": 169,
+      "height": 280,
+      "bytes": 63949
+    },
+    {
+      "name": "frog",
+      "category": "other",
+      "path": "/assets/original/sprites/frog.png",
+      "width": 108,
+      "height": 108,
+      "bytes": 16074
+    },
+    {
+      "name": "frog_eyes_closed",
+      "category": "other",
+      "path": "/assets/original/sprites/frog_eyes_closed.png",
+      "width": 57,
+      "height": 20,
+      "bytes": 2383
+    },
+    {
+      "name": "frog_eyes_half",
+      "category": "other",
+      "path": "/assets/original/sprites/frog_eyes_half.png",
+      "width": 57,
+      "height": 20,
+      "bytes": 2717
+    },
+    {
+      "name": "frog_tongue",
+      "category": "other",
+      "path": "/assets/original/sprites/frog_tongue.png",
+      "width": 31,
+      "height": 54,
+      "bytes": 1499
+    },
+    {
+      "name": "godhead",
+      "category": "other",
+      "path": "/assets/original/sprites/godhead.png",
+      "width": 156,
+      "height": 140,
+      "bytes": 39370
+    },
+    {
+      "name": "miscellaneous_sheet",
+      "category": "other",
+      "path": "/assets/original/sprites/miscellaneous_sheet.png",
+      "width": 294,
+      "height": 1482,
+      "bytes": 221351
+    },
+    {
+      "name": "powerup_accuracy_blue",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_accuracy_blue.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2287
+    },
+    {
+      "name": "powerup_accuracy_green",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_accuracy_green.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2370
+    },
+    {
+      "name": "powerup_accuracy_purple",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_accuracy_purple.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2462
+    },
+    {
+      "name": "powerup_accuracy_red",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_accuracy_red.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2471
+    },
+    {
+      "name": "powerup_accuracy_white",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_accuracy_white.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2417
+    },
+    {
+      "name": "powerup_accuracy_yellow",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_accuracy_yellow.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2390
+    },
+    {
+      "name": "powerup_bomb_blue",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_bomb_blue.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2124
+    },
+    {
+      "name": "powerup_bomb_green",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_bomb_green.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2167
+    },
+    {
+      "name": "powerup_bomb_purple",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_bomb_purple.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2309
+    },
+    {
+      "name": "powerup_bomb_red",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_bomb_red.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2149
+    },
+    {
+      "name": "powerup_bomb_white",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_bomb_white.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2503
+    },
+    {
+      "name": "powerup_bomb_yellow",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_bomb_yellow.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2207
+    },
+    {
+      "name": "powerup_reverse_blue",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_reverse_blue.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2437
+    },
+    {
+      "name": "powerup_reverse_green",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_reverse_green.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2492
+    },
+    {
+      "name": "powerup_reverse_purple",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_reverse_purple.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2491
+    },
+    {
+      "name": "powerup_reverse_red",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_reverse_red.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2579
+    },
+    {
+      "name": "powerup_reverse_white",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_reverse_white.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2203
+    },
+    {
+      "name": "powerup_reverse_yellow",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_reverse_yellow.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2550
+    },
+    {
+      "name": "powerup_slow_blue",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_slow_blue.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2020
+    },
+    {
+      "name": "powerup_slow_green",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_slow_green.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2116
+    },
+    {
+      "name": "powerup_slow_purple",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_slow_purple.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2133
+    },
+    {
+      "name": "powerup_slow_red",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_slow_red.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2173
+    },
+    {
+      "name": "powerup_slow_white",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_slow_white.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2175
+    },
+    {
+      "name": "powerup_slow_yellow",
+      "category": "other",
+      "path": "/assets/original/sprites/powerup_slow_yellow.png",
+      "width": 32,
+      "height": 32,
+      "bytes": 2027
+    },
+    {
+      "name": "powerups_balls_grid",
+      "category": "other",
+      "path": "/assets/original/sprites/powerups_balls_grid.png",
+      "width": 192,
+      "height": 128,
+      "bytes": 43537
+    },
+    {
+      "name": "powerups_dotz",
+      "category": "other",
+      "path": "/assets/original/sprites/powerups_dotz.png",
+      "width": 90,
+      "height": 15,
+      "bytes": 2451
+    },
+    {
+      "name": "powerups_glow_grid",
+      "category": "other",
+      "path": "/assets/original/sprites/powerups_glow_grid.png",
+      "width": 192,
+      "height": 128,
+      "bytes": 43747
+    },
+    {
+      "name": "powerups_light",
+      "category": "other",
+      "path": "/assets/original/sprites/powerups_light.png",
+      "width": 96,
+      "height": 16,
+      "bytes": 1748
+    },
+    {
+      "name": "powerups_sheet",
+      "category": "other",
+      "path": "/assets/original/sprites/powerups_sheet.png",
+      "width": 387,
+      "height": 388,
+      "bytes": 92784
+    },
+    {
+      "name": "sparkle_sheet",
+      "category": "other",
+      "path": "/assets/original/sprites/sparkle_sheet.png",
+      "width": 280,
+      "height": 20,
+      "bytes": 2207
+    },
+    {
+      "name": "adventure_sheet",
+      "category": "other",
+      "path": "/assets/original/ui/adventure_sheet.png",
+      "width": 1286,
+      "height": 1043,
+      "bytes": 1511021
+    },
+    {
+      "name": "btn_adventure_strip",
+      "category": "other",
+      "path": "/assets/original/ui/btn_adventure_strip.png",
+      "width": 482,
+      "height": 88,
+      "bytes": 81082
+    },
+    {
+      "name": "btn_gauntlet_strip",
+      "category": "other",
+      "path": "/assets/original/ui/btn_gauntlet_strip.png",
+      "width": 536,
+      "height": 87,
+      "bytes": 86560
+    },
+    {
+      "name": "btn_menu_strip",
+      "category": "other",
+      "path": "/assets/original/ui/btn_menu_strip.png",
+      "width": 237,
+      "height": 26,
+      "bytes": 15534
+    },
+    {
+      "name": "btn_more_games_strip",
+      "category": "other",
+      "path": "/assets/original/ui/btn_more_games_strip.png",
+      "width": 360,
+      "height": 126,
+      "bytes": 82184
+    },
+    {
+      "name": "btn_options_strip",
+      "category": "other",
+      "path": "/assets/original/ui/btn_options_strip.png",
+      "width": 597,
+      "height": 86,
+      "bytes": 94757
+    },
+    {
+      "name": "btn_quit_strip",
+      "category": "other",
+      "path": "/assets/original/ui/btn_quit_strip.png",
+      "width": 360,
+      "height": 141,
+      "bytes": 83262
+    },
+    {
+      "name": "dialog_box",
+      "category": "other",
+      "path": "/assets/original/ui/dialog_box.png",
+      "width": 243,
+      "height": 242,
+      "bytes": 58122
+    },
+    {
+      "name": "frog_life_icon",
+      "category": "other",
+      "path": "/assets/original/ui/frog_life_icon.png",
+      "width": 30,
+      "height": 30,
+      "bytes": 1881
+    },
+    {
+      "name": "gauntlet_sheet",
+      "category": "other",
+      "path": "/assets/original/ui/gauntlet_sheet.png",
+      "width": 1612,
+      "height": 663,
+      "bytes": 913540
+    },
+    {
+      "name": "hud_frame",
+      "category": "other",
+      "path": "/assets/original/ui/hud_frame.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 113976
+    },
+    {
+      "name": "instructions_sheet",
+      "category": "other",
+      "path": "/assets/original/ui/instructions_sheet.png",
+      "width": 1264,
+      "height": 484,
+      "bytes": 539456
+    },
+    {
+      "name": "main_menu_sheet",
+      "category": "other",
+      "path": "/assets/original/ui/main_menu_sheet.png",
+      "width": 1515,
+      "height": 644,
+      "bytes": 1242375
+    },
+    {
+      "name": "menu_bg",
+      "category": "other",
+      "path": "/assets/original/ui/menu_bg.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 571546
+    },
+    {
+      "name": "menu_frog_hat",
+      "category": "other",
+      "path": "/assets/original/ui/menu_frog_hat.png",
+      "width": 133,
+      "height": 125,
+      "bytes": 18540
+    },
+    {
+      "name": "menu_sky",
+      "category": "other",
+      "path": "/assets/original/ui/menu_sky.png",
+      "width": 512,
+      "height": 161,
+      "bytes": 65613
+    },
+    {
+      "name": "menu_sun",
+      "category": "other",
+      "path": "/assets/original/ui/menu_sun.png",
+      "width": 87,
+      "height": 92,
+      "bytes": 10571
+    },
+    {
+      "name": "menu_ufo_sheet",
+      "category": "other",
+      "path": "/assets/original/ui/menu_ufo_sheet.png",
+      "width": 172,
+      "height": 501,
+      "bytes": 105785
+    },
+    {
+      "name": "more_games_sheet",
+      "category": "other",
+      "path": "/assets/original/ui/more_games_sheet.png",
+      "width": 946,
+      "height": 510,
+      "bytes": 379359
+    },
+    {
+      "name": "sun_emblem",
+      "category": "other",
+      "path": "/assets/original/ui/sun_emblem.png",
+      "width": 640,
+      "height": 480,
+      "bytes": 607717
+    },
+    {
+      "name": "trial_sheet",
+      "category": "other",
+      "path": "/assets/original/ui/trial_sheet.png",
+      "width": 1540,
+      "height": 484,
+      "bytes": 1085560
+    },
+    {
+      "name": "ui_sheet",
+      "category": "other",
+      "path": "/assets/original/ui/ui_sheet.png",
+      "width": 1006,
+      "height": 966,
+      "bytes": 855203
+    },
+    {
+      "name": "zuma_bar_empty",
+      "category": "other",
+      "path": "/assets/original/ui/zuma_bar_empty.png",
+      "width": 218,
+      "height": 36,
+      "bytes": 3539
+    },
+    {
+      "name": "zuma_bar_green",
+      "category": "other",
+      "path": "/assets/original/ui/zuma_bar_green.png",
+      "width": 64,
+      "height": 19,
+      "bytes": 1771
+    },
+    {
+      "name": "zuma_bar_yellow",
+      "category": "other",
+      "path": "/assets/original/ui/zuma_bar_yellow.png",
+      "width": 64,
+      "height": 19,
+      "bytes": 1846
+    }
+  ]
+}

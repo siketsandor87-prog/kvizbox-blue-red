@@ -1,0 +1,74 @@
+[
+  {
+    "temple": "Temple of Zukulkan",
+    "stage": 1,
+    "name": "First Part of Temple of Zukulkan",
+    "levels": ["Spiral of Doom", "Osprey Talon", "Riverbed Mosaic", "Breath of Ehecatl", "Dark Vortex"]
+  },
+  {
+    "temple": "Temple of Zukulkan",
+    "stage": 2,
+    "name": "Second Part of Temple of Zukulkan",
+    "levels": ["When Spirals Attack", "Mud Slide", "Rorschach", "Mouth of Centeotl", "Snake Pit"]
+  },
+  {
+    "temple": "Temple of Zukulkan",
+    "stage": 3,
+    "name": "Third Part of Temple of Zukulkan",
+    "levels": ["Landing Pad", "Altar of Tlaloc", "Codex of Mixtec", "Shrine of Quetzalcoatl", "Mirror Serpent"]
+  },
+  {
+    "temple": "Quetzal Quatl",
+    "stage": 4,
+    "name": "First Part of Quetzal Quatl",
+    "levels": ["Spiral of Doom", "Osprey Talon", "Riverbed Mosaic", "Breath of Ehecatl", "Dark Vortex", "Switchback"]
+  },
+  {
+    "temple": "Quetzal Quatl",
+    "stage": 5,
+    "name": "Second Part of Quetzal Quatl",
+    "levels": ["When Spirals Attack", "Mud Slide", "Rorschach", "Mouth of Centeotl", "Snake Pit", "Sand Garden"]
+  },
+  {
+    "temple": "Quetzal Quatl",
+    "stage": 6,
+    "name": "Third Part of Quetzal Quatl",
+    "levels": ["Landing Pad", "Altar of Tlaloc", "Codex of Mixtec", "Shrine of Quetzalcoatl", "Mirror Serpent", "Sun Stone", "Zumaic Exodus"]
+  },
+  {
+    "temple": "Popo Poyolli",
+    "stage": 7,
+    "name": "First Part of Popo Poyolli",
+    "levels": ["Spiral of Doom", "Osprey Talon", "Riverbed Mosaic", "Breath of Ehecatl", "Dark Vortex", "Switchback", "Long Range"]
+  },
+  {
+    "temple": "Popo Poyolli",
+    "stage": 8,
+    "name": "Second Part of Popo Poyolli",
+    "levels": ["When Spirals Attack", "Mud Slide", "Rorschach", "Mouth of Centeotl", "Snake Pit", "Sand Garden", "Lair of the Mud Snake"]
+  },
+  {
+    "temple": "Popo Poyolli",
+    "stage": 9,
+    "name": "Third Part of Popo Poyolli",
+    "levels": ["Landing Pad", "Altar of Tlaloc", "Codex of Mixtec", "Shrine of Quetzalcoatl", "Mirror Serpent", "Sun Stone", "Zumaic Exodus", "Rancor of Set"]
+  },
+  {
+    "temple": "Secret Shrine of Zuma",
+    "stage": 10,
+    "name": "First Part of Secret Shrine of Zuma",
+    "levels": ["Spiral of Doom", "Osprey Talon", "Riverbed Mosaic", "Breath of Ehecatl", "Dark Vortex", "Switchback", "Long Range"]
+  },
+  {
+    "temple": "Secret Shrine of Zuma",
+    "stage": 11,
+    "name": "Second Part of Secret Shrine of Zuma",
+    "levels": ["When Spirals Attack", "Mud Slide", "Rorschach", "Mouth of Centeotl", "Snake Pit", "Sand Garden", "Lair of the Mud Snake"]
+  },
+  {
+    "temple": "Secret Shrine of Zuma",
+    "stage": 12,
+    "name": "Third Part of Secret Shrine of Zuma",
+    "levels": ["Landing Pad", "Altar of Tlaloc", "Codex of Mixtec", "Shrine of Quetzalcoatl", "Mirror Serpent", "Sun Stone", "Zumaic Exodus", "Space"]
+  }
+]
