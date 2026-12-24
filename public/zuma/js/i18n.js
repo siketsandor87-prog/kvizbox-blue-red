@@ -52,7 +52,8 @@ export const TRANSLATIONS = {
       laser: 'Lézer',
       multiplier: 'Pontszorzó'
     },
-    swapHint: 'Csere: Jobb klikk / Space',
+    swapHint: 'Érintés / Klikk: Lövés • Béka / 🔄: Csere',
+    swapBtn: '🔄 Csere',
     selectLevel: 'Pálya választás',
     startGame: 'JÁTÉK INDÍTÁSA',
     nextLevel: 'Következő pálya',
@@ -145,7 +146,8 @@ export const TRANSLATIONS = {
       laser: 'Laser',
       multiplier: 'Multiplier'
     },
-    swapHint: 'Swap: Right-click / Space',
+    swapHint: 'Tap / Click: Shoot • Frog / 🔄: Swap',
+    swapBtn: '🔄 Swap',
     selectLevel: 'Select Level',
     startGame: 'START GAME',
     nextLevel: 'Next Level',

@@ -613,14 +613,12 @@ export class ZumaEngine {
         }
       }
 
-      // Determine movement speed for tail (last ball in array)
-      let moveSpd = baseSpeed;
-      if (this.introBoostTimer > 0) moveSpd = Math.max(moveSpd, 118);
-      if (this.slowTimer > 0) moveSpd *= 0.42;
-      if (this.reverseTimer > 0) moveSpd = -baseSpeed * 1.45;
-
-      // Remember array ordering: index 0 is FRONT (closest to skull), last index is BACK (closest to tunnel/start)
       if (tr.balls.length > 0) {
+        // Determine movement speed for tail (last ball in array)
+        let moveSpd = baseSpeed;
+        if (this.introBoostTimer > 0) moveSpd = Math.max(moveSpd, 310);
+        if (this.slowTimer > 0) moveSpd *= 0.42;
+        if (this.reverseTimer > 0) moveSpd = -baseSpeed * 1.45;
         if (moveSpd < 0) {
           // Reverse: push back ball backward and keep balls touching
           tr.balls[0].dist = Math.max(0, tr.balls[0].dist + moveSpd * dt);

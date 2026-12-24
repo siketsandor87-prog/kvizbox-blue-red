@@ -45,6 +45,7 @@ function refreshTexts() {
   document.getElementById('btn-mute-modal').textContent = audio.muted ? t('unmute') : t('mute');
   document.getElementById('btn-audio-pop').textContent = audio.muted ? '🔇' : '🔊';
   document.getElementById('hud-hint').textContent = `${t('swapHint')} • ${t('editorTitle')}`;
+  document.getElementById('btn-touch-swap').textContent = t('swapBtn');
   editor.refreshLang();
 }
 
@@ -85,6 +86,7 @@ function startLevel(idx, resetScore = true) {
   document.getElementById('levels-overlay').classList.add('hidden');
   document.getElementById('state-overlay').classList.add('hidden');
   document.getElementById('btn-pause').style.display = 'inline-flex';
+  document.getElementById('btn-touch-swap').style.display = 'inline-flex';
   engine.loadLevel(levels[currentIdx], currentIdx, resetScore);
   audio.startMusic(currentIdx);
 }
@@ -122,7 +124,10 @@ document.getElementById('btn-state-menu').onclick = () => {
   document.getElementById('state-overlay').classList.add('hidden');
   document.getElementById('menu-overlay').classList.remove('hidden');
   document.getElementById('btn-pause').style.display = 'none';
+  document.getElementById('btn-touch-swap').style.display = 'none';
 };
+
+document.getElementById('btn-touch-swap').onclick = () => engine.swapBalls();
 
 const volMusic = document.getElementById('vol-music');
 const volSfx = document.getElementById('vol-sfx');
@@ -148,8 +153,12 @@ canvas.addEventListener('pointerdown', e => {
     showState('paused');
     return;
   }
-  if (e.button === 2) engine.swapBalls();
-  else engine.shoot();
+  if (e.button === 2 || Math.hypot(cx - engine.frog.x, cy - engine.frog.y) <= 44) {
+    engine.swapBalls();
+    return;
+  }
+  engine.setAim(cx, cy);
+  engine.shoot();
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 

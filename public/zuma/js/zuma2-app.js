@@ -133,6 +133,7 @@ function refreshTexts() {
   document.getElementById('btn-export').textContent = t('exportSave');
   document.getElementById('btn-import').textContent = t('importSave');
   document.getElementById('btn-set-close').textContent = t('close');
+  document.getElementById('btn-touch-swap').textContent = t('swapBtn');
   document.getElementById('btn-mute').textContent = audio.muted ? '🔇' : '🔊';
   const sel = document.getElementById('set-diff');
   sel.options[0].text = t('diffRelaxed');
@@ -148,6 +149,7 @@ function startLevel(idx, resetScore = true) {
   document.getElementById('state-overlay').classList.add('hidden');
   document.getElementById('modern-hud').style.display = 'flex';
   document.getElementById('btn-pause').style.display = 'inline-flex';
+  document.getElementById('btn-touch-swap').style.display = 'inline-flex';
   engine.loadLevel(levels[currentIdx], currentIdx, resetScore);
   audio.startMusic(currentIdx);
 }
@@ -198,7 +200,10 @@ document.getElementById('btn-state-menu').onclick = () => {
   document.getElementById('menu-overlay').classList.remove('hidden');
   document.getElementById('modern-hud').style.display = 'none';
   document.getElementById('btn-pause').style.display = 'none';
+  document.getElementById('btn-touch-swap').style.display = 'none';
 };
+
+document.getElementById('btn-touch-swap').onclick = () => engine.swapBalls();
 
 const setOv = document.getElementById('set-overlay');
 const sDiff = document.getElementById('set-diff');
@@ -255,8 +260,15 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('pointerdown', e => {
   if (engine.state !== 'playing') return;
-  if (e.button === 2) engine.swapBalls();
-  else engine.shoot();
+  const r = canvas.getBoundingClientRect();
+  const cx = ((e.clientX - r.left) / r.width) * canvas.width;
+  const cy = ((e.clientY - r.top) / r.height) * canvas.height;
+  if (e.button === 2 || Math.hypot(cx - engine.frog.x, cy - engine.frog.y) <= 44) {
+    engine.swapBalls();
+    return;
+  }
+  engine.setAim(cx, cy);
+  engine.shoot();
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => {
