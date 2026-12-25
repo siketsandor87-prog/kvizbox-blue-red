@@ -20,6 +20,20 @@ function readJson(filename) {
   return JSON.parse(raw);
 }
 
+function shuffleQuestionOptions(q) {
+  if (!q || !Array.isArray(q.valaszok) || q.valaszok.length < 2) return q;
+  const correctVal = q.valaszok[q.helyes];
+  const pairs = q.valaszok.map((text, idx) => ({ text, isCorrect: idx === q.helyes }));
+  for (let i = pairs.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+  }
+  q.valaszok = pairs.map(p => p.text);
+  const newIdx = pairs.findIndex(p => p.isCorrect);
+  q.helyes = newIdx >= 0 ? newIdx : q.valaszok.indexOf(correctVal);
+  return q;
+}
+
 const COUNTY_ID_MAP = {
   GYMS: 'gyor',
   VAS: 'vas',
@@ -50,12 +64,12 @@ function loadDatasets() {
     const szint = Number(parts[0]);
     const helyes = Number(parts[6]);
     if (!Number.isFinite(szint) || !Number.isFinite(helyes)) continue;
-    milliomos.push({
+    milliomos.push(shuffleQuestionOptions({
       szint: Math.max(1, Math.min(15, szint)),
       kerdes: parts[1],
       valaszok: [parts[2], parts[3], parts[4], parts[5]],
       helyes: Math.max(0, Math.min(3, helyes))
-    });
+    }));
   }
 
   const honfoglaloMcq = [];
@@ -65,12 +79,12 @@ function loadDatasets() {
     if (parts[0] === 'MCQ' && parts.length >= 7) {
       const helyes = Number(parts[6]);
       if (!Number.isFinite(helyes)) continue;
-      honfoglaloMcq.push({
+      honfoglaloMcq.push(shuffleQuestionOptions({
         type: 'MCQ',
         kerdes: parts[1],
         valaszok: [parts[2], parts[3], parts[4], parts[5]],
         helyes: Math.max(0, Math.min(3, helyes))
-      });
+      }));
     } else if (parts[0] === 'GUESS' && parts.length >= 3) {
       const helyes = Number(parts[2]);
       if (!Number.isFinite(helyes)) continue;
@@ -114,17 +128,32 @@ function loadDatasets() {
   }
 
   const kvizbox = [];
+  const seenKvizbox = new Set();
   for (const line of readCleanLines('kvizbox_200.txt')) {
     const parts = line.split('|').map(s => s.trim());
     if (parts.length < 7) continue;
     const helyes = Number(parts[6]);
     if (!Number.isFinite(helyes)) continue;
-    kvizbox.push({
+    const norm = parts[1].toLowerCase().replace(/\s+/g, ' ').trim();
+    if (seenKvizbox.has(norm)) continue;
+    seenKvizbox.add(norm);
+    kvizbox.push(shuffleQuestionOptions({
       kategoria: parts[0],
       kerdes: parts[1],
       valaszok: [parts[2], parts[3], parts[4], parts[5]],
       helyes: Math.max(0, Math.min(3, helyes))
-    });
+    }));
+  }
+  for (const mq of milliomos) {
+    const norm = mq.kerdes.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (seenKvizbox.has(norm)) continue;
+    seenKvizbox.add(norm);
+    kvizbox.push(shuffleQuestionOptions({
+      kategoria: 'MŰVELTSÉG',
+      kerdes: mq.kerdes,
+      valaszok: [...mq.valaszok],
+      helyes: mq.helyes
+    }));
   }
 
   const SVG_CENTERS = {
