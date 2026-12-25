@@ -524,6 +524,26 @@
       transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
     }
     .gc-info-btn:hover { background: rgba(56, 189, 248, 0.24); border-color: var(--cyan); color: #fff; transform: scale(1.04); }
+    .gc-lb-btn {
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      background: rgba(250, 204, 21, 0.12);
+      color: #fde68a;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+    }
+    .gc-lb-btn:hover { background: rgba(250, 204, 21, 0.28); border-color: #facc15; color: #fff; transform: scale(1.04); }
+    .gc-leader {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #fde68a;
+      margin-top: 2px;
+      min-height: 1em;
+    }
 
     .gc-play {
       font-size: 0.77rem;
@@ -2117,6 +2137,7 @@
       let activeSort = 'popular';
       let searchQuery = '';
       let statsMap = {};
+      let lbSummary = {};
       let currentModalId = null;
 
       function getCardId(card) {
@@ -2175,6 +2196,17 @@
             e.stopPropagation();
             openGuideModal(m.id, false);
           });
+          const lbBtn = document.createElement('button');
+          lbBtn.type = 'button';
+          lbBtn.className = 'gc-lb-btn';
+          lbBtn.textContent = '🏆 Ranglista';
+          lbBtn.title = 'Játék ranglistájának megnyitása';
+          lbBtn.addEventListener('click', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (window.PARTYBOX_LB) window.PARTYBOX_LB.open(m.id, `${m.icon} ${m.title}`);
+          });
+          actions.appendChild(lbBtn);
           actions.appendChild(infoBtn);
           if (playEl) actions.appendChild(playEl);
           bottomEl.appendChild(actions);
@@ -2615,6 +2647,17 @@
           }
           const mins = Math.round((s.playSeconds || 0) / 60);
           statsEl.textContent = (s.opens || mins) ? `👁️ ${s.opens || 0} • ⏱️ ${mins} perc` : '';
+
+          let leaderEl = card.querySelector('.gc-leader');
+          if (!leaderEl) {
+            leaderEl = document.createElement('div');
+            leaderEl.className = 'gc-leader';
+            statsEl.insertAdjacentElement('afterend', leaderEl);
+          }
+          const top = lbSummary[id] || (card.dataset.szGame ? lbSummary[card.dataset.szGame] : null);
+          leaderEl.textContent = (top && top.topName)
+            ? `🥇 ${top.topName} • ${top.topScore} pt${top.totalPlayers > 1 ? ` (${top.totalPlayers} fő)` : ''}`
+            : '';
         });
 
         // Remove old group headers
@@ -2698,6 +2741,10 @@
         .then(r => r.json())
         .then(d => { if (d?.stats) statsMap = d.stats; renderAll(); })
         .catch(() => renderAll());
+      fetch('/api/game-leaderboards/summary')
+        .then(r => r.json())
+        .then(d => { if (d?.ok && d.games) { lbSummary = d.games; renderAll(); } })
+        .catch(() => {});
     })();
   </script>
 </body>
