@@ -65,8 +65,8 @@
       border-radius: 28px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      margin-bottom: 18px;
-      padding: 36px 26px 30px;
+      margin-bottom: 14px;
+      padding: 20px 18px 18px;
       background:
         radial-gradient(circle at 18% 28%, rgba(232, 30, 134, 0.52) 0%, transparent 50%),
         radial-gradient(circle at 82% 24%, rgba(37, 99, 235, 0.58) 0%, transparent 52%),
@@ -766,21 +766,14 @@
     <!-- HERO -->
     <header class="hub-hero">
       <div class="hub-hero-inner">
-        <div class="brand-kicker">✨ PREMIUM ONLINE BULI &amp; TÁRSASJÁTÉK KÖZPONT</div>
+        <div class="brand-kicker">✨ SZILVESZTERI &amp; BULI JÁTÉKKÖZPONT</div>
         <div class="brand-title">PARTYBOX</div>
-        <p class="brand-sub">52 valós idejű társas-, kártya-, kvíz- és bulijáték közvetlenül telefonról, telepítés nélkül — akár 50 főnek vagy 1 személyes bot módban!</p>
+        <p class="brand-sub">14 kiemelt buli-, kvíz-, társas- és ügyességi játék telefonról vagy TV-n, telepítés nélkül.</p>
         <div class="hero-actions">
           <button id="btn-admin-tab" class="hero-cta hero-cta-glass" type="button" style="border-color:rgba(245,158,11,0.55);color:#fde68a;">🔐 ADMIN BEJELENTKEZÉS</button>
           <a href="/szilveszter.html" class="hero-cta hero-cta-glass" style="text-decoration:none;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📱 CSATLAKOZÁS TELEFONNAL</a>
-          <button id="btn-random-game" class="hero-cta hero-cta-primary" type="button">🎲 MIT JÁTSSZUNK? (SORSOLÁS)</button>
-          <button id="btn-evening-cup" class="hero-cta hero-cta-glass" type="button">🏆 ESTI BAJNOKSÁG</button>
           <button id="btn-share-qr" class="hero-cta hero-cta-glass" type="button">📲 QR MEGOSZTÁS</button>
           <button id="btn-install-pwa" class="hero-cta hero-cta-glass hidden" type="button" style="border-color:rgba(120,214,36,0.55);color:#bef264;">⬇️ APP TELEPÍTÉSE</button>
-        </div>
-        <div class="hero-pills">
-          <span class="pill pill-lime">🎮 52 JÁTÉK EGY HELYEN</span>
-          <span class="pill pill-pink">📖 RÉSZLETES LEÍRÁS MINDEN JÁTÉKNÁL</span>
-          <span class="pill pill-cyan">🤖 1 JÁTÉKOS PRÓBA MINDENHOL</span>
         </div>
       </div>
     </header>
@@ -828,22 +821,15 @@
       </div>
 
       <div id="hub-logged-out" class="auth-row">
-        <div style="display:flex;flex-direction:column;gap:4px;">
-          <div style="font-weight:800;font-size:0.94rem;">👤 Jelentkezz be egyszer Google-lel — többé nem kér nevet egyik játék sem!</div>
-          <div style="font-size:0.78rem;color:var(--muted);">Nem kötelező: bejelentkezés nélkül, vendégként is játszhatsz.</div>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <div style="font-weight:800;font-size:0.92rem;">👤 Bejelentkezés Google-lel vagy vendég névvel (opcionális)</div>
         </div>
         <div class="auth-guest-box">
           <div id="hub-gsi-btn"></div>
-          <input id="hub-guest-input" class="auth-guest-input" maxlength="18" placeholder="Vagy vendég név..." autocomplete="off" />
+          <input id="hub-guest-input" class="auth-guest-input" maxlength="18" placeholder="Vendég név..." autocomplete="off" />
           <button id="hub-guest-save" class="auth-btn auth-btn-lime" type="button">OK</button>
         </div>
       </div>
-    </section>
-
-    <!-- TOP 3 SPOTLIGHT -->
-    <section id="spotlight-wrap" class="spotlight-section" aria-label="Legnépszerűbb játékok">
-      <div class="sec-title" style="margin-top:4px;">🏆 TOP 3 LEGNÉPSZERŰBB</div>
-      <div id="spotlight-grid" class="spotlight-grid"></div>
     </section>
 
     <!-- RECENTLY PLAYED -->
@@ -852,44 +838,22 @@
       <div id="recent-list" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
     </section>
 
-    <!-- SEARCH, SORT, PLAYER COUNT & CATEGORY FILTER TOOLBAR -->
+    <!-- SEARCH & CATEGORY FILTER TOOLBAR -->
     <section class="hub-toolbar" aria-label="Keresés és szűrés">
       <div class="toolbar-row">
         <div class="search-box">
           <span class="search-ico">🔍</span>
-          <input id="hub-search" type="search" placeholder="Keress játékot... (pl. Honfoglaló, Póker, 18+, rajzolós)" autocomplete="off" />
+          <input id="hub-search" type="search" placeholder="Keress játékot..." autocomplete="off" />
           <button id="hub-search-clr" class="search-clr" type="button" title="Törlés">✕</button>
         </div>
-
-        <select id="hub-players" class="hub-select" title="Játékosszám szűrő">
-          <option value="all">👥 Bárhány fő</option>
-          <option value="small">👤 1–2 fő</option>
-          <option value="medium">🎲 3–6 fő</option>
-          <option value="large">🎉 7–15 fő</option>
-          <option value="mega">🏟️ 16–50+ buli</option>
-        </select>
-
-        <select id="hub-sort" class="hub-select" title="Rendezés">
-          <option value="popular">🔥 Népszerűség szerint</option>
-          <option value="grouped">📂 Kategóriák szerint csoportosítva</option>
-          <option value="abc">🔤 ABC sorrend (A–Z)</option>
-          <option value="likes">❤️ Legtöbb kedvelés</option>
-          <option value="maxp">👥 Legnagyobb létszám</option>
-        </select>
-
-        <span id="hub-count" class="result-count">52 / 52 játék</span>
+        <span id="hub-count" class="result-count">14 / 14 játék</span>
       </div>
 
       <nav class="filter-bar" aria-label="Kategória szűrő">
         <button class="filter-btn active" data-filter="all">🔥 Összes</button>
-        <button class="filter-btn" data-filter="liked">❤️ Kedvenceim</button>
-        <button class="filter-btn" data-filter="crowd">👥 Nagy társaság</button>
-        <button class="filter-btn" data-filter="party">🎉 Buli &amp; Humor</button>
-        <button class="filter-btn" data-filter="quiz">🧠 Kvíz &amp; Szójáték</button>
-        <button class="filter-btn" data-filter="classic">🎲 Klasszikus Társas</button>
-        <button class="filter-btn" data-filter="cards">🃏 Kártya &amp; Kaszinó</button>
-        <button class="filter-btn" data-filter="strategy">⚔️ Stratégia &amp; 1v1</button>
-        <button class="filter-btn" data-filter="adult">🔞 18+ opciós</button>
+        <button class="filter-btn" data-filter="quiz">🧠 Kvíz &amp; TV Show</button>
+        <button class="filter-btn" data-filter="cards">🃏 Kártya &amp; Társas</button>
+        <button class="filter-btn" data-filter="party">🎉 Buli &amp; Ügyességi</button>
       </nav>
     </section>
 
@@ -2360,8 +2324,8 @@
         const chosen = list[Math.floor(Math.random() * list.length)];
         if (chosen) openGuideModal(chosen.dataset.id, true);
       }
-      $('btn-random-game').onclick = pickRandomGame;
-      $('btn-evening-cup').onclick = () => window.partyAuth?.openCupModal?.();
+      if ($('btn-random-game')) $('btn-random-game').onclick = pickRandomGame;
+      if ($('btn-evening-cup')) $('btn-evening-cup').onclick = () => window.partyAuth?.openCupModal?.();
 
       // PWA Install prompt handler
       let deferredPrompt = null;
@@ -2573,7 +2537,9 @@
         const m = metaById[card.dataset.id]?.meta;
         if (!m) return false;
         if (activeFilter === 'liked' && !likedSet.has(m.id)) return false;
-        else if (activeFilter !== 'all' && activeFilter !== 'liked' && !m.cats.includes(activeFilter)) return false;
+        else if (activeFilter === 'cards') {
+          if (!m.cats.includes('cards') && !m.cats.includes('classic')) return false;
+        } else if (activeFilter !== 'all' && activeFilter !== 'liked' && !m.cats.includes(activeFilter)) return false;
 
         if (activePlayers === 'small' && m.minP > 2) return false;
         if (activePlayers === 'medium' && m.maxP < 3) return false;
@@ -2601,6 +2567,8 @@
       }
 
       function renderSpotlight() {
+        const spotEl = $('spotlight-grid');
+        if (!spotEl) return;
         const top3 = [...cardList].sort((a, b) => {
           const sA = statsMap[a.dataset.id]?.score || 0;
           const sB = statsMap[b.dataset.id]?.score || 0;
@@ -2699,67 +2667,7 @@
         $('hub-count').textContent = `${visible.length} / ${cardList.length} játék`;
         renderSpotlight();
         renderRecent();
-        if (typeof renderLiveRooms === 'function') renderLiveRooms(latestLiveRooms);
       }
-
-      const SZ_GAME_LABELS = {
-        milliomos: '💰 Legyen Ön is Milliomos!',
-        honfoglalo: '🏰 Honfoglaló',
-        szerencsekerek: '🎡 Szerencsekerék',
-        all_az_alku: '💼 Áll az alku!',
-        maradj_talpon: '⏱️ Maradj talpon!',
-        monopoly: '🎩 Monopoly Szilveszter',
-        romi: '🃏 Römi (106 lap)',
-        uno: '🌈 UNO Káosz',
-        poker: "♠️ Texas Hold'em Póker",
-        activity: '🎨 Activity Élő Rajzpaddal',
-        kvizbox: '⚡ Kvízbox Káosz'
-      };
-      let latestLiveRooms = [];
-      function escRoom(s) {
-        return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-      }
-      function renderLiveRooms(list) {
-        latestLiveRooms = Array.isArray(list) ? list : [];
-        const bar = $('live-rooms-bar');
-        const gridEl = $('live-rooms-list');
-        const cntEl = $('live-rooms-count');
-        if (!bar || !gridEl || !cntEl) return;
-        if (!latestLiveRooms.length) {
-          bar.classList.add('hidden');
-          gridEl.innerHTML = '';
-          return;
-        }
-        bar.classList.remove('hidden');
-        cntEl.textContent = `${latestLiveRooms.length} aktív szoba`;
-        gridEl.innerHTML = latestLiveRooms.map(r => {
-          const modeLabel = r.tvConnected ? '📺 TV + Telefon' : (r.displayMode === 'PHONE_ONLY' ? '📱 Telefonos' : '🎛️ Szoba');
-          const statusLabel = r.inGame ? `🎮 ${SZ_GAME_LABELS[r.gameId] || r.gameId}` : '⏳ Váróterem';
-          return `<div style="padding:12px;border-radius:16px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <strong style="font-family:'Orbitron',sans-serif;color:#fbbf24;font-size:0.95rem;">SZOBA: ${escRoom(r.code)}</strong>
-              <span style="font-size:0.72rem;font-weight:800;color:#7dd3fc;background:rgba(56,189,248,0.12);padding:2px 8px;border-radius:999px;">${modeLabel}</span>
-            </div>
-            <div style="font-size:0.8rem;color:#e2e8f0;font-weight:700;">👑 ${escRoom(r.hostName)} • 👥 ${r.playerCount} játékos</div>
-            <div style="font-size:0.78rem;color:#bef264;font-weight:700;">${escRoom(statusLabel)}</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-              <a href="/szilveszter.html?room=${encodeURIComponent(r.code)}&autojoin=1" class="hero-cta hero-cta-primary" style="text-decoration:none;padding:8px 14px;font-size:0.8rem;justify-content:center;flex:1;">🚀 CSATLAKOZÁS →</a>
-              ${isAdminMode ? `<a href="/szilveszter/admin?room=${encodeURIComponent(r.code)}" class="auth-btn" style="text-decoration:none;border-color:rgba(245,158,11,0.55);color:#fde68a;">🎛️ Admin</a>
-              <button type="button" class="auth-btn live-tv-btn" data-code="${escRoom(r.code)}" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📺 TV</button>` : ''}
-            </div>
-          </div>`;
-        }).join('');
-        gridEl.querySelectorAll('.live-tv-btn').forEach(btn => {
-          btn.onclick = () => window.open(`/szilveszter/tv?room=${encodeURIComponent(btn.dataset.code)}`, 'szilveszter_tv');
-        });
-      }
-      if (typeof io === 'function') {
-        const szSocket = io('/szilveszter');
-        szSocket.on('rooms_update', renderLiveRooms);
-      }
-      fetch('/api/szilveszter/rooms').then(r => r.json()).then(d => {
-        if (d?.ok && Array.isArray(d.rooms)) renderLiveRooms(d.rooms);
-      }).catch(() => {});
 
       // Wire controls
       document.querySelectorAll('.filter-btn').forEach(btn => {
@@ -2771,8 +2679,8 @@
         });
       });
 
-      $('hub-players').addEventListener('change', e => { activePlayers = e.target.value; renderAll(); });
-      $('hub-sort').addEventListener('change', e => { activeSort = e.target.value; renderAll(); });
+      $('hub-players')?.addEventListener('change', e => { activePlayers = e.target.value; renderAll(); });
+      $('hub-sort')?.addEventListener('change', e => { activeSort = e.target.value; renderAll(); });
 
       $('hub-search').addEventListener('input', e => {
         searchQuery = e.target.value.trim().toLowerCase();
@@ -2788,11 +2696,12 @@
       $('btn-reset-filters').onclick = () => {
         activeFilter = 'all'; activePlayers = 'all'; searchQuery = '';
         $('hub-search').value = ''; $('hub-search-clr').classList.remove('show');
-        $('hub-players').value = 'all';
+        if ($('hub-players')) $('hub-players').value = 'all';
         document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
         renderAll();
       };
 
+      renderAll();
       fetch('/api/games/stats')
         .then(r => r.json())
         .then(d => { if (d?.stats) statsMap = d.stats; renderAll(); })
