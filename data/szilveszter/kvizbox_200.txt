@@ -1,0 +1,200 @@
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1
+SZILVESZTER | Melyik országban esznek 12 szem szőlőt éjfélkor minden harangütésre? | Olaszország | Spanyolország | Görögország | Portugália | 1
+SZILVESZTER | Mit tilos enni újév napján a magyar néphit szerint, mert elkaparja a szerencsét? | Malacot | Baromfit | Halat | Marhát | 1
+SZILVESZTER | Miért eszünk lencsét újévkor? | Mert gyorsan megfő | Mert az apró szemek sok pénzt jelképeznek | Mert télen csak az terem | Mert elűzi a hideget | 1
+SZILVESZTER | Melyik város Times Square terén ereszkedik le a híres kristálygömb szilveszter éjjelén? | London | New York | Sydney | Tokió | 1
+SZILVESZTER | Melyik nagyvárosban köszöntik a világon az elsők között az újévet látványos tűzijátékkal a kikötőnél? | Párizs | Sydney | Rio de Janeiro | Los Angeles | 1
+BULI & ZENE | Melyik együttes slágere a 'Csavard fel a szőnyeget'? | Omega | Hungária | Neoton Família | LGT | 1
+BULI & ZENE | Ki énekli a 'Most múlik pontosan' című dalt? | Tankcsapda | Quimby | Kispál és a Borz | Republic | 1
+BULI & ZENE | Melyik svéd együttes slágere a 'Happy New Year'? | Roxette | ABBA | Ace of Base | Europe | 1
+FILM & SOROZAT | Hogy hívják a Reszkessetek, betörők! főszereplő kisfiúját? | Buzz | Kevin | Fuller | Harry | 1
+FILM & SOROZAT | Melyik filmben hangzik el: 'Kicsi a bors, de erős' vagy a 'Magyar narancs'? | Indul a bakterház | A tanú | Üvegtigris | Csinibaba | 1
+GASZTRO | Miből készül a hagyományos francia pezsgő, a Champagne? | Almából | Szőlőből | Körtéből | Barackból | 1
+GASZTRO | Melyik fűszer adja a forralt bor jellegzetes illatát a fahéj mellett? | Kömény | Szegfűszeg | Majoránna | Kapor | 1
+ÁLTALÁNOS | Hány lapból áll egy standard francia kártyapakli jokerek nélkül? | 32 | 52 | 54 | 60 | 1
+ÁLTALÁNOS | Hány lapból áll egy magyar kártyapakli? | 24 | 32 | 36 | 52 | 1
+ÁLTALÁNOS | Melyik szín nincsen az UNO kártyák alapszínei között? | Piros | Lila | Sárga | Zöld | 1
+ÁLTALÁNOS | Hány mező van egy klasszikus sakktáblán? | 49 | 64 | 81 | 100 | 1
+SPORT | Hány játékos van egyszerre a pályán egy kosárlabdacsapatban? | 4 | 5 | 6 | 7 | 1
+SPORT | Milyen színű a sárga trikó a Tour de France versenyen? | Kék | Sárga | Zöld | Piros | 1
+TUDOMÁNY | Melyik bolygó van legközelebb a Földhöz átlagosan? | Mars | Merkúr | Jupiter | Szaturnusz | 1
+TUDOMÁNY | Hány lába van a rovaroknak? | Négy | Hat | Nyolc | Tíz | 1

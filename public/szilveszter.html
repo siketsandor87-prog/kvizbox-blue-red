@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070B19" />
+  <title>SZILVESZTERI PARTYBOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/szilveszter/css/studio.css" />
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+
+  <div class="phone-shell">
+    <header class="phone-topbar">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <a href="/" class="btn btn-sm" style="text-decoration:none;">←</a>
+        <strong style="font-family:Montserrat;font-size:0.86rem;color:#FBBF24;">🥂 SZILVESZTER</strong>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span id="ph-room-badge" class="hud-pill hud-pill-cyan hidden" style="padding:3px 9px;font-size:0.72rem;">----</span>
+        <button id="ph-back-games" class="btn btn-sm btn-cyan hidden" type="button">🏠 Játékok</button>
+        <button id="ph-mute-btn" class="btn btn-sm hidden" type="button">🔊</button>
+        <button id="ph-gm-btn" class="btn btn-sm btn-gold hidden" type="button">👑 GM</button>
+        <button id="ph-leave-btn" class="btn btn-sm btn-red hidden" type="button">🚪 Kilépés</button>
+      </div>
+    </header>
+
+    <main id="phone-main" class="phone-main"></main>
+  </div>
+
+  <!-- PHONE GM MODAL -->
+  <div id="ph-gm-modal" class="gm-backdrop hidden">
+    <div class="gm-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="color:#FBBF24;">👑 JÁTÉKMESTER (GM)</h3>
+        <button id="ph-gm-close" class="btn btn-sm btn-red">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button id="ph-gm-lobby" class="btn btn-sm btn-cyan">🏠 Játékválasztó</button>
+        <button id="ph-gm-next" class="btn btn-sm btn-gold">⏭️ Következő</button>
+        <button id="ph-gm-pause" class="btn btn-sm">⏸️ Szünet</button>
+        <button id="ph-gm-bots" class="btn btn-sm">🤖 Botok Be/Ki</button>
+      </div>
+      <button id="ph-gm-mode" class="btn btn-sm btn-cyan">📺 Módváltás (TV / Csak Telefon)</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/szilveszter/js/phone-app.js"></script>
+</body>
+</html>

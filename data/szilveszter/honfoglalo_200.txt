@@ -1,0 +1,200 @@
+MCQ | Melyik magyar megye székhelye Szeged? | Békés | Csongrád-Csanád | Bács-Kiskun | Jász-Nagykun-Szolnok | 1
+MCQ | Melyik megye székhelye Debrecen? | Hajdú-Bihar | Szabolcs-Szatmár-Bereg | Borsod-Abaúj-Zemplén | Heves | 0
+MCQ | Melyik megye székhelye Pécs? | Tolna | Somogy | Baranya | Zala | 2
+MCQ | Melyik megye székhelye Győr? | Vas | Győr-Moson-Sopron | Komárom-Esztergom | Veszprém | 1
+MCQ | Melyik megye székhelye Miskolc? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Hajdú-Bihar | 2
+MCQ | Melyik megye székhelye Kecskemét? | Pest | Bács-Kiskun | Fejér | Tolna | 1
+MCQ | Melyik megye székhelye Nyíregyháza? | Szabolcs-Szatmár-Bereg | Hajdú-Bihar | Békés | Csongrád-Csanád | 0
+MCQ | Melyik megye székhelye Székesfehérvár? | Veszprém | Fejér | Komárom-Esztergom | Somogy | 1
+MCQ | Melyik megye székhelye Szombathely? | Zala | Vas | Győr-Moson-Sopron | Veszprém | 1
+MCQ | Melyik megye székhelye Szolnok? | Heves | Békés | Jász-Nagykun-Szolnok | Pest | 2
+MCQ | Melyik megye székhelye Tatabánya? | Fejér | Komárom-Esztergom | Győr-Moson-Sopron | Nógrád | 1
+MCQ | Melyik megye székhelye Kaposvár? | Baranya | Tolna | Somogy | Zala | 2
+MCQ | Melyik megye székhelye Békéscsaba? | Csongrád-Csanád | Békés | Hajdú-Bihar | Bács-Kiskun | 1
+MCQ | Melyik megye székhelye Zalaegerszeg? | Vas | Somogy | Zala | Veszprém | 2
+MCQ | Melyik megye székhelye Eger? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Pest | 1
+MCQ | Melyik megye székhelye Salgótarján? | Heves | Nógrád | Komárom-Esztergom | Pest | 1
+MCQ | Melyik megye székhelye Szekszárd? | Baranya | Fejér | Tolna | Bács-Kiskun | 2
+MCQ | Melyik magyar város híres a hagymájáról? | Szentes | Makó | Orosháza | Gyula | 1
+MCQ | Melyik folyó partján fekszik Szolnok? | Duna | Tisza | Körös | Maros | 1
+MCQ | Melyik magyar király alapította a pannonhalmi apátságot? | Géza fejedelem | Szent István | Szent László | Kálmán | 0
+MCQ | Melyik magyar megye székhelye Szeged? | Békés | Csongrád-Csanád | Bács-Kiskun | Jász-Nagykun-Szolnok | 1
+MCQ | Melyik megye székhelye Debrecen? | Hajdú-Bihar | Szabolcs-Szatmár-Bereg | Borsod-Abaúj-Zemplén | Heves | 0
+MCQ | Melyik megye székhelye Pécs? | Tolna | Somogy | Baranya | Zala | 2
+MCQ | Melyik megye székhelye Győr? | Vas | Győr-Moson-Sopron | Komárom-Esztergom | Veszprém | 1
+MCQ | Melyik megye székhelye Miskolc? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Hajdú-Bihar | 2
+MCQ | Melyik megye székhelye Kecskemét? | Pest | Bács-Kiskun | Fejér | Tolna | 1
+MCQ | Melyik megye székhelye Nyíregyháza? | Szabolcs-Szatmár-Bereg | Hajdú-Bihar | Békés | Csongrád-Csanád | 0
+MCQ | Melyik megye székhelye Székesfehérvár? | Veszprém | Fejér | Komárom-Esztergom | Somogy | 1
+MCQ | Melyik megye székhelye Szombathely? | Zala | Vas | Győr-Moson-Sopron | Veszprém | 1
+MCQ | Melyik megye székhelye Szolnok? | Heves | Békés | Jász-Nagykun-Szolnok | Pest | 2
+MCQ | Melyik megye székhelye Tatabánya? | Fejér | Komárom-Esztergom | Győr-Moson-Sopron | Nógrád | 1
+MCQ | Melyik megye székhelye Kaposvár? | Baranya | Tolna | Somogy | Zala | 2
+MCQ | Melyik megye székhelye Békéscsaba? | Csongrád-Csanád | Békés | Hajdú-Bihar | Bács-Kiskun | 1
+MCQ | Melyik megye székhelye Zalaegerszeg? | Vas | Somogy | Zala | Veszprém | 2
+MCQ | Melyik megye székhelye Eger? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Pest | 1
+MCQ | Melyik megye székhelye Salgótarján? | Heves | Nógrád | Komárom-Esztergom | Pest | 1
+MCQ | Melyik megye székhelye Szekszárd? | Baranya | Fejér | Tolna | Bács-Kiskun | 2
+MCQ | Melyik magyar város híres a hagymájáról? | Szentes | Makó | Orosháza | Gyula | 1
+MCQ | Melyik folyó partján fekszik Szolnok? | Duna | Tisza | Körös | Maros | 1
+MCQ | Melyik magyar király alapította a pannonhalmi apátságot? | Géza fejedelem | Szent István | Szent László | Kálmán | 0
+MCQ | Melyik magyar megye székhelye Szeged? | Békés | Csongrád-Csanád | Bács-Kiskun | Jász-Nagykun-Szolnok | 1
+MCQ | Melyik megye székhelye Debrecen? | Hajdú-Bihar | Szabolcs-Szatmár-Bereg | Borsod-Abaúj-Zemplén | Heves | 0
+MCQ | Melyik megye székhelye Pécs? | Tolna | Somogy | Baranya | Zala | 2
+MCQ | Melyik megye székhelye Győr? | Vas | Győr-Moson-Sopron | Komárom-Esztergom | Veszprém | 1
+MCQ | Melyik megye székhelye Miskolc? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Hajdú-Bihar | 2
+MCQ | Melyik megye székhelye Kecskemét? | Pest | Bács-Kiskun | Fejér | Tolna | 1
+MCQ | Melyik megye székhelye Nyíregyháza? | Szabolcs-Szatmár-Bereg | Hajdú-Bihar | Békés | Csongrád-Csanád | 0
+MCQ | Melyik megye székhelye Székesfehérvár? | Veszprém | Fejér | Komárom-Esztergom | Somogy | 1
+MCQ | Melyik megye székhelye Szombathely? | Zala | Vas | Győr-Moson-Sopron | Veszprém | 1
+MCQ | Melyik megye székhelye Szolnok? | Heves | Békés | Jász-Nagykun-Szolnok | Pest | 2
+MCQ | Melyik megye székhelye Tatabánya? | Fejér | Komárom-Esztergom | Győr-Moson-Sopron | Nógrád | 1
+MCQ | Melyik megye székhelye Kaposvár? | Baranya | Tolna | Somogy | Zala | 2
+MCQ | Melyik megye székhelye Békéscsaba? | Csongrád-Csanád | Békés | Hajdú-Bihar | Bács-Kiskun | 1
+MCQ | Melyik megye székhelye Zalaegerszeg? | Vas | Somogy | Zala | Veszprém | 2
+MCQ | Melyik megye székhelye Eger? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Pest | 1
+MCQ | Melyik megye székhelye Salgótarján? | Heves | Nógrád | Komárom-Esztergom | Pest | 1
+MCQ | Melyik megye székhelye Szekszárd? | Baranya | Fejér | Tolna | Bács-Kiskun | 2
+MCQ | Melyik magyar város híres a hagymájáról? | Szentes | Makó | Orosháza | Gyula | 1
+MCQ | Melyik folyó partján fekszik Szolnok? | Duna | Tisza | Körös | Maros | 1
+MCQ | Melyik magyar király alapította a pannonhalmi apátságot? | Géza fejedelem | Szent István | Szent László | Kálmán | 0
+MCQ | Melyik magyar megye székhelye Szeged? | Békés | Csongrád-Csanád | Bács-Kiskun | Jász-Nagykun-Szolnok | 1
+MCQ | Melyik megye székhelye Debrecen? | Hajdú-Bihar | Szabolcs-Szatmár-Bereg | Borsod-Abaúj-Zemplén | Heves | 0
+MCQ | Melyik megye székhelye Pécs? | Tolna | Somogy | Baranya | Zala | 2
+MCQ | Melyik megye székhelye Győr? | Vas | Győr-Moson-Sopron | Komárom-Esztergom | Veszprém | 1
+MCQ | Melyik megye székhelye Miskolc? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Hajdú-Bihar | 2
+MCQ | Melyik megye székhelye Kecskemét? | Pest | Bács-Kiskun | Fejér | Tolna | 1
+MCQ | Melyik megye székhelye Nyíregyháza? | Szabolcs-Szatmár-Bereg | Hajdú-Bihar | Békés | Csongrád-Csanád | 0
+MCQ | Melyik megye székhelye Székesfehérvár? | Veszprém | Fejér | Komárom-Esztergom | Somogy | 1
+MCQ | Melyik megye székhelye Szombathely? | Zala | Vas | Győr-Moson-Sopron | Veszprém | 1
+MCQ | Melyik megye székhelye Szolnok? | Heves | Békés | Jász-Nagykun-Szolnok | Pest | 2
+MCQ | Melyik megye székhelye Tatabánya? | Fejér | Komárom-Esztergom | Győr-Moson-Sopron | Nógrád | 1
+MCQ | Melyik megye székhelye Kaposvár? | Baranya | Tolna | Somogy | Zala | 2
+MCQ | Melyik megye székhelye Békéscsaba? | Csongrád-Csanád | Békés | Hajdú-Bihar | Bács-Kiskun | 1
+MCQ | Melyik megye székhelye Zalaegerszeg? | Vas | Somogy | Zala | Veszprém | 2
+MCQ | Melyik megye székhelye Eger? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Pest | 1
+MCQ | Melyik megye székhelye Salgótarján? | Heves | Nógrád | Komárom-Esztergom | Pest | 1
+MCQ | Melyik megye székhelye Szekszárd? | Baranya | Fejér | Tolna | Bács-Kiskun | 2
+MCQ | Melyik magyar város híres a hagymájáról? | Szentes | Makó | Orosháza | Gyula | 1
+MCQ | Melyik folyó partján fekszik Szolnok? | Duna | Tisza | Körös | Maros | 1
+MCQ | Melyik magyar király alapította a pannonhalmi apátságot? | Géza fejedelem | Szent István | Szent László | Kálmán | 0
+MCQ | Melyik magyar megye székhelye Szeged? | Békés | Csongrád-Csanád | Bács-Kiskun | Jász-Nagykun-Szolnok | 1
+MCQ | Melyik megye székhelye Debrecen? | Hajdú-Bihar | Szabolcs-Szatmár-Bereg | Borsod-Abaúj-Zemplén | Heves | 0
+MCQ | Melyik megye székhelye Pécs? | Tolna | Somogy | Baranya | Zala | 2
+MCQ | Melyik megye székhelye Győr? | Vas | Győr-Moson-Sopron | Komárom-Esztergom | Veszprém | 1
+MCQ | Melyik megye székhelye Miskolc? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Hajdú-Bihar | 2
+MCQ | Melyik megye székhelye Kecskemét? | Pest | Bács-Kiskun | Fejér | Tolna | 1
+MCQ | Melyik megye székhelye Nyíregyháza? | Szabolcs-Szatmár-Bereg | Hajdú-Bihar | Békés | Csongrád-Csanád | 0
+MCQ | Melyik megye székhelye Székesfehérvár? | Veszprém | Fejér | Komárom-Esztergom | Somogy | 1
+MCQ | Melyik megye székhelye Szombathely? | Zala | Vas | Győr-Moson-Sopron | Veszprém | 1
+MCQ | Melyik megye székhelye Szolnok? | Heves | Békés | Jász-Nagykun-Szolnok | Pest | 2
+MCQ | Melyik megye székhelye Tatabánya? | Fejér | Komárom-Esztergom | Győr-Moson-Sopron | Nógrád | 1
+MCQ | Melyik megye székhelye Kaposvár? | Baranya | Tolna | Somogy | Zala | 2
+MCQ | Melyik megye székhelye Békéscsaba? | Csongrád-Csanád | Békés | Hajdú-Bihar | Bács-Kiskun | 1
+MCQ | Melyik megye székhelye Zalaegerszeg? | Vas | Somogy | Zala | Veszprém | 2
+MCQ | Melyik megye székhelye Eger? | Nógrád | Heves | Borsod-Abaúj-Zemplén | Pest | 1
+MCQ | Melyik megye székhelye Salgótarján? | Heves | Nógrád | Komárom-Esztergom | Pest | 1
+MCQ | Melyik megye székhelye Szekszárd? | Baranya | Fejér | Tolna | Bács-Kiskun | 2
+MCQ | Melyik magyar város híres a hagymájáról? | Szentes | Makó | Orosháza | Gyula | 1
+MCQ | Melyik folyó partján fekszik Szolnok? | Duna | Tisza | Körös | Maros | 1
+MCQ | Melyik magyar király alapította a pannonhalmi apátságot? | Géza fejedelem | Szent István | Szent László | Kálmán | 0
+GUESS | Hány méter magas Magyarország legmagasabb pontja, a Kékes? | 1014
+GUESS | Hány kilométer hosszú a Balaton? | 77
+GUESS | Melyik évben alapították a magyar államot Szent István koronázásával? | 1000
+GUESS | Melyik évben volt az 1848-as forradalom? | 1848
+GUESS | Hány vármegyéje van Magyarországnak Budapest nélkül? | 19
+GUESS | Melyik évben vezették be a forintot? | 1946
+GUESS | Hány négyzetkilométer Magyarország területe kerekítve? | 93030
+GUESS | Melyik évben nyerte az Aranycsapat a londoni 6:3-as meccset? | 1953
+GUESS | Hány méter magas a budapesti Országház kupolája? | 96
+GUESS | Melyik évben szállt le először ember a Holdra? | 1969
+GUESS | Hány csontja van egy felnőtt embernek? | 206
+GUESS | Hány napból áll egy szökőév? | 366
+GUESS | Hány másodperc van egy órában? | 3600
+GUESS | Melyik évben épült meg a Lánchíd? | 1849
+GUESS | Hány éves volt Petőfi Sándor, amikor eltűnt a segesvári csatában? | 26
+GUESS | Hány fokon fagy meg a tiszta víz Celsius-skálán? | 0
+GUESS | Hány billentyűje van egy szabványos zongorának? | 88
+GUESS | Melyik évben csatlakozott Magyarország az Európai Unióhoz? | 2004
+GUESS | Hány percig tart egy jégkorong-mérkőzés tiszta játékideje? | 60
+GUESS | Hány kilométer egy maratoni futóverseny távja (egész számra kerekítve)? | 42
+GUESS | Hány méter magas Magyarország legmagasabb pontja, a Kékes? | 1014
+GUESS | Hány kilométer hosszú a Balaton? | 77
+GUESS | Melyik évben alapították a magyar államot Szent István koronázásával? | 1000
+GUESS | Melyik évben volt az 1848-as forradalom? | 1848
+GUESS | Hány vármegyéje van Magyarországnak Budapest nélkül? | 19
+GUESS | Melyik évben vezették be a forintot? | 1946
+GUESS | Hány négyzetkilométer Magyarország területe kerekítve? | 93030
+GUESS | Melyik évben nyerte az Aranycsapat a londoni 6:3-as meccset? | 1953
+GUESS | Hány méter magas a budapesti Országház kupolája? | 96
+GUESS | Melyik évben szállt le először ember a Holdra? | 1969
+GUESS | Hány csontja van egy felnőtt embernek? | 206
+GUESS | Hány napból áll egy szökőév? | 366
+GUESS | Hány másodperc van egy órában? | 3600
+GUESS | Melyik évben épült meg a Lánchíd? | 1849
+GUESS | Hány éves volt Petőfi Sándor, amikor eltűnt a segesvári csatában? | 26
+GUESS | Hány fokon fagy meg a tiszta víz Celsius-skálán? | 0
+GUESS | Hány billentyűje van egy szabványos zongorának? | 88
+GUESS | Melyik évben csatlakozott Magyarország az Európai Unióhoz? | 2004
+GUESS | Hány percig tart egy jégkorong-mérkőzés tiszta játékideje? | 60
+GUESS | Hány kilométer egy maratoni futóverseny távja (egész számra kerekítve)? | 42
+GUESS | Hány méter magas Magyarország legmagasabb pontja, a Kékes? | 1014
+GUESS | Hány kilométer hosszú a Balaton? | 77
+GUESS | Melyik évben alapították a magyar államot Szent István koronázásával? | 1000
+GUESS | Melyik évben volt az 1848-as forradalom? | 1848
+GUESS | Hány vármegyéje van Magyarországnak Budapest nélkül? | 19
+GUESS | Melyik évben vezették be a forintot? | 1946
+GUESS | Hány négyzetkilométer Magyarország területe kerekítve? | 93030
+GUESS | Melyik évben nyerte az Aranycsapat a londoni 6:3-as meccset? | 1953
+GUESS | Hány méter magas a budapesti Országház kupolája? | 96
+GUESS | Melyik évben szállt le először ember a Holdra? | 1969
+GUESS | Hány csontja van egy felnőtt embernek? | 206
+GUESS | Hány napból áll egy szökőév? | 366
+GUESS | Hány másodperc van egy órában? | 3600
+GUESS | Melyik évben épült meg a Lánchíd? | 1849
+GUESS | Hány éves volt Petőfi Sándor, amikor eltűnt a segesvári csatában? | 26
+GUESS | Hány fokon fagy meg a tiszta víz Celsius-skálán? | 0
+GUESS | Hány billentyűje van egy szabványos zongorának? | 88
+GUESS | Melyik évben csatlakozott Magyarország az Európai Unióhoz? | 2004
+GUESS | Hány percig tart egy jégkorong-mérkőzés tiszta játékideje? | 60
+GUESS | Hány kilométer egy maratoni futóverseny távja (egész számra kerekítve)? | 42
+GUESS | Hány méter magas Magyarország legmagasabb pontja, a Kékes? | 1014
+GUESS | Hány kilométer hosszú a Balaton? | 77
+GUESS | Melyik évben alapították a magyar államot Szent István koronázásával? | 1000
+GUESS | Melyik évben volt az 1848-as forradalom? | 1848
+GUESS | Hány vármegyéje van Magyarországnak Budapest nélkül? | 19
+GUESS | Melyik évben vezették be a forintot? | 1946
+GUESS | Hány négyzetkilométer Magyarország területe kerekítve? | 93030
+GUESS | Melyik évben nyerte az Aranycsapat a londoni 6:3-as meccset? | 1953
+GUESS | Hány méter magas a budapesti Országház kupolája? | 96
+GUESS | Melyik évben szállt le először ember a Holdra? | 1969
+GUESS | Hány csontja van egy felnőtt embernek? | 206
+GUESS | Hány napból áll egy szökőév? | 366
+GUESS | Hány másodperc van egy órában? | 3600
+GUESS | Melyik évben épült meg a Lánchíd? | 1849
+GUESS | Hány éves volt Petőfi Sándor, amikor eltűnt a segesvári csatában? | 26
+GUESS | Hány fokon fagy meg a tiszta víz Celsius-skálán? | 0
+GUESS | Hány billentyűje van egy szabványos zongorának? | 88
+GUESS | Melyik évben csatlakozott Magyarország az Európai Unióhoz? | 2004
+GUESS | Hány percig tart egy jégkorong-mérkőzés tiszta játékideje? | 60
+GUESS | Hány kilométer egy maratoni futóverseny távja (egész számra kerekítve)? | 42
+GUESS | Hány méter magas Magyarország legmagasabb pontja, a Kékes? | 1014
+GUESS | Hány kilométer hosszú a Balaton? | 77
+GUESS | Melyik évben alapították a magyar államot Szent István koronázásával? | 1000
+GUESS | Melyik évben volt az 1848-as forradalom? | 1848
+GUESS | Hány vármegyéje van Magyarországnak Budapest nélkül? | 19
+GUESS | Melyik évben vezették be a forintot? | 1946
+GUESS | Hány négyzetkilométer Magyarország területe kerekítve? | 93030
+GUESS | Melyik évben nyerte az Aranycsapat a londoni 6:3-as meccset? | 1953
+GUESS | Hány méter magas a budapesti Országház kupolája? | 96
+GUESS | Melyik évben szállt le először ember a Holdra? | 1969
+GUESS | Hány csontja van egy felnőtt embernek? | 206
+GUESS | Hány napból áll egy szökőév? | 366
+GUESS | Hány másodperc van egy órában? | 3600
+GUESS | Melyik évben épült meg a Lánchíd? | 1849
+GUESS | Hány éves volt Petőfi Sándor, amikor eltűnt a segesvári csatában? | 26
+GUESS | Hány fokon fagy meg a tiszta víz Celsius-skálán? | 0
+GUESS | Hány billentyűje van egy szabványos zongorának? | 88
+GUESS | Melyik évben csatlakozott Magyarország az Európai Unióhoz? | 2004
+GUESS | Hány percig tart egy jégkorong-mérkőzés tiszta játékideje? | 60
+GUESS | Hány kilométer egy maratoni futóverseny távja (egész számra kerekítve)? | 42

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SZILVESZTERI PARTYBOX – TV STÚDIÓ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/szilveszter/css/studio.css" />
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+  <div class="tv-shell">
+    <header class="tv-topbar glass-panel">
+      <div class="tv-brand">
+        <span>🥂</span>
+        <span>SZILVESZTERI PARTYBOX STÚDIÓ</span>
+      </div>
+      <div class="tv-hud-pills">
+        <span id="tv-room-pill" class="hud-pill hud-pill-gold">SZOBA: ----</span>
+        <span id="tv-mode-pill" class="hud-pill hud-pill-cyan">👥 0 fő • Egyéni</span>
+        <button id="tv-back-games" class="btn btn-sm btn-cyan hidden" type="button">← Játékválasztó</button>
+        <button id="tv-mute-btn" class="btn btn-sm" type="button">🔊 Hang</button>
+        <button id="tv-gm-btn" class="btn btn-sm btn-gold" type="button">👑 Játékmester</button>
+        <a href="/" class="btn btn-sm" style="text-decoration:none;">← Főmenü</a>
+      </div>
+    </header>
+
+    <main id="tv-stage" class="tv-stage glass-panel"></main>
+  </div>
+
+  <!-- GM MODAL -->
+  <div id="tv-gm-modal" class="gm-backdrop hidden">
+    <div class="gm-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="color:#FBBF24;">👑 JÁTÉKMESTER VEZÉRLŐPULT</h2>
+        <button id="gm-close" class="btn btn-sm btn-red">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button id="gm-lobby" class="btn btn-cyan">🏠 Játékválasztó Lobby</button>
+        <button id="gm-next" class="btn btn-gold">⏭️ Következő kör / Léptetés</button>
+        <button id="gm-pause" class="btn">⏸️ Szünet / Folytatás</button>
+        <button id="gm-bots" class="btn">🤖 Botok Be/Ki</button>
+      </div>
+      <div>
+        <div style="font-size:0.8rem;color:#94A3B8;margin-bottom:6px;">Gyors pontszám korrekció (+100 / -100):</div>
+        <div id="gm-scores" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/szilveszter/js/tv-app.js"></script>
+</body>
+</html>

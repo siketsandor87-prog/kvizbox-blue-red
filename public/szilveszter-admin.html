@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SZILVESZTERI PARTYBOX – ADMIN / JÁTÉKMESTER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/szilveszter/css/studio.css" />
+  <style>
+    .admin-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 410px 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .admin-grid { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+    .admin-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .cfg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .cfg-row select, .cfg-row input {
+      background: #0F172A;
+      color: #fff;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 700;
+    }
+    .toast-bar {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 9999;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: #DC2626;
+      color: #fff;
+      font-weight: 800;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <div id="adm-auth-gate" style="position:fixed;inset:0;z-index:99999;background:rgba(7,11,25,0.96);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px;">
+    <div class="glass-panel" style="width:100%;max-width:400px;padding:24px;border:2px solid rgba(245,158,11,0.65);display:flex;flex-direction:column;gap:12px;">
+      <div style="font-family:Montserrat;font-weight:900;font-size:1.15rem;color:#FBBF24;">🔐 ADMIN / JÁTÉKMESTER BELÉPÉS</div>
+      <div style="font-size:0.84rem;color:#CBD5E1;">Az Admin központ, TV kivetítő és csapatbeosztás csak jogosult belépéssel érhető el.</div>
+      <form id="adm-gate-form" method="post" action="/api/admin/login" autocomplete="on" style="display:flex;flex-direction:column;gap:10px;">
+        <input id="adm-gate-user" name="username" class="btn" style="background:#0F172A;text-align:left;width:100%;" placeholder="Admin felhasználónév" autocomplete="username" required />
+        <input id="adm-gate-pass" name="password" type="password" class="btn" style="background:#0F172A;text-align:left;width:100%;" placeholder="Jelszó" autocomplete="current-password" required />
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:#CBD5E1;cursor:pointer;">
+          <input id="adm-gate-remember" type="checkbox" checked /> Bejelentkezés megjegyzése ebben a böngészőben
+        </label>
+        <div id="adm-gate-err" style="font-size:0.82rem;color:#FCA5A5;font-weight:700;min-height:18px;"></div>
+        <button id="adm-gate-submit" type="submit" class="btn btn-gold" style="width:100%;">🔐 Belépés</button>
+      </form>
+      <a href="/" class="btn btn-sm" style="text-decoration:none;text-align:center;">← Vissza a főmenübe</a>
+    </div>
+  </div>
+  <div class="tv-shell">
+    <header class="tv-topbar glass-panel">
+      <div class="tv-brand">
+        <span>🎛️</span>
+        <span>ADMIN / JÁTÉKMESTER KÖZPONT</span>
+      </div>
+      <div class="tv-hud-pills">
+        <span id="adm-room-pill" class="hud-pill hud-pill-gold">SZOBA: ----</span>
+        <span id="adm-tv-pill" class="hud-pill">⚪ TV Nincs nyitva</span>
+        <button id="adm-open-tv" class="btn btn-sm btn-cyan" type="button">📺 TV KIVETÍTŐ MEGNYITÁSA</button>
+        <button id="adm-mode-btn" class="btn btn-sm" type="button">📺 Mód: TV + Telefon</button>
+        <button id="adm-mute-tv" class="btn btn-sm" type="button">🔊 TV Hang</button>
+        <a href="/" class="btn btn-sm" style="text-decoration:none;">← Főmenü</a>
+        <button id="adm-logout-btn" class="btn btn-sm btn-red" type="button">🚪 Kilépés</button>
+      </div>
+    </header>
+
+    <div class="admin-grid">
+      <section id="adm-left" class="glass-panel admin-col"></section>
+      <section id="adm-right" class="glass-panel admin-col"></section>
+    </div>
+  </div>
+  <div id="adm-toast" class="toast-bar hidden"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/szilveszter/js/admin-app.js"></script>
+</body>
+</html>

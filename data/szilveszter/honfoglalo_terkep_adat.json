@@ -1,0 +1,23 @@
+{
+  "counties": [
+    {"id": "GYMS", "name": "Győr-Moson-Sopron", "seat": "Győr", "x": 140, "y": 140, "neighbors": ["VAS", "VESZ", "KOME"]},
+    {"id": "VAS", "name": "Vas", "seat": "Szombathely", "x": 110, "y": 230, "neighbors": ["GYMS", "VESZ", "ZALA"]},
+    {"id": "ZALA", "name": "Zala", "seat": "Zalaegerszeg", "x": 130, "y": 330, "neighbors": ["VAS", "VESZ", "SOM"]},
+    {"id": "VESZ", "name": "Veszprém", "seat": "Veszprém", "x": 220, "y": 240, "neighbors": ["GYMS", "VAS", "ZALA", "SOM", "FEJ", "KOME"]},
+    {"id": "KOME", "name": "Komárom-Esztergom", "seat": "Tatabánya", "x": 290, "y": 150, "neighbors": ["GYMS", "VESZ", "FEJ", "PEST"]},
+    {"id": "FEJ", "name": "Fejér", "seat": "Székesfehérvár", "x": 310, "y": 240, "neighbors": ["KOME", "VESZ", "SOM", "TOL", "BACS", "PEST"]},
+    {"id": "SOM", "name": "Somogy", "seat": "Kaposvár", "x": 220, "y": 350, "neighbors": ["ZALA", "VESZ", "FEJ", "TOL", "BAR"]},
+    {"id": "TOL", "name": "Tolna", "seat": "Szekszárd", "x": 320, "y": 330, "neighbors": ["FEJ", "SOM", "BAR", "BACS"]},
+    {"id": "BAR", "name": "Baranya", "seat": "Pécs", "x": 300, "y": 410, "neighbors": ["SOM", "TOL", "BACS"]},
+    {"id": "PEST", "name": "Pest", "seat": "Budapest", "x": 410, "y": 200, "neighbors": ["KOME", "FEJ", "BACS", "JNSZ", "HEV", "NOG"]},
+    {"id": "NOG", "name": "Nógrád", "seat": "Salgótarján", "x": 430, "y": 110, "neighbors": ["PEST", "HEV", "BAZ"]},
+    {"id": "HEV", "name": "Heves", "seat": "Eger", "x": 510, "y": 150, "neighbors": ["NOG", "PEST", "JNSZ", "BAZ", "HAJD"]},
+    {"id": "BAZ", "name": "Borsod-Abaúj-Zemplén", "seat": "Miskolc", "x": 600, "y": 100, "neighbors": ["NOG", "HEV", "HAJD", "SZAB"]},
+    {"id": "SZAB", "name": "Szabolcs-Szatmár-Bereg", "seat": "Nyíregyháza", "x": 740, "y": 120, "neighbors": ["BAZ", "HAJD"]},
+    {"id": "HAJD", "name": "Hajdú-Bihar", "seat": "Debrecen", "x": 670, "y": 210, "neighbors": ["BAZ", "SZAB", "HEV", "JNSZ", "BEK"]},
+    {"id": "JNSZ", "name": "Jász-Nagykun-Szolnok", "seat": "Szolnok", "x": 540, "y": 240, "neighbors": ["PEST", "HEV", "HAJD", "BEK", "CSON", "BACS"]},
+    {"id": "BACS", "name": "Bács-Kiskun", "seat": "Kecskemét", "x": 430, "y": 330, "neighbors": ["FEJ", "TOL", "BAR", "PEST", "JNSZ", "CSON"]},
+    {"id": "CSON", "name": "Csongrád-Csanád", "seat": "Szeged", "x": 530, "y": 360, "neighbors": ["BACS", "JNSZ", "BEK"]},
+    {"id": "BEK", "name": "Békés", "seat": "Békéscsaba", "x": 630, "y": 320, "neighbors": ["JNSZ", "HAJD", "CSON"]}
+  ]
+}

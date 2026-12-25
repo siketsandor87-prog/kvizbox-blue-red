@@ -1,0 +1,39 @@
+{
+  "spaces": [
+    {"index": 0, "type": "START", "name": "START – Újév Indulás (+20.000 Ft)"},
+    {"index": 1, "type": "PROPERTY", "group": "brown", "name": "Kőbánya", "price": 6000, "rent": 600, "houseCost": 5000},
+    {"index": 2, "type": "CHANCE", "name": "Szilveszteri Szerencse"},
+    {"index": 3, "type": "PROPERTY", "group": "brown", "name": "Csepel", "price": 6000, "rent": 800, "houseCost": 5000},
+    {"index": 4, "type": "TAX", "name": "Pezsgőadó (-10.000 Ft)", "amount": 10000},
+    {"index": 5, "type": "STATION", "name": "Nyugati Pályaudvar", "price": 20000, "rent": 2500},
+    {"index": 6, "type": "PROPERTY", "group": "lightblue", "name": "Siófok", "price": 10000, "rent": 1000, "houseCost": 5000},
+    {"index": 7, "type": "COMMUNITY", "name": "Bulikassza"},
+    {"index": 8, "type": "PROPERTY", "group": "lightblue", "name": "Balatonfüred", "price": 10000, "rent": 1000, "houseCost": 5000},
+    {"index": 9, "type": "PROPERTY", "group": "lightblue", "name": "Tihany", "price": 12000, "rent": 1200, "houseCost": 5000},
+    {"index": 10, "type": "JAIL", "name": "Kijózanító / Börtön (Csak látogatóban)"},
+    {"index": 11, "type": "PROPERTY", "group": "pink", "name": "Eger", "price": 14000, "rent": 1400, "houseCost": 10000},
+    {"index": 12, "type": "STATION", "name": "Keleti Pályaudvar", "price": 20000, "rent": 2500},
+    {"index": 13, "type": "PROPERTY", "group": "pink", "name": "Tokaj", "price": 16000, "rent": 1600, "houseCost": 10000},
+    {"index": 14, "type": "FREE_PARKING", "name": "Ingyenes Parkoló (Bónusz kassza)"},
+    {"index": 15, "type": "PROPERTY", "group": "orange", "name": "Szeged", "price": 18000, "rent": 1800, "houseCost": 10000},
+    {"index": 16, "type": "CHANCE", "name": "Szilveszteri Szerencse"},
+    {"index": 17, "type": "PROPERTY", "group": "orange", "name": "Debrecen", "price": 20000, "rent": 2000, "houseCost": 10000},
+    {"index": 18, "type": "PROPERTY", "group": "red", "name": "Pécs", "price": 22000, "rent": 2200, "houseCost": 15000},
+    {"index": 19, "type": "STATION", "name": "Déli Pályaudvar", "price": 20000, "rent": 2500},
+    {"index": 20, "type": "PROPERTY", "group": "red", "name": "Győr", "price": 24000, "rent": 2400, "houseCost": 15000},
+    {"index": 21, "type": "GOTOJAIL", "name": "Irány a Kijózanító!"},
+    {"index": 22, "type": "PROPERTY", "group": "yellow", "name": "Hősök tere", "price": 26000, "rent": 2600, "houseCost": 15000},
+    {"index": 23, "type": "COMMUNITY", "name": "Bulikassza"},
+    {"index": 24, "type": "PROPERTY", "group": "yellow", "name": "Andrássy út", "price": 28000, "rent": 2800, "houseCost": 15000},
+    {"index": 25, "type": "PROPERTY", "group": "green", "name": "Budai Vár", "price": 32000, "rent": 3200, "houseCost": 20000},
+    {"index": 26, "type": "PROPERTY", "group": "darkblue", "name": "Margitsziget", "price": 35000, "rent": 3500, "houseCost": 20000},
+    {"index": 27, "type": "PROPERTY", "group": "darkblue", "name": "Parlament Negyed", "price": 40000, "rent": 5000, "houseCost": 20000}
+  ],
+  "cards": [
+    {"text": "Megnyerted a szilveszteri tombolát! Kapsz 15.000 Ft-ot.", "effect": "MONEY", "amount": 15000},
+    {"text": "Tűzijáték-bírság! Fizess 8.000 Ft-ot a kasszába.", "effect": "MONEY", "amount": -8000},
+    {"text": "Lépj előre a START mezőre és vedd fel a 20.000 Ft-ot!", "effect": "MOVE_TO", "target": 0},
+    {"text": "Kéményseprővel találkoztál! Minden játékos fizet neked 3.000 Ft-ot.", "effect": "COLLECT_ALL", "amount": 3000},
+    {"text": "Túl sok pezsgő fogyott! Irány a Kijózanító!", "effect": "JAIL"}
+  ]
+}

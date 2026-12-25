@@ -1,0 +1,1230 @@
+const { datasets, shuffleArray } = require('../datasets');
+
+function soundEv(events, sound) {
+  events.push({ name: 'sound_event', data: { sound } });
+}
+
+// ============================================================================
+// 6. MONOPOLY – SZILVESZTERI GYORSÍTOTT KIADÁS
+// ============================================================================
+const TOKEN_ICONS = ['🎩', '🚗', '🐶', '⛵', '🥂', '🐷'];
+
+const monopoly = {
+  init(room, options = {}) {
+    const spaces = datasets.monopolyData.spaces.map(s => ({
+      ...s,
+      ownerId: null,
+      houses: 0 // 0..4, 5 = hotel
+    }));
+    const startCash = Number(options.startCash) || 150000;
+    const startProps = options.startProps !== undefined ? Number(options.startProps) : 2;
+    const units = room.teams.slice(0, 6).map((t, i) => ({
+      id: t.id,
+      name: t.name,
+      color: t.color,
+      token: TOKEN_ICONS[i % TOKEN_ICONS.length],
+      pos: 0,
+      cash: startCash,
+      inJail: false,
+      bankrupt: false
+    }));
+
+    const buyables = shuffleArray(spaces.filter(s => s.type === 'PROPERTY'));
+    units.forEach(u => {
+      for (let k = 0; k < startProps; k++) {
+        const prop = buyables.pop();
+        if (prop) prop.ownerId = u.id;
+      }
+    });
+
+    const maxRounds = Number(options.rounds) || 12;
+    return {
+      gameId: 'monopoly',
+      phase: 'ROLL', // ROLL | BUY_OR_AUCTION | AUCTION | ACTION_WAIT | GAME_OVER
+      spaces,
+      units,
+      turnIdx: 0,
+      round: 1,
+      maxRounds,
+      freeParkingPot: 10000,
+      lastDice: [1, 1],
+      diceRollTs: 0,
+      currentCard: null,
+      auction: null, // { spaceIdx, highBid, highBidderId, highBidderName, deadline }
+      tradeOffer: null, // { fromId, toId, offerSpaceIdx, reqSpaceIdx, cashDelta }
+      log: ['🥂 Gyorsított Szilveszteri Monopoly! Mindenki 150.000 Ft-tal és 2 telekkel indul!'],
+      message: `${units[0]?.name} dob a kockával!`
+    };
+  },
+
+  addLog(st, text) {
+    st.log.unshift(text);
+    if (st.log.length > 6) st.log.length = 6;
+  },
+
+  nextTurn(room, st, events) {
+    const alive = st.units.filter(u => !u.bankrupt);
+    if (alive.length <= 1) {
+      this.endGame(room, st, events);
+      return;
+    }
+    let next = st.turnIdx + 1;
+    let wrapped = false;
+    while (st.units[next % st.units.length].bankrupt) next++;
+    if (next >= st.units.length) {
+      next = next % st.units.length;
+      wrapped = true;
+    }
+    st.turnIdx = next;
+    if (wrapped) st.round += 1;
+    if (st.round > st.maxRounds) {
+      this.endGame(room, st, events);
+      return;
+    }
+    st.phase = 'ROLL';
+    st.currentCard = null;
+    st.message = `${st.units[st.turnIdx].name} dob! (${st.round}/${st.maxRounds}. kör)`;
+  },
+
+  netWorth(st, unit) {
+    const propVal = st.spaces
+      .filter(s => s.ownerId === unit.id)
+      .reduce((sum, s) => sum + (s.price || 0) + (s.houses || 0) * (s.houseCost || 0), 0);
+    return unit.cash + propVal;
+  },
+
+  endGame(room, st, events) {
+    st.phase = 'GAME_OVER';
+    const ranked = st.units
+      .map(u => ({ ...u, worth: this.netWorth(st, u) }))
+      .sort((a, b) => b.worth - a.worth);
+    st.message = `🏆 Győztes: ${ranked[0]?.name} (${ranked[0]?.worth.toLocaleString('hu-HU')} Ft összvagyon)!`;
+    soundEv(events, 'applause');
+    room.awardChampionship('monopoly', 'Monopoly', ranked.map((u, i) => ({
+      id: u.id, isTeam: true, points: Math.max(100, 600 - i * 150), label: u.name
+    })));
+  },
+
+  hasFullGroup(st, unitId, group) {
+    if (!group) return false;
+    const grp = st.spaces.filter(s => s.type === 'PROPERTY' && s.group === group);
+    return grp.length > 0 && grp.every(s => s.ownerId === unitId);
+  },
+
+  onAction(room, player, action, events) {
+    const st = room.gameState;
+    if (st.phase === 'GAME_OVER') return false;
+    const unit = st.units[st.turnIdx];
+    const myUnit = st.units.find(u => u.id === player.teamId);
+    if (!myUnit || myUnit.bankrupt) return false;
+
+    // Live Auction Bidding (anyone!)
+    if (st.phase === 'AUCTION' && action.type === 'auction_bid' && st.auction) {
+      const inc = Number(action.inc) || 2000;
+      const newBid = st.auction.highBid + inc;
+      if (myUnit.cash < newBid) return false;
+      st.auction.highBid = newBid;
+      st.auction.highBidderId = myUnit.id;
+      st.auction.highBidderName = myUnit.name;
+      st.auction.deadline = Math.max(st.auction.deadline, Date.now() + 5000);
+      st.message = `🔨 ÁRVERÉS: ${myUnit.name} -> ${newBid.toLocaleString('hu-HU')} Ft!`;
+      soundEv(events, 'correct');
+      return true;
+    }
+
+    // Trade acceptance
+    if (st.tradeOffer && action.type === 'respond_trade' && myUnit.id === st.tradeOffer.toId) {
+      if (action.accept) {
+        const from = st.units.find(u => u.id === st.tradeOffer.fromId);
+        const s1 = st.spaces[st.tradeOffer.offerSpaceIdx];
+        const s2 = st.spaces[st.tradeOffer.reqSpaceIdx];
+        if (from && s1 && s2 && s1.ownerId === from.id && s2.ownerId === myUnit.id) {
+          s1.ownerId = myUnit.id;
+          s2.ownerId = from.id;
+          this.addLog(st, `🤝 Csere: ${from.name} (${s1.name}) ⇄ ${myUnit.name} (${s2.name})`);
+          soundEv(events, 'correct');
+        }
+      }
+      st.tradeOffer = null;
+      return true;
+    }
+
+    if (myUnit.id !== unit.id) return false;
+
+    if (action.type === 'build_house') {
+      const sp = st.spaces[Number(action.spaceIdx)];
+      if (!sp || sp.ownerId !== unit.id || sp.type !== 'PROPERTY') return false;
+      if (!this.hasFullGroup(st, unit.id, sp.group)) return false;
+      if (sp.houses >= 5 || unit.cash < sp.houseCost) return false;
+      unit.cash -= sp.houseCost;
+      sp.houses += 1;
+      this.addLog(st, `🏠 ${unit.name} épített itt: ${sp.name}`);
+      soundEv(events, 'correct');
+      return true;
+    }
+
+    if (action.type === 'propose_trade') {
+      const to = st.units.find(u => u.id === action.toId && u.id !== unit.id);
+      const s1 = st.spaces[Number(action.offerSpaceIdx)];
+      const s2 = st.spaces[Number(action.reqSpaceIdx)];
+      if (!to || !s1 || !s2 || s1.ownerId !== unit.id || s2.ownerId !== to.id) return false;
+      st.tradeOffer = { fromId: unit.id, fromName: unit.name, toId: to.id, offerSpaceIdx: s1.index, reqSpaceIdx: s2.index };
+      return true;
+    }
+
+    if (st.phase === 'ROLL' && action.type === 'roll_dice') {
+      if (unit.inJail) {
+        unit.inJail = false;
+        if (unit.cash >= 5000) unit.cash -= 5000;
+        this.addLog(st, `🍾 ${unit.name} kijózanodott (-5.000 Ft óvadék)!`);
+      }
+      const d1 = 1 + Math.floor(Math.random() * 6);
+      const d2 = 1 + Math.floor(Math.random() * 6);
+      st.lastDice = [d1, d2];
+      st.diceRollTs = Date.now();
+      soundEv(events, 'dice');
+
+      const oldPos = unit.pos;
+      unit.pos = (unit.pos + d1 + d2) % st.spaces.length;
+      if (unit.pos < oldPos) {
+        unit.cash += 20000;
+        this.addLog(st, `🎉 ${unit.name} áthaladt a START-on (+20.000 Ft)!`);
+      }
+
+      const sp = st.spaces[unit.pos];
+      if ((sp.type === 'PROPERTY' || sp.type === 'STATION') && !sp.ownerId) {
+        st.phase = 'BUY_OR_AUCTION';
+        st.message = `${unit.name} ide lépett: ${sp.name} (${sp.price.toLocaleString('hu-HU')} Ft)`;
+        return true;
+      }
+
+      if ((sp.type === 'PROPERTY' || sp.type === 'STATION') && sp.ownerId && sp.ownerId !== unit.id) {
+        const owner = st.units.find(u => u.id === sp.ownerId);
+        let rent = sp.rent || 1000;
+        if (sp.type === 'STATION') {
+          const cnt = st.spaces.filter(x => x.type === 'STATION' && x.ownerId === owner.id).length;
+          rent = 2500 * Math.pow(2, cnt - 1);
+        } else if (sp.houses > 0) {
+          rent = Math.round(rent * (1 + sp.houses * 1.8));
+        } else if (this.hasFullGroup(st, owner.id, sp.group)) {
+          rent *= 2;
+        }
+        const paid = Math.min(unit.cash, rent);
+        unit.cash -= paid;
+        if (owner) owner.cash += paid;
+        this.addLog(st, `💸 ${unit.name} bérleti díjat fizetett ${owner?.name}-nak: ${paid.toLocaleString('hu-HU')} Ft`);
+        soundEv(events, 'wrong');
+        this.nextTurn(room, st, events);
+        return true;
+      }
+
+      if (sp.type === 'TAX') {
+        const amt = Math.min(unit.cash, sp.amount || 10000);
+        unit.cash -= amt;
+        st.freeParkingPot += amt;
+        this.addLog(st, `🥂 ${unit.name} Pezsgőadót fizetett (-${amt.toLocaleString('hu-HU')} Ft)`);
+        soundEv(events, 'wrong');
+      } else if (sp.type === 'FREE_PARKING') {
+        unit.cash += st.freeParkingPot;
+        this.addLog(st, `🅿️ ${unit.name} elvitte a Parkoló kasszát (+${st.freeParkingPot.toLocaleString('hu-HU')} Ft)!`);
+        st.freeParkingPot = 5000;
+        soundEv(events, 'applause');
+      } else if (sp.type === 'GOTOJAIL') {
+        unit.pos = 10;
+        unit.inJail = true;
+        this.addLog(st, `🚔 ${unit.name} irány a Kijózanító!`);
+        soundEv(events, 'wrong');
+      } else if (sp.type === 'CHANCE' || sp.type === 'COMMUNITY') {
+        const cards = datasets.monopolyData.cards || [];
+        const card = cards[Math.floor(Math.random() * cards.length)];
+        if (card) {
+          st.currentCard = card;
+          if (card.effect === 'MONEY') unit.cash = Math.max(0, unit.cash + card.amount);
+          else if (card.effect === 'MOVE_TO') { unit.pos = card.target; unit.cash += 20000; }
+          else if (card.effect === 'JAIL') { unit.pos = 10; unit.inJail = true; }
+          else if (card.effect === 'COLLECT_ALL') {
+            st.units.forEach(o => {
+              if (o.id !== unit.id && !o.bankrupt) {
+                const p = Math.min(o.cash, card.amount);
+                o.cash -= p;
+                unit.cash += p;
+              }
+            });
+          }
+          this.addLog(st, `🃏 ${unit.name}: ${card.text}`);
+        }
+      }
+
+      this.nextTurn(room, st, events);
+      return true;
+    }
+
+    if (st.phase === 'BUY_OR_AUCTION') {
+      const sp = st.spaces[unit.pos];
+      if (action.type === 'buy_property' && unit.cash >= sp.price) {
+        unit.cash -= sp.price;
+        sp.ownerId = unit.id;
+        this.addLog(st, `🏡 ${unit.name} megvette: ${sp.name}!`);
+        soundEv(events, 'correct');
+        this.nextTurn(room, st, events);
+        return true;
+      }
+      if (action.type === 'start_auction') {
+        st.phase = 'AUCTION';
+        st.auction = {
+          spaceIdx: sp.index,
+          spaceName: sp.name,
+          highBid: Math.round(sp.price * 0.4),
+          highBidderId: null,
+          highBidderName: 'Senki még',
+          deadline: Date.now() + 10000
+        };
+        st.message = `🔨 ÁRVERÉS INDULT: ${sp.name}!`;
+        return true;
+      }
+    }
+
+    return false;
+  },
+
+  onTick(room, _dt, events) {
+    const st = room.gameState;
+    if (st.phase === 'AUCTION' && st.auction && Date.now() >= st.auction.deadline) {
+      const sp = st.spaces[st.auction.spaceIdx];
+      if (st.auction.highBidderId) {
+        const winner = st.units.find(u => u.id === st.auction.highBidderId);
+        if (winner && winner.cash >= st.auction.highBid) {
+          winner.cash -= st.auction.highBid;
+          sp.ownerId = winner.id;
+          this.addLog(st, `🔨 ${winner.name} megnyerte az árverést: ${sp.name} (${st.auction.highBid.toLocaleString('hu-HU')} Ft)`);
+          soundEv(events, 'applause');
+        }
+      } else {
+        this.addLog(st, `🔨 Senki nem licitált erre: ${sp.name}.`);
+      }
+      st.auction = null;
+      this.nextTurn(room, st, events);
+      return true;
+    }
+    return false;
+  },
+
+  onBotTick(room, _now, events) {
+    const st = room.gameState;
+    const unit = st.units[st.turnIdx];
+    const botOf = (uId) => Array.from(room.players.values()).find(p => p.isBot && p.teamId === uId);
+
+    if (st.phase === 'ROLL' && unit && botOf(unit.id)) {
+      this.onAction(room, botOf(unit.id), { type: 'roll_dice' }, events);
+      return true;
+    }
+    if (st.phase === 'BUY_OR_AUCTION' && unit && botOf(unit.id)) {
+      const sp = st.spaces[unit.pos];
+      if (unit.cash >= sp.price + 10000) {
+        this.onAction(room, botOf(unit.id), { type: 'buy_property' }, events);
+      } else {
+        this.onAction(room, botOf(unit.id), { type: 'start_auction' }, events);
+      }
+      return true;
+    }
+    return false;
+  },
+
+  onForceNext(room, events) {
+    const st = room.gameState;
+    if (st.phase === 'AUCTION' && st.auction) {
+      st.auction.deadline = Date.now();
+      this.onTick(room, 0, events);
+    } else if (st.phase !== 'GAME_OVER') {
+      this.nextTurn(room, st, events);
+    }
+  },
+
+  getPublicState(room) {
+    const st = room.gameState;
+    return {
+      gameId: 'monopoly',
+      phase: st.phase,
+      spaces: st.spaces,
+      units: st.units.map(u => ({ ...u, worth: this.netWorth(st, u) })),
+      turnUnitId: st.units[st.turnIdx]?.id || null,
+      round: st.round,
+      maxRounds: st.maxRounds,
+      freeParkingPot: st.freeParkingPot,
+      lastDice: st.lastDice,
+      diceRollTs: st.diceRollTs,
+      currentCard: st.currentCard,
+      auction: st.auction,
+      log: st.log,
+      message: st.message
+    };
+  },
+
+  getPrivateState(room, player) {
+    const st = room.gameState;
+    const myUnit = st.units.find(u => u.id === player.teamId);
+    const isMyTurn = st.units[st.turnIdx]?.id === player.teamId;
+    const myProps = st.spaces.filter(s => s.ownerId === player.teamId);
+    const buildable = myProps.filter(s => s.type === 'PROPERTY' && s.houses < 5 && this.hasFullGroup(st, player.teamId, s.group));
+    return {
+      isMyTurn,
+      myUnitId: player.teamId,
+      myCash: myUnit?.cash || 0,
+      landedSpace: isMyTurn && st.phase === 'BUY_OR_AUCTION' ? st.spaces[myUnit.pos] : null,
+      myProps,
+      buildable,
+      tradeOffer: st.tradeOffer?.toId === player.teamId ? st.tradeOffer : null
+    };
+  }
+};
+
+// ============================================================================
+// 7. RÖMI – 106 LAPOS MAGYAR SZABÁLYOKKAL
+// ============================================================================
+const SUITS = ['♠', '♥', '♦', '♣'];
+const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+
+function buildRummyDeck() {
+  const deck = [];
+  let uid = 1;
+  for (let copy = 0; copy < 2; copy++) {
+    for (const suit of SUITS) {
+      for (const rank of RANKS) {
+        deck.push({ id: `c_${uid++}`, suit, rank, isJoker: false });
+      }
+    }
+  }
+  deck.push({ id: `c_${uid++}`, suit: 'JOKER', rank: 'JOKER', isJoker: true });
+  deck.push({ id: `c_${uid++}`, suit: 'JOKER', rank: 'JOKER', isJoker: true });
+  return shuffleArray(deck);
+}
+
+function rankVal(rank) {
+  if (rank === 'A') return 14;
+  if (rank === 'K') return 13;
+  if (rank === 'Q') return 12;
+  if (rank === 'J') return 11;
+  return Number(rank);
+}
+
+function cardPoints(card, asLowAce = false) {
+  if (card.isJoker) return 0;
+  if (card.rank === 'A') return asLowAce ? 1 : 11;
+  if (['J', 'Q', 'K'].includes(card.rank)) return 10;
+  return Number(card.rank);
+}
+
+function validateRummyMeld(cards) {
+  if (!Array.isArray(cards) || cards.length < 3) return { valid: false };
+  const jokers = cards.filter(c => c.isJoker);
+  const reals = cards.filter(c => !c.isJoker);
+  if (reals.length === 0) return { valid: false };
+
+  // Check SET (Terc/Kvart)
+  if (cards.length <= 4) {
+    const firstRank = reals[0].rank;
+    const allSameRank = reals.every(c => c.rank === firstRank);
+    const suits = new Set(reals.map(c => c.suit));
+    if (allSameRank && suits.size === reals.length && jokers.length <= 2) {
+      const ptsPerCard = cardPoints(reals[0], false);
+      return { valid: true, kind: 'SET', points: ptsPerCard * cards.length, ordered: cards };
+    }
+  }
+
+  // Check RUN (Sor)
+  const suit = reals[0].suit;
+  if (reals.every(c => c.suit === suit)) {
+    for (const aceLow of [false, true]) {
+      const vals = reals.map(c => (c.rank === 'A' && aceLow ? 1 : rankVal(c.rank))).sort((a, b) => a - b);
+      // No duplicates
+      if (new Set(vals).size !== vals.length) continue;
+      let gaps = 0;
+      for (let i = 1; i < vals.length; i++) gaps += (vals[i] - vals[i - 1] - 1);
+      if (gaps <= jokers.length) {
+        const minV = vals[0];
+        const maxV = minV + cards.length - 1;
+        // Extend if remaining jokers at ends
+        const span = vals[vals.length - 1] - minV + 1;
+        const remJokers = jokers.length - gaps;
+        const startV = Math.max(aceLow ? 1 : 2, minV - Math.max(0, (minV + span - 1 + remJokers) - 14));
+        if (startV + cards.length - 1 <= 14) {
+          let pts = 0;
+          for (let v = startV; v < startV + cards.length; v++) {
+            if (v === 1) pts += 1;
+            else if (v === 14) pts += 11;
+            else if (v >= 11) pts += 10;
+            else pts += v;
+          }
+          // Order cards nicely
+          const ordered = [];
+          let jIdx = 0;
+          for (let v = startV; v < startV + cards.length; v++) {
+            const found = reals.find(c => (c.rank === 'A' && aceLow ? 1 : rankVal(c.rank)) === v);
+            ordered.push(found || jokers[jIdx++]);
+          }
+          return { valid: true, kind: 'RUN', points: pts, ordered };
+        }
+      }
+    }
+  }
+
+  return { valid: false };
+}
+
+const romi = {
+  init(room) {
+    const seats = room.teams.slice(0, 6).map(t => ({
+      id: t.id,
+      name: t.name,
+      color: t.color,
+      hand: [],
+      hasOpened: false
+    }));
+    const deck = buildRummyDeck();
+    seats.forEach((s, idx) => {
+      const n = idx === 0 ? 15 : 14;
+      for (let i = 0; i < n; i++) s.hand.push(deck.pop());
+    });
+    const discard = [deck.pop()];
+
+    return {
+      gameId: 'romi',
+      phase: 'MELD_OR_DISCARD', // DRAW | MELD_OR_DISCARD | GAME_OVER
+      seats,
+      turnIdx: 0,
+      deck,
+      discard,
+      tableMelds: [], // { id, ownerName, kind, cards }
+      turnOpenPoints: 0,
+      winnerName: null,
+      message: `${seats[0]?.name} kezd (15 lap)! Rakhatsz le (min. 51 pont) vagy dobj 1 lapot.`
+    };
+  },
+
+  onAction(room, player, action, events) {
+    const st = room.gameState;
+    if (st.phase === 'GAME_OVER') return false;
+    const seat = st.seats[st.turnIdx];
+    if (!seat || player.teamId !== seat.id) return false;
+
+    if (st.phase === 'DRAW') {
+      if (action.type === 'draw_stock') {
+        if (!st.deck.length && st.discard.length > 1) {
+          const top = st.discard.pop();
+          st.deck = shuffleArray(st.discard);
+          st.discard = [top];
+        }
+        if (st.deck.length) seat.hand.push(st.deck.pop());
+        st.phase = 'MELD_OR_DISCARD';
+        st.turnOpenPoints = 0;
+        soundEv(events, 'card_deal');
+        return true;
+      }
+      if (action.type === 'draw_discard' && st.discard.length) {
+        seat.hand.push(st.discard.pop());
+        st.phase = 'MELD_OR_DISCARD';
+        st.turnOpenPoints = 0;
+        soundEv(events, 'card_deal');
+        return true;
+      }
+      return false;
+    }
+
+    if (st.phase === 'MELD_OR_DISCARD') {
+      if (action.type === 'lay_meld') {
+        const ids = Array.isArray(action.cardIds) ? action.cardIds : [];
+        const selected = ids.map(id => seat.hand.find(c => c.id === id)).filter(Boolean);
+        if (selected.length !== ids.length || selected.length < 3) return false;
+
+        const res = validateRummyMeld(selected);
+        if (!res.valid) {
+          soundEv(events, 'wrong');
+          st.message = 'Érvénytelen sorozat vagy terc!';
+          return true;
+        }
+        if (!seat.hasOpened && (st.turnOpenPoints + res.points) < 51 && !action.allowAccumulate) {
+          soundEv(events, 'wrong');
+          st.message = `Első lerakáshoz minimum 51 pont kell! (Ez ${res.points} pont)`;
+          return true;
+        }
+
+        // Remove from hand, place on table
+        seat.hand = seat.hand.filter(c => !ids.includes(c.id));
+        st.tableMelds.push({
+          id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          ownerName: seat.name,
+          kind: res.kind,
+          cards: res.ordered
+        });
+        st.turnOpenPoints += res.points;
+        if (st.turnOpenPoints >= 51) seat.hasOpened = true;
+        soundEv(events, 'card_deal');
+        st.message = `${seat.name} lerakott egy ${res.kind === 'SET' ? 'tercet' : 'sort'} (${res.points} pt)!`;
+        return true;
+      }
+
+      if (action.type === 'lay_off' && seat.hasOpened) {
+        const card = seat.hand.find(c => c.id === action.cardId);
+        const meld = st.tableMelds.find(m => m.id === action.meldId);
+        if (!card || !meld) return false;
+        const res = validateRummyMeld([...meld.cards, card]);
+        if (!res.valid) {
+          soundEv(events, 'wrong');
+          return false;
+        }
+        seat.hand = seat.hand.filter(c => c.id !== card.id);
+        meld.cards = res.ordered;
+        soundEv(events, 'card_deal');
+        return true;
+      }
+
+      if (action.type === 'discard') {
+        if (!seat.hasOpened && st.turnOpenPoints > 0 && st.turnOpenPoints < 51) {
+          soundEv(events, 'wrong');
+          st.message = 'Az első lerakásnak el kell érnie az 51 pontot!';
+          return true;
+        }
+        const card = seat.hand.find(c => c.id === action.cardId);
+        if (!card) return false;
+        seat.hand = seat.hand.filter(c => c.id !== card.id);
+        st.discard.push(card);
+        soundEv(events, 'card_deal');
+
+        if (seat.hand.length === 0) {
+          st.phase = 'GAME_OVER';
+          st.winnerName = seat.name;
+          st.message = `🏆 ${seat.name} KIMENT! Nyert a Römi asztalon!`;
+          soundEv(events, 'applause');
+          room.awardChampionship('romi', 'Römi', [{ id: seat.id, isTeam: true, points: 600, label: seat.name }]);
+          return true;
+        }
+
+        st.turnIdx = (st.turnIdx + 1) % st.seats.length;
+        st.phase = 'DRAW';
+        st.turnOpenPoints = 0;
+        st.message = `${st.seats[st.turnIdx].name} húz egy lapot!`;
+        return true;
+      }
+    }
+
+    return false;
+  },
+
+  onBotTick(room, _now, events) {
+    const st = room.gameState;
+    const seat = st.seats[st.turnIdx];
+    if (!seat) return false;
+    const bot = Array.from(room.players.values()).find(p => p.isBot && p.teamId === seat.id);
+    if (!bot) return false;
+
+    if (st.phase === 'DRAW') {
+      this.onAction(room, bot, { type: 'draw_stock' }, events);
+      return true;
+    }
+    if (st.phase === 'MELD_OR_DISCARD' && seat.hand.length) {
+      const discardCard = seat.hand[seat.hand.length - 1];
+      this.onAction(room, bot, { type: 'discard', cardId: discardCard.id }, events);
+      return true;
+    }
+    return false;
+  },
+
+  onForceNext(room) {
+    const st = room.gameState;
+    st.turnIdx = (st.turnIdx + 1) % st.seats.length;
+    st.phase = 'DRAW';
+  },
+
+  getPublicState(room) {
+    const st = room.gameState;
+    return {
+      gameId: 'romi',
+      phase: st.phase,
+      seats: st.seats.map(s => ({ id: s.id, name: s.name, color: s.color, count: s.hand.length, hasOpened: s.hasOpened })),
+      turnSeatId: st.seats[st.turnIdx]?.id || null,
+      stockCount: st.deck.length,
+      topDiscard: st.discard[st.discard.length - 1] || null,
+      tableMelds: st.tableMelds,
+      winnerName: st.winnerName,
+      message: st.message
+    };
+  },
+
+  getPrivateState(room, player) {
+    const st = room.gameState;
+    const seat = st.seats.find(s => s.id === player.teamId);
+    return {
+      isMyTurn: st.seats[st.turnIdx]?.id === player.teamId,
+      phase: st.phase,
+      hand: seat?.hand || [],
+      hasOpened: seat?.hasOpened || false,
+      turnOpenPoints: st.turnOpenPoints
+    };
+  }
+};
+
+// ============================================================================
+// 8. UNO – KÁOSZ & CSAPATMÓD
+// ============================================================================
+const UNO_COLORS = ['red', 'blue', 'green', 'yellow'];
+
+function buildUnoDeck() {
+  const deck = [];
+  let uid = 1;
+  for (const color of UNO_COLORS) {
+    deck.push({ id: `u_${uid++}`, color, value: '0' });
+    for (let n = 1; n <= 9; n++) {
+      deck.push({ id: `u_${uid++}`, color, value: String(n) });
+      deck.push({ id: `u_${uid++}`, color, value: String(n) });
+    }
+    for (const sp of ['SKIP', 'REV', '+2']) {
+      deck.push({ id: `u_${uid++}`, color, value: sp });
+      deck.push({ id: `u_${uid++}`, color, value: sp });
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    deck.push({ id: `u_${uid++}`, color: 'wild', value: 'WILD' });
+    deck.push({ id: `u_${uid++}`, color: 'wild', value: '+4' });
+  }
+  return shuffleArray(deck);
+}
+
+const uno = {
+  init(room) {
+    const list = Array.from(room.players.values());
+    const teamMode = list.length >= 9;
+    const seats = list.slice(0, 12).map((p, idx) => ({
+      id: p.id,
+      name: p.name,
+      avatar: p.avatar,
+      color: ['#EF4444', '#3B82F6', '#22C55E', '#F59E0B'][idx % 4],
+      teamGroup: teamMode ? idx % 4 : idx,
+      isBot: p.isBot,
+      hand: [],
+      saidUno: false
+    }));
+    const deck = buildUnoDeck();
+    seats.forEach(s => { for (let i = 0; i < 7; i++) s.hand.push(deck.pop()); });
+    let first = deck.pop();
+    while (first.color === 'wild') {
+      deck.unshift(first);
+      first = deck.pop();
+    }
+
+    return {
+      gameId: 'uno',
+      phase: 'PLAY', // PLAY | GAME_OVER
+      seats,
+      teamMode,
+      turnIdx: 0,
+      direction: 1,
+      deck,
+      discard: [first],
+      activeColor: first.color,
+      pendingDraw: 0,
+      vulnerableUnoId: null,
+      lastEffect: null,
+      message: `${seats[0]?.name} kezd!`
+    };
+  },
+
+  drawCards(st, seat, count) {
+    for (let i = 0; i < count; i++) {
+      if (!st.deck.length && st.discard.length > 1) {
+        const top = st.discard.pop();
+        st.deck = shuffleArray(st.discard);
+        st.discard = [top];
+      }
+      if (st.deck.length) seat.hand.push(st.deck.pop());
+    }
+    seat.saidUno = false;
+  },
+
+  canPlay(st, card) {
+    const top = st.discard[st.discard.length - 1];
+    if (st.pendingDraw > 0) {
+      if (top.value === '+2' && (card.value === '+2' || card.value === '+4')) return true;
+      if (top.value === '+4' && card.value === '+4') return true;
+      return false;
+    }
+    return card.color === 'wild' || card.color === st.activeColor || card.value === top.value;
+  },
+
+  advance(st, steps = 1) {
+    const n = st.seats.length;
+    st.turnIdx = ((st.turnIdx + st.direction * steps) % n + n) % n;
+    st.message = `${st.seats[st.turnIdx].name} jön!`;
+  },
+
+  onAction(room, player, action, events) {
+    const st = room.gameState;
+    if (st.phase === 'GAME_OVER') return false;
+    const mySeat = st.seats.find(s => s.id === player.id);
+    if (!mySeat) return false;
+
+    if (action.type === 'say_uno') {
+      if (mySeat.hand.length <= 2) {
+        mySeat.saidUno = true;
+        if (st.vulnerableUnoId === mySeat.id) st.vulnerableUnoId = null;
+        soundEv(events, 'correct');
+        st.message = `🔥 ${mySeat.name}: UNO!!`;
+        return true;
+      }
+      return false;
+    }
+
+    if (action.type === 'catch_uno' && st.vulnerableUnoId && st.vulnerableUnoId !== mySeat.id) {
+      const target = st.seats.find(s => s.id === st.vulnerableUnoId);
+      if (target) {
+        this.drawCards(st, target, 2);
+        st.vulnerableUnoId = null;
+        soundEv(events, 'wrong');
+        st.message = `🚨 ${mySeat.name} lebuktatta ${target.name}-t! (+2 büntetőlap)`;
+        return true;
+      }
+    }
+
+    const current = st.seats[st.turnIdx];
+    if (!current || current.id !== player.id) return false;
+
+    if (action.type === 'draw_card') {
+      const count = st.pendingDraw > 0 ? st.pendingDraw : 1;
+      this.drawCards(st, current, count);
+      st.pendingDraw = 0;
+      soundEv(events, 'card_deal');
+      this.advance(st, 1);
+      return true;
+    }
+
+    if (action.type === 'play_card') {
+      const card = current.hand.find(c => c.id === action.cardId);
+      if (!card || !this.canPlay(st, card)) return false;
+
+      current.hand = current.hand.filter(c => c.id !== card.id);
+      st.discard.push(card);
+      st.activeColor = card.color === 'wild' ? (UNO_COLORS.includes(action.chosenColor) ? action.chosenColor : 'red') : card.color;
+      st.vulnerableUnoId = null;
+      soundEv(events, 'card_deal');
+
+      if (current.hand.length === 1 && !current.saidUno) {
+        st.vulnerableUnoId = current.id;
+      }
+
+      if (current.hand.length === 0) {
+        st.phase = 'GAME_OVER';
+        st.message = `🏆 ${current.name} lerakta az utolsó lapját!`;
+        soundEv(events, 'applause');
+        room.awardChampionship('uno', 'UNO', [{ id: current.id, isTeam: false, points: 550, label: current.name }]);
+        return true;
+      }
+
+      let steps = 1;
+      if (card.value === 'REV') {
+        if (st.seats.length === 2) steps = 2;
+        else st.direction *= -1;
+        st.lastEffect = 'REV';
+      } else if (card.value === 'SKIP') {
+        steps = 2;
+        st.lastEffect = 'SKIP';
+      } else if (card.value === '+2') {
+        st.pendingDraw += 2;
+        st.lastEffect = '+2';
+        soundEv(events, 'explosion');
+      } else if (card.value === '+4') {
+        st.pendingDraw += 4;
+        st.lastEffect = '+4';
+        soundEv(events, 'explosion');
+      } else {
+        st.lastEffect = null;
+      }
+
+      this.advance(st, steps);
+      return true;
+    }
+
+    return false;
+  },
+
+  onBotTick(room, _now, events) {
+    const st = room.gameState;
+    const cur = st.seats[st.turnIdx];
+    if (!cur?.isBot) return false;
+    const playable = cur.hand.find(c => this.canPlay(st, c));
+    if (playable) {
+      if (cur.hand.length === 2) cur.saidUno = true;
+      this.onAction(room, { id: cur.id }, { type: 'play_card', cardId: playable.id, chosenColor: UNO_COLORS[Math.floor(Math.random() * 4)] }, events);
+    } else {
+      this.onAction(room, { id: cur.id }, { type: 'draw_card' }, events);
+    }
+    return true;
+  },
+
+  onForceNext(room) {
+    this.advance(room.gameState, 1);
+  },
+
+  getPublicState(room) {
+    const st = room.gameState;
+    return {
+      gameId: 'uno',
+      phase: st.phase,
+      seats: st.seats.map(s => ({ id: s.id, name: s.name, avatar: s.avatar, color: s.color, count: s.hand.length, teamGroup: s.teamGroup })),
+      turnSeatId: st.seats[st.turnIdx]?.id || null,
+      direction: st.direction,
+      topCard: st.discard[st.discard.length - 1],
+      activeColor: st.activeColor,
+      pendingDraw: st.pendingDraw,
+      vulnerableUnoId: st.vulnerableUnoId,
+      lastEffect: st.lastEffect,
+      message: st.message
+    };
+  },
+
+  getPrivateState(room, player) {
+    const st = room.gameState;
+    const seat = st.seats.find(s => s.id === player.id);
+    const isMyTurn = st.seats[st.turnIdx]?.id === player.id;
+    return {
+      isMyTurn,
+      hand: (seat?.hand || []).map(c => ({ ...c, playable: isMyTurn && this.canPlay(st, c) })),
+      canSayUno: (seat?.hand?.length || 99) <= 2 && !seat?.saidUno,
+      canCatchUno: Boolean(st.vulnerableUnoId && st.vulnerableUnoId !== player.id),
+      pendingDraw: st.pendingDraw
+    };
+  }
+};
+
+// ============================================================================
+// 9. TEXAS HOLD'EM PÓKER
+// ============================================================================
+function buildPokerDeck() {
+  const deck = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      deck.push({ suit, rank, val: rankVal(rank) });
+    }
+  }
+  return shuffleArray(deck);
+}
+
+function eval5(cards) {
+  const vals = cards.map(c => c.val).sort((a, b) => b - a);
+  const suits = cards.map(c => c.suit);
+  const isFlush = suits.every(s => s === suits[0]);
+  const counts = {};
+  vals.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+  const groups = Object.entries(counts)
+    .map(([v, c]) => ({ v: Number(v), c }))
+    .sort((a, b) => b.c - a.c || b.v - a.v);
+
+  let isStraight = false;
+  let straightHigh = vals[0];
+  const uniq = [...new Set(vals)];
+  if (uniq.length === 5) {
+    if (uniq[0] - uniq[4] === 4) { isStraight = true; straightHigh = uniq[0]; }
+    else if (uniq[0] === 14 && uniq[1] === 5 && uniq[4] === 2) { isStraight = true; straightHigh = 5; }
+  }
+
+  if (isFlush && isStraight) {
+    return { score: [straightHigh === 14 ? 9 : 8, straightHigh], name: straightHigh === 14 ? 'Royal Flöss' : 'Színsor' };
+  }
+  if (groups[0].c === 4) return { score: [7, groups[0].v, groups[1].v], name: 'Póker' };
+  if (groups[0].c === 3 && groups[1].c === 2) return { score: [6, groups[0].v, groups[1].v], name: 'Full House' };
+  if (isFlush) return { score: [5, ...vals], name: 'Flöss' };
+  if (isStraight) return { score: [4, straightHigh], name: 'Sor' };
+  if (groups[0].c === 3) return { score: [3, groups[0].v, groups[1].v, groups[2].v], name: 'Drill' };
+  if (groups[0].c === 2 && groups[1].c === 2) return { score: [2, groups[0].v, groups[1].v, groups[2].v], name: 'Két pár' };
+  if (groups[0].c === 2) return { score: [1, groups[0].v, ...groups.slice(1).map(g => g.v)], name: 'Egy pár' };
+  return { score: [0, ...vals], name: 'Magas lap' };
+}
+
+function eval7(cards) {
+  let best = null;
+  const n = cards.length;
+  for (let a = 0; a < n; a++) {
+    for (let b = a + 1; b < n; b++) {
+      for (let c = b + 1; c < n; c++) {
+        for (let d = c + 1; d < n; d++) {
+          for (let e = d + 1; e < n; e++) {
+            const res = eval5([cards[a], cards[b], cards[c], cards[d], cards[e]]);
+            if (!best || cmpScore(res.score, best.score) > 0) best = res;
+          }
+        }
+      }
+    }
+  }
+  return best;
+}
+
+function cmpScore(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const diff = (a[i] || 0) - (b[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+const poker = {
+  init(room, options = {}) {
+    const startChips = Number(options.startChips) || 10000;
+    const bigBlind = Number(options.bigBlind) || 200;
+    const seats = Array.from(room.players.values()).slice(0, 9).map(p => ({
+      id: p.id,
+      name: p.name,
+      avatar: p.avatar,
+      isBot: p.isBot,
+      chips: startChips,
+      hand: [],
+      bet: 0,
+      folded: false,
+      allIn: false,
+      acted: false
+    }));
+    const st = {
+      gameId: 'poker',
+      phase: 'PREFLOP', // PREFLOP | FLOP | TURN | RIVER | SHOWDOWN | GAME_OVER
+      seats,
+      dealerIdx: 0,
+      turnIdx: 0,
+      deck: [],
+      community: [],
+      pot: 0,
+      currentBet: 0,
+      smallBlind: Math.round(bigBlind / 2),
+      bigBlind,
+      showdownInfo: null,
+      nextHandAt: null,
+      message: ''
+    };
+    this.startHand(st);
+    return st;
+  },
+
+  startHand(st) {
+    const alive = st.seats.filter(s => s.chips > 0);
+    if (alive.length <= 1) {
+      st.phase = 'GAME_OVER';
+      st.message = `🏆 ${alive[0]?.name || 'Győztes'} elvitte az összes zsetont!`;
+      return;
+    }
+    st.deck = buildPokerDeck();
+    st.community = [];
+    st.pot = 0;
+    st.currentBet = st.bigBlind;
+    st.showdownInfo = null;
+    st.phase = 'PREFLOP';
+    st.seats.forEach(s => {
+      s.hand = s.chips > 0 ? [st.deck.pop(), st.deck.pop()] : [];
+      s.bet = 0;
+      s.folded = s.chips <= 0;
+      s.allIn = false;
+      s.acted = false;
+    });
+
+    const sbIdx = (st.dealerIdx + 1) % st.seats.length;
+    const bbIdx = (st.dealerIdx + 2) % st.seats.length;
+    this.postBlind(st, sbIdx, st.smallBlind);
+    this.postBlind(st, bbIdx, st.bigBlind);
+    st.turnIdx = (bbIdx + 1) % st.seats.length;
+    this.skipInactive(st);
+    st.message = `Új leosztás! Vakok: ${st.smallBlind}/${st.bigBlind}`;
+  },
+
+  postBlind(st, idx, amt) {
+    const s = st.seats[idx];
+    if (!s || s.chips <= 0) return;
+    const paid = Math.min(s.chips, amt);
+    s.chips -= paid;
+    s.bet += paid;
+    st.pot += paid;
+    if (s.chips === 0) s.allIn = true;
+  },
+
+  skipInactive(st) {
+    let guard = 0;
+    while ((st.seats[st.turnIdx].folded || st.seats[st.turnIdx].allIn) && guard < st.seats.length) {
+      st.turnIdx = (st.turnIdx + 1) % st.seats.length;
+      guard++;
+    }
+  },
+
+  onAction(room, player, action, events) {
+    const st = room.gameState;
+    if (st.phase === 'SHOWDOWN' || st.phase === 'GAME_OVER') return false;
+    const seat = st.seats[st.turnIdx];
+    if (!seat || seat.id !== player.id) return false;
+
+    if (action.type === 'fold') {
+      seat.folded = true;
+      seat.acted = true;
+      soundEv(events, 'card_deal');
+    } else if (action.type === 'check_call') {
+      const toCall = Math.max(0, st.currentBet - seat.bet);
+      const paid = Math.min(seat.chips, toCall);
+      seat.chips -= paid;
+      seat.bet += paid;
+      st.pot += paid;
+      if (seat.chips === 0) seat.allIn = true;
+      seat.acted = true;
+      soundEv(events, 'correct');
+    } else if (action.type === 'raise') {
+      const targetBet = Math.max(st.currentBet + st.bigBlind, Number(action.amount) || (st.currentBet + st.bigBlind));
+      const needed = Math.min(seat.chips, targetBet - seat.bet);
+      seat.chips -= needed;
+      seat.bet += needed;
+      st.pot += needed;
+      if (seat.bet > st.currentBet) {
+        st.currentBet = seat.bet;
+        st.seats.forEach(s => { if (s.id !== seat.id && !s.folded && !s.allIn) s.acted = false; });
+      }
+      if (seat.chips === 0) seat.allIn = true;
+      seat.acted = true;
+      soundEv(events, 'correct');
+    } else {
+      return false;
+    }
+
+    const active = st.seats.filter(s => !s.folded);
+    if (active.length === 1) {
+      active[0].chips += st.pot;
+      st.phase = 'SHOWDOWN';
+      st.showdownInfo = { winnerName: active[0].name, handName: 'Mindenki dobott', pot: st.pot };
+      st.nextHandAt = Date.now() + 3500;
+      soundEv(events, 'applause');
+      return true;
+    }
+
+    const allDone = active.every(s => (s.acted && s.bet === st.currentBet) || s.allIn);
+    if (allDone) {
+      this.advanceStreet(room, st, events);
+    } else {
+      st.turnIdx = (st.turnIdx + 1) % st.seats.length;
+      this.skipInactive(st);
+    }
+    return true;
+  },
+
+  advanceStreet(room, st, events) {
+    st.seats.forEach(s => { s.bet = 0; s.acted = false; });
+    st.currentBet = 0;
+    if (st.phase === 'PREFLOP') {
+      st.community.push(st.deck.pop(), st.deck.pop(), st.deck.pop());
+      st.phase = 'FLOP';
+      soundEv(events, 'card_deal');
+    } else if (st.phase === 'FLOP') {
+      st.community.push(st.deck.pop());
+      st.phase = 'TURN';
+      soundEv(events, 'card_deal');
+    } else if (st.phase === 'TURN') {
+      st.community.push(st.deck.pop());
+      st.phase = 'RIVER';
+      soundEv(events, 'card_deal');
+    } else {
+      // Showdown
+      const active = st.seats.filter(s => !s.folded);
+      let bestSeat = active[0];
+      let bestEval = eval7([...active[0].hand, ...st.community]);
+      for (let i = 1; i < active.length; i++) {
+        const ev = eval7([...active[i].hand, ...st.community]);
+        if (cmpScore(ev.score, bestEval.score) > 0) {
+          bestEval = ev;
+          bestSeat = active[i];
+        }
+      }
+      bestSeat.chips += st.pot;
+      st.phase = 'SHOWDOWN';
+      st.showdownInfo = { winnerName: bestSeat.name, handName: bestEval.name, pot: st.pot };
+      st.nextHandAt = Date.now() + 4500;
+      st.message = `🏆 ${bestSeat.name} nyert (${bestEval.name}) — ${st.pot.toLocaleString('hu-HU')} zseton!`;
+      soundEv(events, 'applause');
+      return;
+    }
+    st.turnIdx = (st.dealerIdx + 1) % st.seats.length;
+    this.skipInactive(st);
+  },
+
+  onTick(room, _dt, events) {
+    const st = room.gameState;
+    if (st.phase === 'SHOWDOWN' && st.nextHandAt && Date.now() >= st.nextHandAt) {
+      st.nextHandAt = null;
+      st.dealerIdx = (st.dealerIdx + 1) % st.seats.length;
+      this.startHand(st);
+      if (st.phase === 'GAME_OVER') {
+        const ranked = st.seats.slice().sort((a, b) => b.chips - a.chips);
+        room.awardChampionship('poker', "Texas Hold'em Póker", ranked.map((s, i) => ({
+          id: s.id, isTeam: false, points: Math.max(100, 600 - i * 150), label: s.name
+        })));
+        soundEv(events, 'applause');
+      }
+      return true;
+    }
+    return false;
+  },
+
+  onBotTick(room, _now, events) {
+    const st = room.gameState;
+    if (st.phase === 'SHOWDOWN' || st.phase === 'GAME_OVER') return false;
+    const seat = st.seats[st.turnIdx];
+    if (!seat?.isBot) return false;
+    const toCall = st.currentBet - seat.bet;
+    if (toCall > seat.chips * 0.6 && Math.random() < 0.5) {
+      this.onAction(room, { id: seat.id }, { type: 'fold' }, events);
+    } else {
+      this.onAction(room, { id: seat.id }, { type: 'check_call' }, events);
+    }
+    return true;
+  },
+
+  onForceNext(room, events) {
+    const st = room.gameState;
+    if (st.phase === 'SHOWDOWN') {
+      st.nextHandAt = Date.now();
+      this.onTick(room, 0, events);
+    }
+  },
+
+  getPublicState(room) {
+    const st = room.gameState;
+    return {
+      gameId: 'poker',
+      phase: st.phase,
+      seats: st.seats.map((s, idx) => ({
+        id: s.id,
+        name: s.name,
+        avatar: s.avatar,
+        chips: s.chips,
+        bet: s.bet,
+        folded: s.folded,
+        allIn: s.allIn,
+        isDealer: idx === st.dealerIdx,
+        hand: st.phase === 'SHOWDOWN' && !s.folded ? s.hand : null
+      })),
+      turnSeatId: st.seats[st.turnIdx]?.id || null,
+      community: st.community,
+      pot: st.pot,
+      currentBet: st.currentBet,
+      showdownInfo: st.showdownInfo,
+      message: st.message
+    };
+  },
+
+  getPrivateState(room, player) {
+    const st = room.gameState;
+    const seat = st.seats.find(s => s.id === player.id);
+    const toCall = seat ? Math.max(0, st.currentBet - seat.bet) : 0;
+    return {
+      isMyTurn: st.seats[st.turnIdx]?.id === player.id && st.phase !== 'SHOWDOWN',
+      hand: seat?.hand || [],
+      chips: seat?.chips || 0,
+      toCall,
+      minRaise: st.currentBet + st.bigBlind
+    };
+  }
+};
+
+module.exports = {
+  monopoly,
+  romi,
+  uno,
+  poker
+};

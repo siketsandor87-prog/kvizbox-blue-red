@@ -57,6 +57,10 @@ function getLanIp() {
   return (preferred || candidates[0])?.address || 'localhost';
 }
 
+app.get('/szilveszter', (req, res) => res.sendFile(path.join(__dirname, 'public', 'szilveszter.html')));
+app.get('/szilveszter/tv', (req, res) => res.sendFile(path.join(__dirname, 'public', 'szilveszter-tv.html')));
+app.get('/szilveszter/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'szilveszter-admin.html')));
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
@@ -1464,6 +1468,8 @@ const attachTvShows2 = require('./tvshows2-server');
 attachTvShows2(io);
 const attachParty2 = require('./party2-server');
 attachParty2(io);
+const attachSzilveszter = require('./szilveszter-server');
+attachSzilveszter(app, io, verifyAdminToken);
 
 // ==================== GAME POPULARITY & ANALYTICS API ====================
 const GAME_STATS_PATH = path.join(__dirname, 'data', 'game_stats.json');

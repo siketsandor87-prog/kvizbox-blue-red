@@ -555,6 +555,30 @@
     .gc-like-btn.liked { background: rgba(244, 63, 94, 0.25); border-color: #f43f5e; color: #fda4af; }
     .gc-stats { font-size: 0.69rem; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
 
+    /* Reserve / Archive Drawer */
+    .reserve-drawer {
+      margin-top: 24px;
+      border-radius: 22px;
+      background: rgba(11, 15, 34, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 14px 18px;
+    }
+    .reserve-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: #cbd5e1;
+    }
+    .reserve-summary:hover { color: var(--gold); }
+    .reserve-grid { margin-top: 16px; }
+
     /* Empty State */
     .empty-state {
       grid-column: 1 / -1;
@@ -746,10 +770,11 @@
         <div class="brand-title">PARTYBOX</div>
         <p class="brand-sub">52 valós idejű társas-, kártya-, kvíz- és bulijáték közvetlenül telefonról, telepítés nélkül — akár 50 főnek vagy 1 személyes bot módban!</p>
         <div class="hero-actions">
+          <button id="btn-admin-tab" class="hero-cta hero-cta-glass" type="button" style="border-color:rgba(245,158,11,0.55);color:#fde68a;">🔐 ADMIN BEJELENTKEZÉS</button>
+          <a href="/szilveszter.html" class="hero-cta hero-cta-glass" style="text-decoration:none;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📱 CSATLAKOZÁS TELEFONNAL</a>
           <button id="btn-random-game" class="hero-cta hero-cta-primary" type="button">🎲 MIT JÁTSSZUNK? (SORSOLÁS)</button>
           <button id="btn-evening-cup" class="hero-cta hero-cta-glass" type="button">🏆 ESTI BAJNOKSÁG</button>
           <button id="btn-share-qr" class="hero-cta hero-cta-glass" type="button">📲 QR MEGOSZTÁS</button>
-          <a href="/host.html" class="hero-cta hero-cta-glass" style="text-decoration:none;border-color:rgba(232,30,134,0.55);color:#f9a8d4;">🎛️ ADMIN / TV</a>
           <button id="btn-install-pwa" class="hero-cta hero-cta-glass hidden" type="button" style="border-color:rgba(120,214,36,0.55);color:#bef264;">⬇️ APP TELEPÍTÉSE</button>
         </div>
         <div class="hero-pills">
@@ -759,6 +784,30 @@
         </div>
       </div>
     </header>
+
+    <!-- ADMIN MODE BAR (visible only after Admin login) -->
+    <section id="admin-mode-bar" class="auth-card hidden" aria-label="Admin vezérlősáv" style="border:2px solid rgba(245,158,11,0.65);background:linear-gradient(135deg,rgba(245,158,11,0.16),rgba(11,15,34,0.92));">
+      <div class="auth-row">
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <div style="font-weight:900;font-size:0.98rem;color:#fde68a;">👑 ADMIN FELÜLET AKTÍV</div>
+          <div style="font-size:0.8rem;color:#e2e8f0;">A szilveszteri játékkártyák most az Admin / Játékmester központot nyitják meg (TV kivetítő, csapatbeosztás, testreszabás).</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button id="btn-admin-open-tv" class="hero-cta hero-cta-glass" type="button" style="padding:8px 14px;font-size:0.82rem;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📺 TV Kivetítő</button>
+          <a href="/szilveszter/admin" class="hero-cta" style="padding:8px 14px;font-size:0.82rem;text-decoration:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#070b19;border-color:#fde68a;">🎛️ Admin Központ</a>
+          <button id="btn-admin-logout" class="auth-btn" type="button" style="border-color:rgba(239,68,68,0.55);color:#fca5a5;">🚪 Kilépés az Admin módból</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE ACTIVE ROOMS (1-click join without code) -->
+    <section id="live-rooms-bar" class="auth-card hidden" aria-label="Aktív szobák" style="border:2px solid rgba(56,189,248,0.55);background:linear-gradient(135deg,rgba(14,165,233,0.14),rgba(11,15,34,0.92));">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="font-weight:900;font-size:0.96rem;color:#7dd3fc;">🟢 AKTÍV SZOBÁK — CSATLAKOZÁS KÓD NÉLKÜL</div>
+        <span id="live-rooms-count" style="font-size:0.76rem;font-weight:800;color:#bef264;background:rgba(120,214,36,0.15);border:1px solid rgba(120,214,36,0.4);padding:3px 10px;border-radius:999px;">0 szoba</span>
+      </div>
+      <div id="live-rooms-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;"></div>
+    </section>
 
     <!-- PROFILE / GOOGLE SIGN-IN BAR (optional, guest play always available) -->
     <section class="auth-card" aria-label="Játékos profil">
@@ -846,314 +895,194 @@
 
     <!-- GAMES GRID -->
     <main class="games-grid" id="games-grid">
-      <!-- 0. LEGYEN ÖN IS MILLIOMOS! -->
-      <a href="/milliomos.html" class="game-card" data-cat="crowd party" style="--accent:#3b82f6;">
+      <a href="/szilveszter.html?game=milliomos" data-sz-game="milliomos" class="game-card" data-card-id="sz_milliomos" data-cat="crowd party quiz" style="--accent:#3b82f6;">
         <div class="gc-top">
           <div class="gc-icon">💰</div>
           <div>
             <div class="gc-title">LEGYEN ÖN IS MILLIOMOS!</div>
-            <p class="gc-desc">15 kérdés az 50 millióért! 2–4 fős csapatok (akár 20–30 fő), élő csapatszavazás, Felező, Közönség és Telefonos segítség.</p>
+            <p class="gc-desc">15 szint az 50 millióért! SVG hatszögek, 4 működő segítség (Felező, Közönség, Telefon, Csere) és árnyék-tippelés.</p>
           </div>
         </div>
         <div class="gc-bottom">
           <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
-            <span class="gc-badge">Csapat &amp; Szóló TV Show</span>
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">TV Show • 1–30 fő</span>
           </div>
           <span class="gc-play">INDÍTÁS →</span>
         </div>
       </a>
 
-      <!-- 0b. SZERENCSEKERÉK -->
-      <a href="/szerencsekerek.html" class="game-card" data-cat="crowd party" style="--accent:#10b981;">
-        <div class="gc-top">
-          <div class="gc-icon">🎡</div>
-          <div>
-            <div class="gc-title">SZERENCSEKERÉK</div>
-            <p class="gc-desc">Pörgesd meg a csillogó kereket, tippelj betűket, vegyél magánhangzót és fejtsd meg a magyar közmondásokat, filmeket!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
-            <span class="gc-badge">Animált kerék &amp; Csapatok</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 0c. ÁLL AZ ALKU! -->
-      <a href="/allazalku.html" class="game-card" data-cat="crowd party" style="--accent:#f59e0b;">
-        <div class="gc-top">
-          <div class="gc-icon">💼</div>
-          <div>
-            <div class="gc-title">ÁLL AZ ALKU!</div>
-            <p class="gc-desc">22 ezüst táska 1 Ft-tól 50 millióig! Minden vendég őriz egy táskát, a Bankár hívásánál pedig élőben szavaztok!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
-            <span class="gc-badge">22 táska &amp; Bankár</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 0d. MARADJ TALPON! -->
-      <a href="/maradjtalpon.html" class="game-card" data-cat="crowd party" style="--accent:#06b6d4;">
-        <div class="gc-top">
-          <div class="gc-icon">⏱️</div>
-          <div>
-            <div class="gc-title">MARADJ TALPON!</div>
-            <p class="gc-desc">Villámgyors hiányos betűs párbajkvíz a csapóajtók fölött! 20 mp óra, 2 passz — aki kifut az időből, leesik!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–25 fő</span>
-            <span class="gc-badge">Csapóajtó Párbaj</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 0e. 100-BÓL 1 / CSALÁDI VISZÁLY -->
-      <a href="/feud.html" class="game-card" data-cat="crowd party" style="--accent:#2563eb;">
-        <div class="gc-top">
-          <div class="gc-icon">👨‍👩‍👧‍👦</div>
-          <div>
-            <div class="gc-title">100-BÓL 1 (CSALÁDI VISZÁLY)</div>
-            <p class="gc-desc">Megkérdeztünk 100 embert! Tippeljétek meg a 6 leggyakoribb magyar választ — 3 X után az ellenfél rabolhat!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
-            <span class="gc-badge">2–4 csapat &amp; Rablás</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 0f. KOCKÁZAT / JEOPARDY! -->
-      <a href="/jeopardy.html" class="game-card" data-cat="crowd party" style="--accent:#4f46e5;">
-        <div class="gc-top">
-          <div class="gc-icon">🧩</div>
-          <div>
-            <div class="gc-title">KOCKÁZAT / JEOPARDY!</div>
-            <p class="gc-desc">5 témakör × 5 pontérték (100 → 500 pt) és rejtett Napi Duplázó! Válasszatok mezőt 2–4 csapatban vagy szólóban.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
-            <span class="gc-badge">5×5 TV Kvíztábla</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 0g. ÉNEKELD TOVÁBB! -->
-      <a href="/lyrics.html" class="game-card" data-cat="crowd party" style="--accent:#d946ef;">
-        <div class="gc-top">
-          <div class="gc-icon">🎶</div>
-          <div>
-            <div class="gc-title">ÉNEKELD TOVÁBB!</div>
-            <p class="gc-desc">Ismert magyar és külföldi bulislágerek! Folytasd a dalszöveget időre — akár 30 fővel egyszerre!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
-            <span class="gc-badge">Sláger &amp; Buli</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 0h. MENNYIBE KERÜL? -->
-      <a href="/priceisright.html" class="game-card" data-cat="crowd party" style="--accent:#16a34a;">
-        <div class="gc-top">
-          <div class="gc-icon">💰</div>
-          <div>
-            <div class="gc-title">MENNYIBE KERÜL?</div>
-            <p class="gc-desc">Tippeld meg meglepő luxustárgyak és kütyük árát Ft-ban — aki legközelebb van alulról (nem lő fölé!), nyer!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
-            <span class="gc-badge">Ártippelő Show</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 0i. TITKOS KANCELLÁR -->
-      <a href="/kancellar.html" class="game-card" data-cat="crowd party" style="--accent:#dc2626;">
-        <div class="gc-top">
-          <div class="gc-icon">🔍</div>
-          <div>
-            <div class="gc-title">TITKOS KANCELLÁR</div>
-            <p class="gc-desc">Secret Hitler magyarul: Reformerek vs. Szabotőrök + a Titkos Kancellár! Törvényhozás, szavazás és hatalmas blöffök.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–12 fő</span>
-            <span class="gc-badge">Titkos szerepek</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 0j. CSAK EGY SZÓ! (JUST ONE) -->
-      <a href="/justone.html" class="game-card" data-cat="crowd party" style="--accent:#14b8a6;">
-        <div class="gc-top">
-          <div class="gc-icon">🧠</div>
-          <div>
-            <div class="gc-title">CSAK EGY SZÓ! (JUST ONE)</div>
-            <p class="gc-desc">Kooperatív zseniális partijáték: írjatok 1-1 segítő szót a kitalálónak — de az azonos szavak megsemmisülnek!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 1–25 fő</span>
-            <span class="gc-badge">Kooperatív Buli</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 1. HONFOGLALÓ -->
-      <a href="/honfoglalo.html" class="game-card" data-cat="crowd party" style="--accent:#f59e0b;">
+      <a href="/szilveszter.html?game=honfoglalo" data-sz-game="honfoglalo" class="game-card" data-card-id="sz_honfoglalo" data-cat="crowd strategy quiz" style="--accent:#f59e0b;">
         <div class="gc-top">
           <div class="gc-icon">🏰</div>
           <div>
             <div class="gc-title">HONFOGLALÓ</div>
-            <p class="gc-desc">Hódítsd meg Magyarország 19 megyéjét! Tippelős területfoglalás, kvízpárbajok és várostrom 2–4 csapatban.</p>
+            <p class="gc-desc">19 megyés antik térkép, 3 tornyos várak, ágyúgolyó-ostrom, pezsgőbónuszok és élő eredményfelfedés!</p>
           </div>
         </div>
         <div class="gc-bottom">
           <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
-            <span class="gc-badge">Magyarország térkép</span>
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">TV Show • 2–25+ fő</span>
           </div>
           <span class="gc-play">INDÍTÁS →</span>
         </div>
       </a>
 
-      <!-- 2. SZ@R DÖNTÉSEK -->
-      <a href="/badchoices.html" class="game-card" data-cat="crowd party" style="--accent:#eab308;">
+      <a href="/szilveszter.html?game=szerencsekerek" data-sz-game="szerencsekerek" class="game-card" data-card-id="sz_szerencsekerek" data-cat="crowd party quiz" style="--accent:#10b981;">
         <div class="gc-top">
-          <div class="gc-icon">💩</div>
+          <div class="gc-icon">🎡</div>
           <div>
-            <div class="gc-title">SZ@R DÖNTÉSEK</div>
-            <p class="gc-desc">Válassz kínos kérdéskártyát, célozz be egy barátodat, tegyél duplázó tétet — közben a többiek is tippelnek!</p>
+            <div class="gc-title">SZERENCSEKERÉK</div>
+            <p class="gc-desc">24 cikkelyes fizikai kerék, 3D-s betűforgató tábla, 200 magyar feladvány, Duplázó és Rablás mezők!</p>
           </div>
         </div>
         <div class="gc-bottom">
           <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
-            <span class="gc-badge gc-badge-pink">18+ opció</span>
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">TV Show • 1–30 fő</span>
           </div>
           <span class="gc-play">INDÍTÁS →</span>
         </div>
       </a>
 
-      <!-- 3. AKI HÜLYE, HALJON MEG! -->
-      <a href="/dumbdeath.html" class="game-card" data-cat="crowd party" style="--accent:#f43f5e;">
+      <a href="/szilveszter.html?game=all_az_alku" data-sz-game="all_az_alku" class="game-card" data-card-id="sz_all_az_alku" data-cat="crowd party" style="--accent:#f59e0b;">
         <div class="gc-top">
-          <div class="gc-icon">💀</div>
+          <div class="gc-icon">💼</div>
           <div>
-            <div class="gc-title">AKI HÜLYE, HALJON MEG!</div>
-            <p class="gc-desc">Abszurd katasztrófák! Írd le a túlélési tervedet — a társaság megszavazza a leghülyébb ötletet, aki életet veszít!</p>
+            <div class="gc-title">ÁLL AZ ALKU!</div>
+            <p class="gc-desc">22 fémfényű ezüst aktatáska, táskaőr blöffök a vendégek telefonján és feszült Bankár hívások!</p>
           </div>
         </div>
         <div class="gc-bottom">
           <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
-            <span class="gc-badge">Fekete humor</span>
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">TV Show • 1–30 fő</span>
           </div>
           <span class="gc-play">INDÍTÁS →</span>
         </div>
       </a>
 
-      <!-- 4. MUTYIBÓL A DUTYIBA -->
-      <a href="/mutyi.html" class="game-card" data-cat="crowd party" style="--accent:#38bdf8;">
+      <a href="/szilveszter.html?game=maradj_talpon" data-sz-game="maradj_talpon" class="game-card" data-card-id="sz_maradj_talpon" data-cat="crowd party quiz" style="--accent:#06b6d4;">
         <div class="gc-top">
-          <div class="gc-icon">🚓</div>
+          <div class="gc-icon">⏱️</div>
           <div>
-            <div class="gc-title">MUTYIBÓL A DUTYIBA</div>
-            <p class="gc-desc">Gyanús közbeszerzések! Mutyizol a nagy pénzért, felnyomod a többieket a NAV-nál, vagy tiszta maradsz?</p>
+            <div class="gc-title">MARADJ TALPON!</div>
+            <p class="gc-desc">Kör alakú stúdióaréna, 20 másodperces hiányos betűs párbajok és látványos csapóajtó-zuhanás!</p>
           </div>
         </div>
         <div class="gc-bottom">
           <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
-            <span class="gc-badge">Taktika &amp; Razzia</span>
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">TV Show • 2–25+ fő</span>
           </div>
           <span class="gc-play">INDÍTÁS →</span>
         </div>
       </a>
 
-      <!-- 5. 20 MÁSODPERC TOTÁLKÁOSZ -->
-      <a href="/chaos.html" class="game-card" data-cat="crowd party" style="--accent:#facc15;">
+      <a href="/szilveszter.html?game=monopoly" data-sz-game="monopoly" class="game-card" data-card-id="sz_monopoly" data-cat="classic crowd" style="--accent:#22c55e;">
+        <div class="gc-top">
+          <div class="gc-icon">🎩</div>
+          <div>
+            <div class="gc-title">MONOPOLY SZILVESZTER</div>
+            <p class="gc-desc">28 mezős tábla, 3D dobókocka, házak és szállodák, gyorsított kezdés, élő árverés és kereskedés!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">Társas • 2–20+ fő</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <a href="/szilveszter.html?game=romi" data-sz-game="romi" class="game-card" data-card-id="sz_romi" data-cat="cards classic" style="--accent:#16a34a;">
+        <div class="gc-top">
+          <div class="gc-icon">🃏</div>
+          <div>
+            <div class="gc-title">RÖMI (106 LAP)</div>
+            <p class="gc-desc">Valódi 106 lapos pakli (2 Jokerrel), kaszinó posztóasztal, legyező-kéz és 51 pontos nyitás!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">Kártya • 2–12 fő</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <a href="/szilveszter.html?game=uno" data-sz-game="uno" class="game-card" data-card-id="sz_uno" data-cat="cards party crowd" style="--accent:#ef4444;">
+        <div class="gc-top">
+          <div class="gc-icon">🌈</div>
+          <div>
+            <div class="gc-title">UNO KÁOSZ</div>
+            <p class="gc-desc">Halmozható +2/+4 lapok, dinamikus színváltós háttér, valódi UNO! és Lebuktatás gomb!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">Kártya • 2–20+ fő</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <a href="/szilveszter.html?game=poker" data-sz-game="poker" class="game-card" data-card-id="sz_poker" data-cat="cards strategy" style="--accent:#a855f7;">
+        <div class="gc-top">
+          <div class="gc-icon">♠️</div>
+          <div>
+            <div class="gc-title">TEXAS HOLD'EM PÓKER</div>
+            <p class="gc-desc">Mahagóni pókerasztal, telefonos kártyaleső (peek) gesztus, licitcsúszka és automatikus kiértékelés!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">Kaszinó • 2–18 fő</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <a href="/szilveszter.html?game=activity" data-sz-game="activity" class="game-card" data-card-id="sz_activity" data-cat="party crowd" style="--accent:#ec4899;">
+        <div class="gc-top">
+          <div class="gc-icon">🎨</div>
+          <div>
+            <div class="gc-title">ACTIVITY ÉLŐ RAJZPADDAL</div>
+            <p class="gc-desc">Valós idejű HTML5 élő rajzpad (telefonról a TV-re), égő kanócú bomba és utolsó 10 mp-es rablás!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">Bulijáték • 2–25+ fő</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+      <a href="/szilveszter.html?game=kvizbox" data-sz-game="kvizbox" class="game-card" data-card-id="sz_kvizbox" data-cat="crowd party quiz" style="--accent:#ef4444;">
         <div class="gc-top">
           <div class="gc-icon">⚡</div>
           <div>
-            <div class="gc-title">20 MP TOTÁLKÁOSZ</div>
-            <p class="gc-desc">Piros vs. Kék csapat! 20 másodperces sakkóra, pörgős bulifeladatok — akinek előbb lejár az ideje, veszít!</p>
+            <div class="gc-title">KVÍZBOX SZILVESZTERI KÁOSZ</div>
+            <p class="gc-desc">Arcade kabinet, Dupla vagy semmi, Pontrablás, Tükörkép (fejjel lefelé gombok) és Vaksötét módosítók!</p>
           </div>
         </div>
         <div class="gc-bottom">
           <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 2–30+ fő</span>
-            <span class="gc-badge">Csapatkáosz</span>
+            <span class="gc-badge gc-badge-hot">🥂 SZILVESZTERI</span>
+            <span class="gc-badge">Bulijáték • 1–30+ fő</span>
           </div>
           <span class="gc-play">INDÍTÁS →</span>
         </div>
       </a>
 
-      <!-- 6. MAFFIA / VÉRFARKAS -->
-      <a href="/mafia.html" class="game-card" data-cat="crowd party" style="--accent:#dc2626;">
-        <div class="gc-top">
-          <div class="gc-icon">🐺</div>
-          <div>
-            <div class="gc-title">MAFFIA / VÉRFARKAS</div>
-            <p class="gc-desc">Alszik a város — moderátor nélkül! Titkos szerepek (Maffia, Orvos, Nyomozó, Civil), éjszakai akciók és szavazás.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 4–30 fő</span>
-            <span class="gc-badge">Szerepjáték</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 7. IGAZ VAGY KAMU? -->
-      <a href="/truth.html" class="game-card" data-cat="crowd party" style="--accent:#a855f7;">
-        <div class="gc-top">
-          <div class="gc-icon">🎤</div>
-          <div>
-            <div class="gc-title">IGAZ VAGY KAMU?</div>
-            <p class="gc-desc">Hazugságvizsgáló! A mesélő titokban kapja meg, hogy igazat mondjon vagy kamuzzon — a társaság szavaz!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
-            <span class="gc-badge">Sztorizós</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 8. KVIZBOX -->
-      <a href="/kvizbox.html" class="game-card" data-cat="crowd party" style="--accent:#38bdf8;">
+<a href="/kvizbox.html" class="game-card" data-cat="crowd party" style="--accent:#38bdf8;">
         <div class="gc-top">
           <div class="gc-icon">🔴🔵</div>
           <div>
@@ -1170,698 +1099,7 @@
         </div>
       </a>
 
-      <!-- 2. BINGÓ -->
-      <a href="/bingo.html" class="game-card" data-cat="crowd" style="--accent:#facc15;">
-        <div class="gc-top">
-          <div class="gc-icon">🎱</div>
-          <div>
-            <div class="gc-title">SZILVESZTERI BINGÓ</div>
-            <p class="gc-desc">Minden vendég egyedi 5×5-ös szelvényt kap a telefonjára. Kézi vagy automata húzás, azonnali ellenőrzés!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">20–50+ fő</span>
-            <span class="gc-badge">Késők is csatlakozhatnak</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 3. TÖBBSÉG NYER -->
-      <a href="/majority.html" class="game-card" data-cat="crowd party" style="--accent:#78d624;">
-        <div class="gc-top">
-          <div class="gc-icon">🐮</div>
-          <div>
-            <div class="gc-title">TÖBBSÉG NYER!</div>
-            <p class="gc-desc">Gondolkodj úgy, mint a többség! A legnépszerűbb válasz +1 pontot ér, a legkisebb kisebbség kapja a 🐮 Különcöt.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-hot">20–50+ fő</span>
-            <span class="gc-badge">Think &amp; Drink</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 4. ACTIVITY -->
-      <a href="/activity.html" class="game-card" data-cat="crowd party" style="--accent:#e81e86;">
-        <div class="gc-top">
-          <div class="gc-icon">🎨</div>
-          <div>
-            <div class="gc-title">ACTIVITY</div>
-            <p class="gc-desc">Mutogatás, rajzolás, körülírás 430 magyar feladvánnyal (Klasszikus, Buli, 18+ csomagok) akár 6 csapatban!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge gc-badge-pink">6 csapatig</span>
-            <span class="gc-badge">4–30+ fő</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 5. KÉM -->
-      <a href="/spy.html" class="game-card" data-cat="crowd party" style="--accent:#94a3b8;">
-        <div class="gc-top">
-          <div class="gc-icon">🕵️</div>
-          <div>
-            <div class="gc-title">KÉM A TÁRSASÁGBAN</div>
-            <p class="gc-desc">Mindenki tudja a titkos helyszínt — kivéve a Kémet! Kérdezzetek körbe és leplezzétek le szavazással.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge">3–30 fő</span>
-            <span class="gc-badge">1–4 Kém</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 6. BLÖFF-MESTER -->
-      <a href="/bluff.html" class="game-card" data-cat="crowd party" style="--accent:#a855f7;">
-        <div class="gc-top">
-          <div class="gc-icon">🤥</div>
-          <div>
-            <div class="gc-title">BLÖFF-MESTER</div>
-            <p class="gc-desc">Írj hihető kamuválaszt furcsa tényekhez, verd át a többieket és találd el az igazi megoldást!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge">3–30 fő</span>
-            <span class="gc-badge">Kreatív</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 7. RAJZLÁNC -->
-      <a href="/chain.html" class="game-card" data-cat="party" style="--accent:#06b6d4;">
-        <div class="gc-top">
-          <div class="gc-icon">🎨📞</div>
-          <div>
-            <div class="gc-title">RAJZLÁNC</div>
-            <p class="gc-desc">Írj egy vicces mondatot, a következő lerajzolja, a harmadik megtippeli — a végén hatalmas nevetés!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge">3–16 fő</span>
-            <span class="gc-badge">Rajzolós</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 8. KI TENNÉ MEG LEGINKÁBB -->
-      <a href="/mostlikely.html" class="game-card" data-cat="crowd party" style="--accent:#f59e0b;">
-        <div class="gc-top">
-          <div class="gc-icon">👉</div>
-          <div>
-            <div class="gc-title">KI TENNÉ MEG LEGINKÁBB?</div>
-            <p class="gc-desc">Titkos szavazás a barátokra vicces és opcionális 18+ kérdésekkel — ki nyeri a legtöbb voksot?</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge">2–30 fő</span>
-            <span class="gc-badge gc-badge-pink">18+ opció</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 9. KETYEGŐ BOMBA -->
-      <a href="/bomb.html" class="game-card" data-cat="crowd party" style="--accent:#ef4444;">
-        <div class="gc-top">
-          <div class="gc-icon">💣</div>
-          <div>
-            <div class="gc-title">KETYEGŐ BOMBA</div>
-            <p class="gc-desc">Mondj gyorsan egy szót a témához és add tovább a bombát, mielőtt a kezedben felrobban!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge">2–30 fő</span>
-            <span class="gc-badge">Gyors szólánc</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 10. PÓKER -->
-      <a href="/poker.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
-        <div class="gc-top">
-          <div class="gc-icon">🃏</div>
-          <div>
-            <div class="gc-title">TEXAS HOLD'EM PÓKER</div>
-            <p class="gc-desc">Közös asztal, privát lapok a telefonodon, vakok, all-in, visszavásárlás és TV/Kivetítő mód.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge">2–8 fő</span>
-            <span class="gc-badge">TV mód</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 18. RÖMI -->
-      <a href="/rummy.html" class="game-card" data-cat="cards" style="--accent:#6366f1;">
-        <div class="gc-top">
-          <div class="gc-icon">🎴</div>
-          <div>
-            <div class="gc-title">RÖMI</div>
-            <p class="gc-desc">Klasszikus 106 lapos Römi 2 Jokerrel, sorok és terc-ek lerakásával, felrakással és pontszámítással.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges">
-            <span class="gc-badge">2–6 fő</span>
-            <span class="gc-badge">106 lap + Joker</span>
-          </div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 19. MEMEKIRÁLY -->
-      <a href="/meme.html" class="game-card" data-cat="crowd party" style="--accent:#ec4899;">
-        <div class="gc-top">
-          <div class="gc-icon">🃏</div>
-          <div>
-            <div class="gc-title">MEMEKIRÁLY</div>
-            <p class="gc-desc">Írj a legpoénosabb feliratot vicces helyzetképekhez — a társaság megszavazza a kör Memekirályát!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 3–30 fő</span><span class="gc-badge">Kreatív</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 20. FEKETE LAPOK -->
-      <a href="/cah.html" class="game-card" data-cat="crowd party cards" style="--accent:#e2e8f0;">
-        <div class="gc-top">
-          <div class="gc-icon">⚫</div>
-          <div>
-            <div class="gc-title">FEKETE LAPOK (CAH)</div>
-            <p class="gc-desc">Kíméletlenül vicces mondatkiegészítős kártyajáték normál és 18+ csomaggal, forgó bíróval!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 3–20 fő</span><span class="gc-badge gc-badge-pink">18+ opció</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 21. TABU -->
-      <a href="/tabu.html" class="game-card" data-cat="crowd party" style="--accent:#facc15;">
-        <div class="gc-top">
-          <div class="gc-icon">🤐</div>
-          <div>
-            <div class="gc-title">TABU (TILTOTT SZAVAK)</div>
-            <p class="gc-desc">Magyarázd körül a szót az 5 tiltott szó kimondása nélkül — az ellenfél figyeli a BÚÚ gombot!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 4–30 fő</span><span class="gc-badge">2 csapat + 🎲</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 22. KAMÉLEON -->
-      <a href="/chameleon.html" class="game-card" data-cat="crowd party" style="--accent:#22c55e;">
-        <div class="gc-top">
-          <div class="gc-icon">🎭</div>
-          <div>
-            <div class="gc-title">KAMÉLEON</div>
-            <p class="gc-desc">16 rokon szó a táblán — mindenki tudja a titkos szót, kivéve a Kaméleont! 1 utalás és leleplezés.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 3–20 fő</span><span class="gc-badge">Szóháló</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 23. HULLÁMHOSSZ -->
-      <a href="/wavelength.html" class="game-card" data-cat="crowd party" style="--accent:#a855f7;">
-        <div class="gc-top">
-          <div class="gc-icon">📈</div>
-          <div>
-            <div class="gc-title">HULLÁMHOSSZ</div>
-            <p class="gc-desc">A Médium titkos zónát lát egy skálán és utalást ad — a csapatnak el kell találnia a pontos helyet!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 4–30 fő</span><span class="gc-badge">2 csapat + 🎲</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 24. POÉNPÁRBAJ -->
-      <a href="/quiplash.html" class="game-card" data-cat="crowd party" style="--accent:#f97316;">
-        <div class="gc-top">
-          <div class="gc-icon">🔥</div>
-          <div>
-            <div class="gc-title">POÉNPÁRBAJ (QUIPLASH)</div>
-            <p class="gc-desc">1v1 poéncsata ugyanarra az őrült kérdésre — a teljes 20–30 fős közönség szavaz a győztesre!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 3–30 fő</span><span class="gc-badge">Párbaj</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 25. FEDŐNEVEK -->
-      <a href="/codenames.html" class="game-card" data-cat="crowd party cards" style="--accent:#ef4444;">
-        <div class="gc-top">
-          <div class="gc-icon">🕵️‍♂️</div>
-          <div>
-            <div class="gc-title">FEDŐNEVEK (CODENAMES)</div>
-            <p class="gc-desc">25 kártya, 2 csapat, 2 Kémfőnök! Találjátok meg a saját szavaitokat, de kerüljétek a Bérgyilkost!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 4–30 fő</span><span class="gc-badge">2 csapat + 🎲</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 26. ROBBANÓ CICÁK -->
-      <a href="/kittens.html" class="game-card" data-cat="cards" style="--accent:#f43f5e;">
-        <div class="gc-top">
-          <div class="gc-icon">💣</div>
-          <div>
-            <div class="gc-title">ROBBANÓ CICÁK</div>
-            <p class="gc-desc">Húzz a pakliból és ne robbanj fel! Hatástalanító, Támadás, Kihagyás, Jövőbe látás és Keverés!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–8 fő</span><span class="gc-badge">Kártya</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 27. CINKELT KOCKÁK -->
-      <a href="/perudo.html" class="game-card" data-cat="cards" style="--accent:#eab308;">
-        <div class="gc-top">
-          <div class="gc-icon">💰</div>
-          <div>
-            <div class="gc-title">CINKELT KOCKÁK (PERUDO)</div>
-            <p class="gc-desc">5 titkos kocka mindenkinél! Licitálj az asztal kockáira vagy kiáltsd be, hogy KAMU!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–12 fő</span><span class="gc-badge">Blöff &amp; Kocka</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 28. SZABOTŐRÖK -->
-      <a href="/saboteur.html" class="game-card" data-cat="cards party" style="--accent:#dc2626;">
-        <div class="gc-top">
-          <div class="gc-icon">🏛️</div>
-          <div>
-            <div class="gc-title">SZABOTŐRÖK (POLITIKA)</div>
-            <p class="gc-desc">Titkos frakciók: 5 Reform vs. 6 Káosz törvény! Kormány-szavazás, bizalom és hátba szúrás.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 4–16 fő</span><span class="gc-badge">Taktika</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 29. VESZÉLYES LICIT -->
-      <a href="/auction.html" class="game-card" data-cat="cards" style="--accent:#38bdf8;">
-        <div class="gc-top">
-          <div class="gc-icon">⚖️</div>
-          <div>
-            <div class="gc-title">VESZÉLYES LICIT</div>
-            <p class="gc-desc">Licitálj luxuscikkekre 100M Ft-ból — de aki a legkevesebb pénzzel marad a végén, KIESIK!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–10 fő</span><span class="gc-badge">Árverés</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 30. UNO / SOLO -->
-      <a href="/uno.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
-        <div class="gc-top">
-          <div class="gc-icon">🌈</div>
-          <div>
-            <div class="gc-title">UNO / SOLO</div>
-            <p class="gc-desc">A klasszikus +2, +4, Irányváltó, Kimaradsz és Színválasztó színes kártyajáték telefonon!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–10 fő</span><span class="gc-badge">Klasszikus</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 31. KOCKAPÓKER / YAHTZEE -->
-      <a href="/yahtzee.html" class="game-card" data-cat="crowd cards" style="--accent:#f59e0b;">
-        <div class="gc-top">
-          <div class="gc-icon">🎲</div>
-          <div>
-            <div class="gc-title">KOCKAPÓKER / YAHTZEE</div>
-            <p class="gc-desc">5 kocka, 3 dobás, Full, Sor, Kockapóker (50 pt)! Egyidejű bajnokság élő ranglistával.</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span><span class="gc-badge">Kockabajnokság</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 32. ORSZÁG-VÁROS -->
-      <a href="/orszagvaros.html" class="game-card" data-cat="crowd party" style="--accent:#06b6d4;">
-        <div class="gc-top">
-          <div class="gc-icon">🔤</div>
-          <div>
-            <div class="gc-title">ORSZÁG-VÁROS VILLÁM</div>
-            <p class="gc-desc">Véletlen betű, 60 másodperc, 7 kategória — automatikus pontozás (egyedi +10, egyező +5)!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span><span class="gc-badge">Villámjáték</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 33. SLÁGER-IDŐVONAL -->
-      <a href="/timeline.html" class="game-card" data-cat="crowd party" style="--accent:#c084fc;">
-        <div class="gc-top">
-          <div class="gc-icon">🎵</div>
-          <div>
-            <div class="gc-title">SLÁGER-IDŐVONAL</div>
-            <p class="gc-desc">Híres magyar és külföldi slágerek, ikonikus filmek — tippeld meg pontosan a megjelenési évüket!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge">2–30+ fő</span><span class="gc-badge">Zene &amp; Film</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 34. MONOPOLY -->
-      <a href="/monopoly.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
-        <div class="gc-top">
-          <div class="gc-icon">🎩</div>
-          <div>
-            <div class="gc-title">MONOPOLY (INGATLANBÁRÓ)</div>
-            <p class="gc-desc">24 magyar mező, telkek vásárlása, házak &amp; szállodák építése, bérleti díjak, Szerencsekártyák és Börtön!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Táblajáték</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 35. CATAN -->
-      <a href="/catan.html" class="game-card" data-cat="cards" style="--accent:#eab308;">
-        <div class="gc-top">
-          <div class="gc-icon">🏝️</div>
-          <div>
-            <div class="gc-title">CATAN TELEPESEI</div>
-            <p class="gc-desc">19 nyersanyagmező, 🪵🧱🌾🐑⛰️ termelés, utak, falvak, városok, Rabló és 3:1 banki csere 10 GP-ig!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Stratégia</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 36. TICKET TO RIDE -->
-      <a href="/ttr.html" class="game-card" data-cat="cards" style="--accent:#ef4444;">
-        <div class="gc-top">
-          <div class="gc-icon">🚂</div>
-          <div>
-            <div class="gc-title">TICKET TO RIDE EURÓPA</div>
-            <p class="gc-desc">Gyűjts színes vonatkártyákat, foglalj el európai vasútvonalakat és teljesítsd a titkos céljegyeidet!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–5 fő</span><span class="gc-badge">Vasút</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 37. RIZIKÓ -->
-      <a href="/risk.html" class="game-card" data-cat="cards" style="--accent:#f97316;">
-        <div class="gc-top">
-          <div class="gc-icon">🌍</div>
-          <div>
-            <div class="gc-title">RIZIKÓ (VILÁGHÓDÍTÁS)</div>
-            <p class="gc-desc">18 terület, 6 kontinensbónusz, hadseregek toborzása és kockás hódító csaták a világuralomért!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Hódítás</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 38. BANG! -->
-      <a href="/bang.html" class="game-card" data-cat="cards party" style="--accent:#dc2626;">
-        <div class="gc-top">
-          <div class="gc-icon">🤠</div>
-          <div>
-            <div class="gc-title">BANG! (VADNYUGAT)</div>
-            <p class="gc-desc">Seriff, Bandita, Renegát, Helyettes! Lőj BANG!-gel, védd ki Nem talált!-tal, gyógyulj Sörrel vagy Gatlinggal!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–7 fő</span><span class="gc-badge">Szerepes</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 39. KING OF TOKYO -->
-      <a href="/tokyo.html" class="game-card" data-cat="cards party" style="--accent:#a855f7;">
-        <div class="gc-top">
-          <div class="gc-icon">🦖</div>
-          <div>
-            <div class="gc-title">KING OF TOKYO</div>
-            <p class="gc-desc">Óriásszörnyek csatája! 6 kocka, 3 dobás, Tokió elfoglalása és ⚡ Szuperképességek 20 GP-ig!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Szörnycsata</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 40. TORPEDÓ PRO -->
-      <a href="/battleship.html" class="game-card" data-cat="cards" style="--accent:#0ea5e9;">
-        <div class="gc-top">
-          <div class="gc-icon">⚓</div>
-          <div>
-            <div class="gc-title">TORPEDÓ PRO</div>
-            <p class="gc-desc">10×10-es tengeri flottacsata 5 hadihajóval, 📡 Radar 3×3 szkenneléssel és 💣 Szőnyegbombázással!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge">1–2 fő</span><span class="gc-badge">Flotta</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 41. KI NEVET A VÉGÉN? -->
-      <a href="/ludo.html" class="game-card" data-cat="cards party" style="--accent:#ef4444;">
-        <div class="gc-top">
-          <div class="gc-icon">🏃</div>
-          <div>
-            <div class="gc-title">KI NEVET A VÉGÉN?</div>
-            <p class="gc-desc">A klasszikus Ludo: 4 bábu, 6-os dobás, kiütés és célba érés 2–4 játékossal vagy botokkal!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Klasszikus</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 42. CLUEDO -->
-      <a href="/cluedo.html" class="game-card" data-cat="cards party" style="--accent:#a855f7;">
-        <div class="gc-top">
-          <div class="gc-icon">🔍</div>
-          <div>
-            <div class="gc-title">CLUEDO (KI A GYILKOS?)</div>
-            <p class="gc-desc">Nyomozós klasszikus: gyanúsítás, titkos cáfolatok, nyomozói napló és végső vád! (2–6 fő)</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Nyomozás</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 43. SCRABBLE -->
-      <a href="/scrabble.html" class="game-card" data-cat="cards" style="--accent:#eab308;">
-        <div class="gc-top">
-          <div class="gc-icon">🔤</div>
-          <div>
-            <div class="gc-title">SCRABBLE SZÓKIRAKÓ</div>
-            <p class="gc-desc">Magyar betűlapkák, 11×11-es tábla, 2× és 3× bónuszmezők — ki rakja ki a legerősebb szavakat?</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Szójáték</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 44. SAKK -->
-      <a href="/chess.html" class="game-card" data-cat="cards" style="--accent:#e2e8f0;">
-        <div class="gc-top">
-          <div class="gc-icon">♟️</div>
-          <div>
-            <div class="gc-title">ONLINE VILLÁMSAKK</div>
-            <p class="gc-desc">Teljes 8×8-as sakktábla szabályos lépésekkel és 5–5 perces sakkórával! (1–2 fő)</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–2 fő</span><span class="gc-badge">Sakkóra</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 45. CONNECT 4 -->
-      <a href="/connect4.html" class="game-card" data-cat="cards" style="--accent:#3b82f6;">
-        <div class="gc-top">
-          <div class="gc-icon">🔴🟡</div>
-          <div>
-            <div class="gc-title">CONNECT 4</div>
-            <p class="gc-desc">Villámgyors 1v1 taktikai csata leeső korongokkal — 4 egy sorban nyer!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–2 fő</span><span class="gc-badge">Logikai</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 46. MASTERMIND -->
-      <a href="/mastermind.html" class="game-card" data-cat="crowd cards" style="--accent:#ec4899;">
-        <div class="gc-top">
-          <div class="gc-icon">🧩</div>
-          <div>
-            <div class="gc-title">MASTERMIND KÓDTÖRŐ</div>
-            <p class="gc-desc">Titkos 4 színű kód feltörése ⚫/⚪ visszajelzésekből — 1-től 20 főig gyorsasági versenyben!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–20 fő</span><span class="gc-badge">Logika</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 47. SPLENDOR -->
-      <a href="/splendor.html" class="game-card" data-cat="cards" style="--accent:#38bdf8;">
-        <div class="gc-top">
-          <div class="gc-icon">💎</div>
-          <div>
-            <div class="gc-title">SPLENDOR</div>
-            <p class="gc-desc">Drágakő-zsetonok, állandó kedvezményt adó fejlődőkártyák és Nemesek 15 Győzelmi Pontig!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Stratégia</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 48. AZUL -->
-      <a href="/azul.html" class="game-card" data-cat="cards" style="--accent:#14b8a6;">
-        <div class="gc-top">
-          <div class="gc-icon">🎨</div>
-          <div>
-            <div class="gc-title">AZUL CSEMPEMESTER</div>
-            <p class="gc-desc">Közös gyárakból színes csempék gyűjtése, 5×5-ös fal kirakása és mínuszpontok elkerülése!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Mintázat</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 49. CARCASSONNE -->
-      <a href="/carcassonne.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
-        <div class="gc-top">
-          <div class="gc-icon">🏰</div>
-          <div>
-            <div class="gc-title">CARCASSONNE</div>
-            <p class="gc-desc">Közös középkori térkép építése Városokból, Utakból és Kolostorokból — összeérő bónuszpontokkal!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–5 fő</span><span class="gc-badge">Lapkázós</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 50. DOBBLE -->
-      <a href="/dobble.html" class="game-card" data-cat="crowd party" style="--accent:#facc15;">
-        <div class="gc-top">
-          <div class="gc-icon">👁️</div>
-          <div>
-            <div class="gc-title">DOBBLE VILLÁMSZEM</div>
-            <p class="gc-desc">Két kártyán mindig pontosan 1 közös szimbólum van — ki nyom rá leghamarabb? Akár 30+ fő!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–30+ fő</span><span class="gc-badge">Reflex</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 51. BLACKJACK 21 -->
-      <a href="/blackjack.html" class="game-card" data-cat="cards party" style="--accent:#f59e0b;">
-        <div class="gc-top">
-          <div class="gc-icon">🃏</div>
-          <div>
-            <div class="gc-title">BLACKJACK 21 KASZINÓ</div>
-            <p class="gc-desc">Közös kaszinóasztal zsetonokkal az Osztó ellen: Hit, Stand és Duplázás 1–12 fővel egyszerre!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–12 fő</span><span class="gc-badge">Kaszinó</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 52. FÁRAÓ / MACAO -->
-      <a href="/farao.html" class="game-card" data-cat="cards party" style="--accent:#dc2626;">
-        <div class="gc-top">
-          <div class="gc-icon">🃏</div>
-          <div>
-            <div class="gc-title">FÁRAÓ / MACAO</div>
-            <p class="gc-desc">Magyar kártyás házibuli klasszikus: ❤️🍃🌰🔔 • VII (+2 lap), Ász (kimaradsz), Felső (színválasztó)!</p>
-          </div>
-        </div>
-        <div class="gc-bottom">
-          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Magyar kártya</span></div>
-          <span class="gc-play">INDÍTÁS →</span>
-        </div>
-      </a>
-
-      <!-- 53. ZUMA DELUXE (KLASSZIKUS) -->
-      <a href="/zuma.html" class="game-card" data-cat="party" style="--accent:#eab308;">
+<a href="/zuma.html" class="game-card" data-cat="party" style="--accent:#eab308;">
         <div class="gc-top">
           <div class="gc-icon">🐸</div>
           <div>
@@ -1875,8 +1113,7 @@
         </div>
       </a>
 
-      <!-- 54. ZUMA 2: MODERN KIADÁS -->
-      <a href="/zuma2.html" class="game-card" data-cat="party" style="--accent:#38bdf8;">
+<a href="/zuma2.html" class="game-card" data-cat="party" style="--accent:#38bdf8;">
         <div class="gc-top">
           <div class="gc-icon">⚡</div>
           <div>
@@ -1896,6 +1133,950 @@
         <button id="btn-reset-filters" class="hero-cta hero-cta-primary" type="button">🔄 Összes játék mutatása</button>
       </div>
     </main>
+
+    <!-- TARTALÉK / ARCHÍV JÁTÉKOK -->
+    <details id="reserve-drawer" class="reserve-drawer">
+      <summary class="reserve-summary">
+        <span>📦 TARTALÉK / ARCHÍV JÁTÉKOK (61 játék)</span>
+        <span style="font-size:0.78rem;color:var(--muted);">Kattints a megnyitáshoz / elrejtéshez ▾</span>
+      </summary>
+      <div class="games-grid reserve-grid" id="reserve-grid">
+<a href="/milliomos.html" class="game-card" data-cat="crowd party" style="--accent:#3b82f6;">
+        <div class="gc-top">
+          <div class="gc-icon">💰</div>
+          <div>
+            <div class="gc-title">LEGYEN ÖN IS MILLIOMOS!</div>
+            <p class="gc-desc">15 kérdés az 50 millióért! 2–4 fős csapatok (akár 20–30 fő), élő csapatszavazás, Felező, Közönség és Telefonos segítség.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
+            <span class="gc-badge">Csapat &amp; Szóló TV Show</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/szerencsekerek.html" class="game-card" data-cat="crowd party" style="--accent:#10b981;">
+        <div class="gc-top">
+          <div class="gc-icon">🎡</div>
+          <div>
+            <div class="gc-title">SZERENCSEKERÉK</div>
+            <p class="gc-desc">Pörgesd meg a csillogó kereket, tippelj betűket, vegyél magánhangzót és fejtsd meg a magyar közmondásokat, filmeket!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
+            <span class="gc-badge">Animált kerék &amp; Csapatok</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/allazalku.html" class="game-card" data-cat="crowd party" style="--accent:#f59e0b;">
+        <div class="gc-top">
+          <div class="gc-icon">💼</div>
+          <div>
+            <div class="gc-title">ÁLL AZ ALKU!</div>
+            <p class="gc-desc">22 ezüst táska 1 Ft-tól 50 millióig! Minden vendég őriz egy táskát, a Bankár hívásánál pedig élőben szavaztok!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
+            <span class="gc-badge">22 táska &amp; Bankár</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/maradjtalpon.html" class="game-card" data-cat="crowd party" style="--accent:#06b6d4;">
+        <div class="gc-top">
+          <div class="gc-icon">⏱️</div>
+          <div>
+            <div class="gc-title">MARADJ TALPON!</div>
+            <p class="gc-desc">Villámgyors hiányos betűs párbajkvíz a csapóajtók fölött! 20 mp óra, 2 passz — aki kifut az időből, leesik!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–25 fő</span>
+            <span class="gc-badge">Csapóajtó Párbaj</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/feud.html" class="game-card" data-cat="crowd party" style="--accent:#2563eb;">
+        <div class="gc-top">
+          <div class="gc-icon">👨‍👩‍👧‍👦</div>
+          <div>
+            <div class="gc-title">100-BÓL 1 (CSALÁDI VISZÁLY)</div>
+            <p class="gc-desc">Megkérdeztünk 100 embert! Tippeljétek meg a 6 leggyakoribb magyar választ — 3 X után az ellenfél rabolhat!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
+            <span class="gc-badge">2–4 csapat &amp; Rablás</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/jeopardy.html" class="game-card" data-cat="crowd party" style="--accent:#4f46e5;">
+        <div class="gc-top">
+          <div class="gc-icon">🧩</div>
+          <div>
+            <div class="gc-title">KOCKÁZAT / JEOPARDY!</div>
+            <p class="gc-desc">5 témakör × 5 pontérték (100 → 500 pt) és rejtett Napi Duplázó! Válasszatok mezőt 2–4 csapatban vagy szólóban.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
+            <span class="gc-badge">5×5 TV Kvíztábla</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/lyrics.html" class="game-card" data-cat="crowd party" style="--accent:#d946ef;">
+        <div class="gc-top">
+          <div class="gc-icon">🎶</div>
+          <div>
+            <div class="gc-title">ÉNEKELD TOVÁBB!</div>
+            <p class="gc-desc">Ismert magyar és külföldi bulislágerek! Folytasd a dalszöveget időre — akár 30 fővel egyszerre!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
+            <span class="gc-badge">Sláger &amp; Buli</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/priceisright.html" class="game-card" data-cat="crowd party" style="--accent:#16a34a;">
+        <div class="gc-top">
+          <div class="gc-icon">💰</div>
+          <div>
+            <div class="gc-title">MENNYIBE KERÜL?</div>
+            <p class="gc-desc">Tippeld meg meglepő luxustárgyak és kütyük árát Ft-ban — aki legközelebb van alulról (nem lő fölé!), nyer!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span>
+            <span class="gc-badge">Ártippelő Show</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/kancellar.html" class="game-card" data-cat="crowd party" style="--accent:#dc2626;">
+        <div class="gc-top">
+          <div class="gc-icon">🔍</div>
+          <div>
+            <div class="gc-title">TITKOS KANCELLÁR</div>
+            <p class="gc-desc">Secret Hitler magyarul: Reformerek vs. Szabotőrök + a Titkos Kancellár! Törvényhozás, szavazás és hatalmas blöffök.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–12 fő</span>
+            <span class="gc-badge">Titkos szerepek</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/justone.html" class="game-card" data-cat="crowd party" style="--accent:#14b8a6;">
+        <div class="gc-top">
+          <div class="gc-icon">🧠</div>
+          <div>
+            <div class="gc-title">CSAK EGY SZÓ! (JUST ONE)</div>
+            <p class="gc-desc">Kooperatív zseniális partijáték: írjatok 1-1 segítő szót a kitalálónak — de az azonos szavak megsemmisülnek!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 1–25 fő</span>
+            <span class="gc-badge">Kooperatív Buli</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/honfoglalo.html" class="game-card" data-cat="crowd party" style="--accent:#f59e0b;">
+        <div class="gc-top">
+          <div class="gc-icon">🏰</div>
+          <div>
+            <div class="gc-title">HONFOGLALÓ</div>
+            <p class="gc-desc">Hódítsd meg Magyarország 19 megyéjét! Tippelős területfoglalás, kvízpárbajok és várostrom 2–4 csapatban.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
+            <span class="gc-badge">Magyarország térkép</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/badchoices.html" class="game-card" data-cat="crowd party" style="--accent:#eab308;">
+        <div class="gc-top">
+          <div class="gc-icon">💩</div>
+          <div>
+            <div class="gc-title">SZ@R DÖNTÉSEK</div>
+            <p class="gc-desc">Válassz kínos kérdéskártyát, célozz be egy barátodat, tegyél duplázó tétet — közben a többiek is tippelnek!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
+            <span class="gc-badge gc-badge-pink">18+ opció</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/dumbdeath.html" class="game-card" data-cat="crowd party" style="--accent:#f43f5e;">
+        <div class="gc-top">
+          <div class="gc-icon">💀</div>
+          <div>
+            <div class="gc-title">AKI HÜLYE, HALJON MEG!</div>
+            <p class="gc-desc">Abszurd katasztrófák! Írd le a túlélési tervedet — a társaság megszavazza a leghülyébb ötletet, aki életet veszít!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
+            <span class="gc-badge">Fekete humor</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/mutyi.html" class="game-card" data-cat="crowd party" style="--accent:#38bdf8;">
+        <div class="gc-top">
+          <div class="gc-icon">🚓</div>
+          <div>
+            <div class="gc-title">MUTYIBÓL A DUTYIBA</div>
+            <p class="gc-desc">Gyanús közbeszerzések! Mutyizol a nagy pénzért, felnyomod a többieket a NAV-nál, vagy tiszta maradsz?</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
+            <span class="gc-badge">Taktika &amp; Razzia</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/chaos.html" class="game-card" data-cat="crowd party" style="--accent:#facc15;">
+        <div class="gc-top">
+          <div class="gc-icon">⚡</div>
+          <div>
+            <div class="gc-title">20 MP TOTÁLKÁOSZ</div>
+            <p class="gc-desc">Piros vs. Kék csapat! 20 másodperces sakkóra, pörgős bulifeladatok — akinek előbb lejár az ideje, veszít!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 2–30+ fő</span>
+            <span class="gc-badge">Csapatkáosz</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/mafia.html" class="game-card" data-cat="crowd party" style="--accent:#dc2626;">
+        <div class="gc-top">
+          <div class="gc-icon">🐺</div>
+          <div>
+            <div class="gc-title">MAFFIA / VÉRFARKAS</div>
+            <p class="gc-desc">Alszik a város — moderátor nélkül! Titkos szerepek (Maffia, Orvos, Nyomozó, Civil), éjszakai akciók és szavazás.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 4–30 fő</span>
+            <span class="gc-badge">Szerepjáték</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/truth.html" class="game-card" data-cat="crowd party" style="--accent:#a855f7;">
+        <div class="gc-top">
+          <div class="gc-icon">🎤</div>
+          <div>
+            <div class="gc-title">IGAZ VAGY KAMU?</div>
+            <p class="gc-desc">Hazugságvizsgáló! A mesélő titokban kapja meg, hogy igazat mondjon vagy kamuzzon — a társaság szavaz!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span>
+            <span class="gc-badge">Sztorizós</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/bingo.html" class="game-card" data-cat="crowd" style="--accent:#facc15;">
+        <div class="gc-top">
+          <div class="gc-icon">🎱</div>
+          <div>
+            <div class="gc-title">SZILVESZTERI BINGÓ</div>
+            <p class="gc-desc">Minden vendég egyedi 5×5-ös szelvényt kap a telefonjára. Kézi vagy automata húzás, azonnali ellenőrzés!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">20–50+ fő</span>
+            <span class="gc-badge">Késők is csatlakozhatnak</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/majority.html" class="game-card" data-cat="crowd party" style="--accent:#78d624;">
+        <div class="gc-top">
+          <div class="gc-icon">🐮</div>
+          <div>
+            <div class="gc-title">TÖBBSÉG NYER!</div>
+            <p class="gc-desc">Gondolkodj úgy, mint a többség! A legnépszerűbb válasz +1 pontot ér, a legkisebb kisebbség kapja a 🐮 Különcöt.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-hot">20–50+ fő</span>
+            <span class="gc-badge">Think &amp; Drink</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/activity.html" class="game-card" data-cat="crowd party" style="--accent:#e81e86;">
+        <div class="gc-top">
+          <div class="gc-icon">🎨</div>
+          <div>
+            <div class="gc-title">ACTIVITY</div>
+            <p class="gc-desc">Mutogatás, rajzolás, körülírás 430 magyar feladvánnyal (Klasszikus, Buli, 18+ csomagok) akár 6 csapatban!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge gc-badge-pink">6 csapatig</span>
+            <span class="gc-badge">4–30+ fő</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/spy.html" class="game-card" data-cat="crowd party" style="--accent:#94a3b8;">
+        <div class="gc-top">
+          <div class="gc-icon">🕵️</div>
+          <div>
+            <div class="gc-title">KÉM A TÁRSASÁGBAN</div>
+            <p class="gc-desc">Mindenki tudja a titkos helyszínt — kivéve a Kémet! Kérdezzetek körbe és leplezzétek le szavazással.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">3–30 fő</span>
+            <span class="gc-badge">1–4 Kém</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/bluff.html" class="game-card" data-cat="crowd party" style="--accent:#a855f7;">
+        <div class="gc-top">
+          <div class="gc-icon">🤥</div>
+          <div>
+            <div class="gc-title">BLÖFF-MESTER</div>
+            <p class="gc-desc">Írj hihető kamuválaszt furcsa tényekhez, verd át a többieket és találd el az igazi megoldást!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">3–30 fő</span>
+            <span class="gc-badge">Kreatív</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/chain.html" class="game-card" data-cat="party" style="--accent:#06b6d4;">
+        <div class="gc-top">
+          <div class="gc-icon">🎨📞</div>
+          <div>
+            <div class="gc-title">RAJZLÁNC</div>
+            <p class="gc-desc">Írj egy vicces mondatot, a következő lerajzolja, a harmadik megtippeli — a végén hatalmas nevetés!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">3–16 fő</span>
+            <span class="gc-badge">Rajzolós</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/mostlikely.html" class="game-card" data-cat="crowd party" style="--accent:#f59e0b;">
+        <div class="gc-top">
+          <div class="gc-icon">👉</div>
+          <div>
+            <div class="gc-title">KI TENNÉ MEG LEGINKÁBB?</div>
+            <p class="gc-desc">Titkos szavazás a barátokra vicces és opcionális 18+ kérdésekkel — ki nyeri a legtöbb voksot?</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">2–30 fő</span>
+            <span class="gc-badge gc-badge-pink">18+ opció</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/bomb.html" class="game-card" data-cat="crowd party" style="--accent:#ef4444;">
+        <div class="gc-top">
+          <div class="gc-icon">💣</div>
+          <div>
+            <div class="gc-title">KETYEGŐ BOMBA</div>
+            <p class="gc-desc">Mondj gyorsan egy szót a témához és add tovább a bombát, mielőtt a kezedben felrobban!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">2–30 fő</span>
+            <span class="gc-badge">Gyors szólánc</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/poker.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
+        <div class="gc-top">
+          <div class="gc-icon">🃏</div>
+          <div>
+            <div class="gc-title">TEXAS HOLD'EM PÓKER</div>
+            <p class="gc-desc">Közös asztal, privát lapok a telefonodon, vakok, all-in, visszavásárlás és TV/Kivetítő mód.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">2–8 fő</span>
+            <span class="gc-badge">TV mód</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/rummy.html" class="game-card" data-cat="cards" style="--accent:#6366f1;">
+        <div class="gc-top">
+          <div class="gc-icon">🎴</div>
+          <div>
+            <div class="gc-title">RÖMI</div>
+            <p class="gc-desc">Klasszikus 106 lapos Römi 2 Jokerrel, sorok és terc-ek lerakásával, felrakással és pontszámítással.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges">
+            <span class="gc-badge">2–6 fő</span>
+            <span class="gc-badge">106 lap + Joker</span>
+          </div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/meme.html" class="game-card" data-cat="crowd party" style="--accent:#ec4899;">
+        <div class="gc-top">
+          <div class="gc-icon">🃏</div>
+          <div>
+            <div class="gc-title">MEMEKIRÁLY</div>
+            <p class="gc-desc">Írj a legpoénosabb feliratot vicces helyzetképekhez — a társaság megszavazza a kör Memekirályát!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 3–30 fő</span><span class="gc-badge">Kreatív</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/cah.html" class="game-card" data-cat="crowd party cards" style="--accent:#e2e8f0;">
+        <div class="gc-top">
+          <div class="gc-icon">⚫</div>
+          <div>
+            <div class="gc-title">FEKETE LAPOK (CAH)</div>
+            <p class="gc-desc">Kíméletlenül vicces mondatkiegészítős kártyajáték normál és 18+ csomaggal, forgó bíróval!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 3–20 fő</span><span class="gc-badge gc-badge-pink">18+ opció</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/tabu.html" class="game-card" data-cat="crowd party" style="--accent:#facc15;">
+        <div class="gc-top">
+          <div class="gc-icon">🤐</div>
+          <div>
+            <div class="gc-title">TABU (TILTOTT SZAVAK)</div>
+            <p class="gc-desc">Magyarázd körül a szót az 5 tiltott szó kimondása nélkül — az ellenfél figyeli a BÚÚ gombot!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 4–30 fő</span><span class="gc-badge">2 csapat + 🎲</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/chameleon.html" class="game-card" data-cat="crowd party" style="--accent:#22c55e;">
+        <div class="gc-top">
+          <div class="gc-icon">🎭</div>
+          <div>
+            <div class="gc-title">KAMÉLEON</div>
+            <p class="gc-desc">16 rokon szó a táblán — mindenki tudja a titkos szót, kivéve a Kaméleont! 1 utalás és leleplezés.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 3–20 fő</span><span class="gc-badge">Szóháló</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/wavelength.html" class="game-card" data-cat="crowd party" style="--accent:#a855f7;">
+        <div class="gc-top">
+          <div class="gc-icon">📈</div>
+          <div>
+            <div class="gc-title">HULLÁMHOSSZ</div>
+            <p class="gc-desc">A Médium titkos zónát lát egy skálán és utalást ad — a csapatnak el kell találnia a pontos helyet!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 4–30 fő</span><span class="gc-badge">2 csapat + 🎲</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/quiplash.html" class="game-card" data-cat="crowd party" style="--accent:#f97316;">
+        <div class="gc-top">
+          <div class="gc-icon">🔥</div>
+          <div>
+            <div class="gc-title">POÉNPÁRBAJ (QUIPLASH)</div>
+            <p class="gc-desc">1v1 poéncsata ugyanarra az őrült kérdésre — a teljes 20–30 fős közönség szavaz a győztesre!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 3–30 fő</span><span class="gc-badge">Párbaj</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/codenames.html" class="game-card" data-cat="crowd party cards" style="--accent:#ef4444;">
+        <div class="gc-top">
+          <div class="gc-icon">🕵️‍♂️</div>
+          <div>
+            <div class="gc-title">FEDŐNEVEK (CODENAMES)</div>
+            <p class="gc-desc">25 kártya, 2 csapat, 2 Kémfőnök! Találjátok meg a saját szavaitokat, de kerüljétek a Bérgyilkost!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 4–30 fő</span><span class="gc-badge">2 csapat + 🎲</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/kittens.html" class="game-card" data-cat="cards" style="--accent:#f43f5e;">
+        <div class="gc-top">
+          <div class="gc-icon">💣</div>
+          <div>
+            <div class="gc-title">ROBBANÓ CICÁK</div>
+            <p class="gc-desc">Húzz a pakliból és ne robbanj fel! Hatástalanító, Támadás, Kihagyás, Jövőbe látás és Keverés!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–8 fő</span><span class="gc-badge">Kártya</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/perudo.html" class="game-card" data-cat="cards" style="--accent:#eab308;">
+        <div class="gc-top">
+          <div class="gc-icon">💰</div>
+          <div>
+            <div class="gc-title">CINKELT KOCKÁK (PERUDO)</div>
+            <p class="gc-desc">5 titkos kocka mindenkinél! Licitálj az asztal kockáira vagy kiáltsd be, hogy KAMU!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–12 fő</span><span class="gc-badge">Blöff &amp; Kocka</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/saboteur.html" class="game-card" data-cat="cards party" style="--accent:#dc2626;">
+        <div class="gc-top">
+          <div class="gc-icon">🏛️</div>
+          <div>
+            <div class="gc-title">SZABOTŐRÖK (POLITIKA)</div>
+            <p class="gc-desc">Titkos frakciók: 5 Reform vs. 6 Káosz törvény! Kormány-szavazás, bizalom és hátba szúrás.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 4–16 fő</span><span class="gc-badge">Taktika</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/auction.html" class="game-card" data-cat="cards" style="--accent:#38bdf8;">
+        <div class="gc-top">
+          <div class="gc-icon">⚖️</div>
+          <div>
+            <div class="gc-title">VESZÉLYES LICIT</div>
+            <p class="gc-desc">Licitálj luxuscikkekre 100M Ft-ból — de aki a legkevesebb pénzzel marad a végén, KIESIK!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–10 fő</span><span class="gc-badge">Árverés</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/uno.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
+        <div class="gc-top">
+          <div class="gc-icon">🌈</div>
+          <div>
+            <div class="gc-title">UNO / SOLO</div>
+            <p class="gc-desc">A klasszikus +2, +4, Irányváltó, Kimaradsz és Színválasztó színes kártyajáték telefonon!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–10 fő</span><span class="gc-badge">Klasszikus</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/yahtzee.html" class="game-card" data-cat="crowd cards" style="--accent:#f59e0b;">
+        <div class="gc-top">
+          <div class="gc-icon">🎲</div>
+          <div>
+            <div class="gc-title">KOCKAPÓKER / YAHTZEE</div>
+            <p class="gc-desc">5 kocka, 3 dobás, Full, Sor, Kockapóker (50 pt)! Egyidejű bajnokság élő ranglistával.</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–30 fő</span><span class="gc-badge">Kockabajnokság</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/orszagvaros.html" class="game-card" data-cat="crowd party" style="--accent:#06b6d4;">
+        <div class="gc-top">
+          <div class="gc-icon">🔤</div>
+          <div>
+            <div class="gc-title">ORSZÁG-VÁROS VILLÁM</div>
+            <p class="gc-desc">Véletlen betű, 60 másodperc, 7 kategória — automatikus pontozás (egyedi +10, egyező +5)!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 2–30 fő</span><span class="gc-badge">Villámjáték</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/timeline.html" class="game-card" data-cat="crowd party" style="--accent:#c084fc;">
+        <div class="gc-top">
+          <div class="gc-icon">🎵</div>
+          <div>
+            <div class="gc-title">SLÁGER-IDŐVONAL</div>
+            <p class="gc-desc">Híres magyar és külföldi slágerek, ikonikus filmek — tippeld meg pontosan a megjelenési évüket!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge">2–30+ fő</span><span class="gc-badge">Zene &amp; Film</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/monopoly.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
+        <div class="gc-top">
+          <div class="gc-icon">🎩</div>
+          <div>
+            <div class="gc-title">MONOPOLY (INGATLANBÁRÓ)</div>
+            <p class="gc-desc">24 magyar mező, telkek vásárlása, házak &amp; szállodák építése, bérleti díjak, Szerencsekártyák és Börtön!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Táblajáték</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/catan.html" class="game-card" data-cat="cards" style="--accent:#eab308;">
+        <div class="gc-top">
+          <div class="gc-icon">🏝️</div>
+          <div>
+            <div class="gc-title">CATAN TELEPESEI</div>
+            <p class="gc-desc">19 nyersanyagmező, 🪵🧱🌾🐑⛰️ termelés, utak, falvak, városok, Rabló és 3:1 banki csere 10 GP-ig!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Stratégia</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/ttr.html" class="game-card" data-cat="cards" style="--accent:#ef4444;">
+        <div class="gc-top">
+          <div class="gc-icon">🚂</div>
+          <div>
+            <div class="gc-title">TICKET TO RIDE EURÓPA</div>
+            <p class="gc-desc">Gyűjts színes vonatkártyákat, foglalj el európai vasútvonalakat és teljesítsd a titkos céljegyeidet!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–5 fő</span><span class="gc-badge">Vasút</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/risk.html" class="game-card" data-cat="cards" style="--accent:#f97316;">
+        <div class="gc-top">
+          <div class="gc-icon">🌍</div>
+          <div>
+            <div class="gc-title">RIZIKÓ (VILÁGHÓDÍTÁS)</div>
+            <p class="gc-desc">18 terület, 6 kontinensbónusz, hadseregek toborzása és kockás hódító csaták a világuralomért!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Hódítás</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/bang.html" class="game-card" data-cat="cards party" style="--accent:#dc2626;">
+        <div class="gc-top">
+          <div class="gc-icon">🤠</div>
+          <div>
+            <div class="gc-title">BANG! (VADNYUGAT)</div>
+            <p class="gc-desc">Seriff, Bandita, Renegát, Helyettes! Lőj BANG!-gel, védd ki Nem talált!-tal, gyógyulj Sörrel vagy Gatlinggal!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–7 fő</span><span class="gc-badge">Szerepes</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/tokyo.html" class="game-card" data-cat="cards party" style="--accent:#a855f7;">
+        <div class="gc-top">
+          <div class="gc-icon">🦖</div>
+          <div>
+            <div class="gc-title">KING OF TOKYO</div>
+            <p class="gc-desc">Óriásszörnyek csatája! 6 kocka, 3 dobás, Tokió elfoglalása és ⚡ Szuperképességek 20 GP-ig!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Szörnycsata</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/battleship.html" class="game-card" data-cat="cards" style="--accent:#0ea5e9;">
+        <div class="gc-top">
+          <div class="gc-icon">⚓</div>
+          <div>
+            <div class="gc-title">TORPEDÓ PRO</div>
+            <p class="gc-desc">10×10-es tengeri flottacsata 5 hadihajóval, 📡 Radar 3×3 szkenneléssel és 💣 Szőnyegbombázással!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge">1–2 fő</span><span class="gc-badge">Flotta</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/ludo.html" class="game-card" data-cat="cards party" style="--accent:#ef4444;">
+        <div class="gc-top">
+          <div class="gc-icon">🏃</div>
+          <div>
+            <div class="gc-title">KI NEVET A VÉGÉN?</div>
+            <p class="gc-desc">A klasszikus Ludo: 4 bábu, 6-os dobás, kiütés és célba érés 2–4 játékossal vagy botokkal!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Klasszikus</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/cluedo.html" class="game-card" data-cat="cards party" style="--accent:#a855f7;">
+        <div class="gc-top">
+          <div class="gc-icon">🔍</div>
+          <div>
+            <div class="gc-title">CLUEDO (KI A GYILKOS?)</div>
+            <p class="gc-desc">Nyomozós klasszikus: gyanúsítás, titkos cáfolatok, nyomozói napló és végső vád! (2–6 fő)</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Nyomozás</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/scrabble.html" class="game-card" data-cat="cards" style="--accent:#eab308;">
+        <div class="gc-top">
+          <div class="gc-icon">🔤</div>
+          <div>
+            <div class="gc-title">SCRABBLE SZÓKIRAKÓ</div>
+            <p class="gc-desc">Magyar betűlapkák, 11×11-es tábla, 2× és 3× bónuszmezők — ki rakja ki a legerősebb szavakat?</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Szójáték</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/chess.html" class="game-card" data-cat="cards" style="--accent:#e2e8f0;">
+        <div class="gc-top">
+          <div class="gc-icon">♟️</div>
+          <div>
+            <div class="gc-title">ONLINE VILLÁMSAKK</div>
+            <p class="gc-desc">Teljes 8×8-as sakktábla szabályos lépésekkel és 5–5 perces sakkórával! (1–2 fő)</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–2 fő</span><span class="gc-badge">Sakkóra</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/connect4.html" class="game-card" data-cat="cards" style="--accent:#3b82f6;">
+        <div class="gc-top">
+          <div class="gc-icon">🔴🟡</div>
+          <div>
+            <div class="gc-title">CONNECT 4</div>
+            <p class="gc-desc">Villámgyors 1v1 taktikai csata leeső korongokkal — 4 egy sorban nyer!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–2 fő</span><span class="gc-badge">Logikai</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/mastermind.html" class="game-card" data-cat="crowd cards" style="--accent:#ec4899;">
+        <div class="gc-top">
+          <div class="gc-icon">🧩</div>
+          <div>
+            <div class="gc-title">MASTERMIND KÓDTÖRŐ</div>
+            <p class="gc-desc">Titkos 4 színű kód feltörése ⚫/⚪ visszajelzésekből — 1-től 20 főig gyorsasági versenyben!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–20 fő</span><span class="gc-badge">Logika</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/splendor.html" class="game-card" data-cat="cards" style="--accent:#38bdf8;">
+        <div class="gc-top">
+          <div class="gc-icon">💎</div>
+          <div>
+            <div class="gc-title">SPLENDOR</div>
+            <p class="gc-desc">Drágakő-zsetonok, állandó kedvezményt adó fejlődőkártyák és Nemesek 15 Győzelmi Pontig!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Stratégia</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/azul.html" class="game-card" data-cat="cards" style="--accent:#14b8a6;">
+        <div class="gc-top">
+          <div class="gc-icon">🎨</div>
+          <div>
+            <div class="gc-title">AZUL CSEMPEMESTER</div>
+            <p class="gc-desc">Közös gyárakból színes csempék gyűjtése, 5×5-ös fal kirakása és mínuszpontok elkerülése!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–4 fő</span><span class="gc-badge">Mintázat</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/carcassonne.html" class="game-card" data-cat="cards" style="--accent:#22c55e;">
+        <div class="gc-top">
+          <div class="gc-icon">🏰</div>
+          <div>
+            <div class="gc-title">CARCASSONNE</div>
+            <p class="gc-desc">Közös középkori térkép építése Városokból, Utakból és Kolostorokból — összeérő bónuszpontokkal!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–5 fő</span><span class="gc-badge">Lapkázós</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/dobble.html" class="game-card" data-cat="crowd party" style="--accent:#facc15;">
+        <div class="gc-top">
+          <div class="gc-icon">👁️</div>
+          <div>
+            <div class="gc-title">DOBBLE VILLÁMSZEM</div>
+            <p class="gc-desc">Két kártyán mindig pontosan 1 közös szimbólum van — ki nyom rá leghamarabb? Akár 30+ fő!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–30+ fő</span><span class="gc-badge">Reflex</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/blackjack.html" class="game-card" data-cat="cards party" style="--accent:#f59e0b;">
+        <div class="gc-top">
+          <div class="gc-icon">🃏</div>
+          <div>
+            <div class="gc-title">BLACKJACK 21 KASZINÓ</div>
+            <p class="gc-desc">Közös kaszinóasztal zsetonokkal az Osztó ellen: Hit, Stand és Duplázás 1–12 fővel egyszerre!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–12 fő</span><span class="gc-badge">Kaszinó</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+
+<a href="/farao.html" class="game-card" data-cat="cards party" style="--accent:#dc2626;">
+        <div class="gc-top">
+          <div class="gc-icon">🃏</div>
+          <div>
+            <div class="gc-title">FÁRAÓ / MACAO</div>
+            <p class="gc-desc">Magyar kártyás házibuli klasszikus: ❤️🍃🌰🔔 • VII (+2 lap), Ász (kimaradsz), Felső (színválasztó)!</p>
+          </div>
+        </div>
+        <div class="gc-bottom">
+          <div class="gc-badges"><span class="gc-badge gc-badge-hot">ÚJ • 1–6 fő</span><span class="gc-badge">Magyar kártya</span></div>
+          <span class="gc-play">INDÍTÁS →</span>
+        </div>
+      </a>
+      </div>
+    </details>
 
     <footer class="hub-footer">
       🎉 Jó szórakozást! Minden játék valós időben fut telefonon, tableten és TV-n is — telepítés nélkül.
@@ -1941,6 +2122,24 @@
     </div>
   </div>
 
+  <!-- ADMIN LOGIN MODAL -->
+  <div id="admin-login-modal" class="hub-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adm-modal-title">
+    <div class="hub-modal" style="max-width:400px;">
+      <button id="adm-login-close" class="modal-close" type="button" aria-label="Bezárás">✕</button>
+      <div id="adm-modal-title" class="modal-title" style="margin-bottom:6px;color:#fde68a;">🔐 ADMIN BEJELENTKEZÉS</div>
+      <p style="font-size:0.84rem;color:var(--muted);margin-bottom:14px;">Lépj be a Játékmester / Admin fiókoddal a TV kivetítő, csapatbeosztás és élő vezérlés eléréséhez.</p>
+      <form id="adm-login-form" method="post" action="/api/admin/login" autocomplete="on" style="display:flex;flex-direction:column;gap:10px;">
+        <input id="adm-login-user" name="username" class="auth-guest-input" style="width:100%;padding:10px 12px;" placeholder="Admin felhasználónév" autocomplete="username" required />
+        <input id="adm-login-pass" name="password" type="password" class="auth-guest-input" style="width:100%;padding:10px 12px;" placeholder="Jelszó" autocomplete="current-password" required />
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:#cbd5e1;cursor:pointer;">
+          <input id="adm-login-remember" type="checkbox" checked /> Bejelentkezés megjegyzése ebben a böngészőben
+        </label>
+        <div id="adm-login-err" style="font-size:0.82rem;color:#fca5a5;font-weight:700;min-height:18px;"></div>
+        <button id="adm-login-submit" class="hero-cta" type="submit" style="width:100%;justify-content:center;background:linear-gradient(135deg,#f59e0b,#d97706);color:#070b19;border-color:#fde68a;">🔐 Belépés Admin módba</button>
+      </form>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/js/party-auth.js"></script>
   <script src="/js/game-guide.js"></script>
@@ -1949,7 +2148,7 @@
       const $ = id => document.getElementById(id);
       const grid = $('games-grid');
       const emptyEl = $('empty-state');
-      const cardList = [...document.querySelectorAll('.game-card')];
+      const cardList = [...grid.querySelectorAll('.game-card')];
       const guides = window.PARTYBOX_GUIDES || {};
       const likedKey = 'partybox_liked_games';
       const recentKey = 'partybox_recent_games';
@@ -1966,6 +2165,7 @@
       let currentModalId = null;
 
       function getCardId(card) {
+        if (card.dataset.cardId) return card.dataset.cardId.toLowerCase();
         const href = card.getAttribute('href') || '';
         const m = href.match(/\/([a-z0-9_-]+)\.html$/i);
         return m ? m[1].toLowerCase() : '';
@@ -2199,8 +2399,174 @@
         setTimeout(() => { $('btn-copy-url').textContent = '📋 LINK MÁSOLÁSA'; }, 2000);
       };
       document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { closeGuideModal(); $('qr-modal').classList.remove('open'); }
+        if (e.key === 'Escape') {
+          closeGuideModal();
+          $('qr-modal').classList.remove('open');
+          $('admin-login-modal')?.classList.remove('open');
+        }
       });
+
+      // ==================== ADMIN LOGIN & MODE SWITCH ====================
+      let isAdminMode = false;
+      function applyAdminMode(active) {
+        isAdminMode = Boolean(active);
+        $('admin-mode-bar')?.classList.toggle('hidden', !isAdminMode);
+        const tabBtn = $('btn-admin-tab');
+        if (tabBtn) {
+          tabBtn.textContent = isAdminMode ? '👑 ADMIN MÓD AKTÍV' : '🔐 ADMIN BEJELENTKEZÉS';
+        }
+        document.querySelectorAll('a[data-sz-game]').forEach(card => {
+          const gid = card.dataset.szGame;
+          const targetHref = isAdminMode ? `/szilveszter/admin?game=${gid}` : `/szilveszter.html?game=${gid}`;
+          card.href = targetHref;
+          card.style.boxShadow = isAdminMode ? '0 0 0 1px rgba(245,158,11,0.5)' : '';
+          const playEl = card.querySelector('.gc-play');
+          if (playEl) playEl.textContent = isAdminMode ? 'ADMIN INDÍTÁS →' : 'INDÍTÁS →';
+          const entry = metaById[card.dataset.id];
+          if (entry?.meta) entry.meta.href = targetHref;
+        });
+        renderSpotlight();
+        renderRecent();
+        if (typeof renderLiveRooms === 'function') renderLiveRooms(latestLiveRooms);
+      }
+
+      const SZ_GAME_LABELS = {
+        milliomos: '💰 Legyen Ön is Milliomos!',
+        honfoglalo: '🏰 Honfoglaló',
+        szerencsekerek: '🎡 Szerencsekerék',
+        all_az_alku: '💼 Áll az alku!',
+        maradj_talpon: '⏱️ Maradj talpon!',
+        monopoly: '🎩 Monopoly Szilveszter',
+        romi: '🃏 Römi (106 lap)',
+        uno: '🌈 UNO Káosz',
+        poker: "♠️ Texas Hold'em Póker",
+        activity: '🎨 Activity Élő Rajzpaddal',
+        kvizbox: '⚡ Kvízbox Káosz'
+      };
+      let latestLiveRooms = [];
+      function escRoom(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+      function renderLiveRooms(list) {
+        latestLiveRooms = Array.isArray(list) ? list : [];
+        const bar = $('live-rooms-bar');
+        const gridEl = $('live-rooms-list');
+        const cntEl = $('live-rooms-count');
+        if (!bar || !gridEl || !cntEl) return;
+        if (!latestLiveRooms.length) {
+          bar.classList.add('hidden');
+          gridEl.innerHTML = '';
+          return;
+        }
+        bar.classList.remove('hidden');
+        cntEl.textContent = `${latestLiveRooms.length} aktív szoba`;
+        gridEl.innerHTML = latestLiveRooms.map(r => {
+          const modeLabel = r.tvConnected ? '📺 TV + Telefon' : (r.displayMode === 'PHONE_ONLY' ? '📱 Telefonos' : '🎛️ Szoba');
+          const statusLabel = r.inGame ? `🎮 ${SZ_GAME_LABELS[r.gameId] || r.gameId}` : '⏳ Váróterem';
+          return `<div style="padding:12px;border-radius:16px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong style="font-family:'Orbitron',sans-serif;color:#fbbf24;font-size:0.95rem;">SZOBA: ${escRoom(r.code)}</strong>
+              <span style="font-size:0.72rem;font-weight:800;color:#7dd3fc;background:rgba(56,189,248,0.12);padding:2px 8px;border-radius:999px;">${modeLabel}</span>
+            </div>
+            <div style="font-size:0.8rem;color:#e2e8f0;font-weight:700;">👑 ${escRoom(r.hostName)} • 👥 ${r.playerCount} játékos</div>
+            <div style="font-size:0.78rem;color:#bef264;font-weight:700;">${escRoom(statusLabel)}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              <a href="/szilveszter.html?room=${encodeURIComponent(r.code)}&autojoin=1" class="hero-cta hero-cta-primary" style="text-decoration:none;padding:8px 14px;font-size:0.8rem;justify-content:center;flex:1;">🚀 CSATLAKOZÁS →</a>
+              ${isAdminMode ? `<a href="/szilveszter/admin?room=${encodeURIComponent(r.code)}" class="auth-btn" style="text-decoration:none;border-color:rgba(245,158,11,0.55);color:#fde68a;">🎛️ Admin</a>
+              <button type="button" class="auth-btn live-tv-btn" data-code="${escRoom(r.code)}" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📺 TV</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+        gridEl.querySelectorAll('.live-tv-btn').forEach(btn => {
+          btn.onclick = () => window.open(`/szilveszter/tv?room=${encodeURIComponent(btn.dataset.code)}`, 'szilveszter_tv');
+        });
+      }
+      if (typeof io === 'function') {
+        const szSocket = io('/szilveszter');
+        szSocket.on('rooms_update', renderLiveRooms);
+      }
+      fetch('/api/szilveszter/rooms').then(r => r.json()).then(d => {
+        if (d?.ok && Array.isArray(d.rooms)) renderLiveRooms(d.rooms);
+      }).catch(() => {});
+
+      async function verifyAdminSession() {
+        const tok = localStorage.getItem('kvizbox_admin_token') || sessionStorage.getItem('kvizbox_admin_token');
+        if (!tok) { applyAdminMode(false); return; }
+        try {
+          const r = await fetch('/api/admin/verify', { headers: { 'x-admin-token': tok } });
+          const d = await r.json();
+          if (d?.ok) applyAdminMode(true);
+          else {
+            localStorage.removeItem('kvizbox_admin_token');
+            sessionStorage.removeItem('kvizbox_admin_token');
+            applyAdminMode(false);
+          }
+        } catch {
+          applyAdminMode(false);
+        }
+      }
+
+      $('btn-admin-tab')?.addEventListener('click', () => {
+        if (isAdminMode) {
+          $('admin-mode-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        $('adm-login-err').textContent = '';
+        const savedUser = localStorage.getItem('kvizbox_admin_user') || '';
+        if (savedUser && !$('adm-login-user').value) $('adm-login-user').value = savedUser;
+        $('admin-login-modal')?.classList.add('open');
+        setTimeout(() => $('adm-login-user')?.focus(), 50);
+      });
+      $('adm-login-close')?.addEventListener('click', () => $('admin-login-modal')?.classList.remove('open'));
+      $('admin-login-modal')?.addEventListener('click', e => {
+        if (e.target === $('admin-login-modal')) $('admin-login-modal').classList.remove('open');
+      });
+      $('adm-login-form')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const username = $('adm-login-user').value.trim();
+        const password = $('adm-login-pass').value;
+        const remember = Boolean($('adm-login-remember')?.checked);
+        $('adm-login-err').textContent = '';
+        try {
+          const r = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+          const d = await r.json();
+          if (!d?.ok || !d?.adminToken) {
+            $('adm-login-err').textContent = d?.error || 'Hibás felhasználónév vagy jelszó!';
+            return;
+          }
+          if (remember) {
+            localStorage.setItem('kvizbox_admin_token', d.adminToken);
+            localStorage.setItem('kvizbox_admin_user', username);
+            sessionStorage.removeItem('kvizbox_admin_token');
+          } else {
+            sessionStorage.setItem('kvizbox_admin_token', d.adminToken);
+            localStorage.removeItem('kvizbox_admin_token');
+          }
+          try {
+            if (window.PasswordCredential && navigator.credentials?.store) {
+              navigator.credentials.store(new PasswordCredential(e.target));
+            }
+          } catch {}
+          $('adm-login-pass').value = '';
+          $('admin-login-modal').classList.remove('open');
+          applyAdminMode(true);
+        } catch {
+          $('adm-login-err').textContent = 'Hálózati hiba a bejelentkezéskor.';
+        }
+      });
+      $('btn-admin-logout')?.addEventListener('click', () => {
+        localStorage.removeItem('kvizbox_admin_token');
+        sessionStorage.removeItem('kvizbox_admin_token');
+        applyAdminMode(false);
+      });
+      $('btn-admin-open-tv')?.addEventListener('click', () => {
+        window.open('/szilveszter/tv', 'szilveszter_tv');
+      });
+      verifyAdminSession();
 
       // ==================== FILTERING, SORTING & GROUPING ====================
       function matchesFilters(card) {
@@ -2333,7 +2699,67 @@
         $('hub-count').textContent = `${visible.length} / ${cardList.length} játék`;
         renderSpotlight();
         renderRecent();
+        if (typeof renderLiveRooms === 'function') renderLiveRooms(latestLiveRooms);
       }
+
+      const SZ_GAME_LABELS = {
+        milliomos: '💰 Legyen Ön is Milliomos!',
+        honfoglalo: '🏰 Honfoglaló',
+        szerencsekerek: '🎡 Szerencsekerék',
+        all_az_alku: '💼 Áll az alku!',
+        maradj_talpon: '⏱️ Maradj talpon!',
+        monopoly: '🎩 Monopoly Szilveszter',
+        romi: '🃏 Römi (106 lap)',
+        uno: '🌈 UNO Káosz',
+        poker: "♠️ Texas Hold'em Póker",
+        activity: '🎨 Activity Élő Rajzpaddal',
+        kvizbox: '⚡ Kvízbox Káosz'
+      };
+      let latestLiveRooms = [];
+      function escRoom(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+      function renderLiveRooms(list) {
+        latestLiveRooms = Array.isArray(list) ? list : [];
+        const bar = $('live-rooms-bar');
+        const gridEl = $('live-rooms-list');
+        const cntEl = $('live-rooms-count');
+        if (!bar || !gridEl || !cntEl) return;
+        if (!latestLiveRooms.length) {
+          bar.classList.add('hidden');
+          gridEl.innerHTML = '';
+          return;
+        }
+        bar.classList.remove('hidden');
+        cntEl.textContent = `${latestLiveRooms.length} aktív szoba`;
+        gridEl.innerHTML = latestLiveRooms.map(r => {
+          const modeLabel = r.tvConnected ? '📺 TV + Telefon' : (r.displayMode === 'PHONE_ONLY' ? '📱 Telefonos' : '🎛️ Szoba');
+          const statusLabel = r.inGame ? `🎮 ${SZ_GAME_LABELS[r.gameId] || r.gameId}` : '⏳ Váróterem';
+          return `<div style="padding:12px;border-radius:16px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong style="font-family:'Orbitron',sans-serif;color:#fbbf24;font-size:0.95rem;">SZOBA: ${escRoom(r.code)}</strong>
+              <span style="font-size:0.72rem;font-weight:800;color:#7dd3fc;background:rgba(56,189,248,0.12);padding:2px 8px;border-radius:999px;">${modeLabel}</span>
+            </div>
+            <div style="font-size:0.8rem;color:#e2e8f0;font-weight:700;">👑 ${escRoom(r.hostName)} • 👥 ${r.playerCount} játékos</div>
+            <div style="font-size:0.78rem;color:#bef264;font-weight:700;">${escRoom(statusLabel)}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              <a href="/szilveszter.html?room=${encodeURIComponent(r.code)}&autojoin=1" class="hero-cta hero-cta-primary" style="text-decoration:none;padding:8px 14px;font-size:0.8rem;justify-content:center;flex:1;">🚀 CSATLAKOZÁS →</a>
+              ${isAdminMode ? `<a href="/szilveszter/admin?room=${encodeURIComponent(r.code)}" class="auth-btn" style="text-decoration:none;border-color:rgba(245,158,11,0.55);color:#fde68a;">🎛️ Admin</a>
+              <button type="button" class="auth-btn live-tv-btn" data-code="${escRoom(r.code)}" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📺 TV</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+        gridEl.querySelectorAll('.live-tv-btn').forEach(btn => {
+          btn.onclick = () => window.open(`/szilveszter/tv?room=${encodeURIComponent(btn.dataset.code)}`, 'szilveszter_tv');
+        });
+      }
+      if (typeof io === 'function') {
+        const szSocket = io('/szilveszter');
+        szSocket.on('rooms_update', renderLiveRooms);
+      }
+      fetch('/api/szilveszter/rooms').then(r => r.json()).then(d => {
+        if (d?.ok && Array.isArray(d.rooms)) renderLiveRooms(d.rooms);
+      }).catch(() => {});
 
       // Wire controls
       document.querySelectorAll('.filter-btn').forEach(btn => {

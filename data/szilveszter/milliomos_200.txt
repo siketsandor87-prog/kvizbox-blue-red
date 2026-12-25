@@ -1,0 +1,197 @@
+1 | Melyik ételt esszük hagyományosan újév napján, hogy sok pénzünk legyen? | Bableves | Lencse | Töltött káposzta | Rántott hús | 1
+1 | Hány hónapból áll egy szökőév? | 11 | 12 | 13 | 14 | 1
+1 | Melyik állat hoz szerencsét a hagyomány szerint szilveszterkor? | Fekete macska | Malac | Varjú | Bagoly | 1
+1 | Milyen színű a klasszikus kéményseprő ruhája? | Kék | Zöld | Fekete | Piros | 2
+1 | Mikor ér véget az óév? | December 30. | December 31. | Január 1. | Január 2. | 1
+1 | Melyik ital dugóját szokás éjfélkor kilőni? | Sör | Pezsgő | Pálinka | Kóla | 1
+1 | Hány levele van a szerencsét hozó lóherének? | Három | Négy | Öt | Hat | 1
+1 | Milyen alakú a hagyományos szerencsehozó tárgy, amelyet lovak patájára szögelnek? | Kör | Patkó | Háromszög | Csillag | 1
+1 | Hány napból áll egy nem szökőév? | 364 | 365 | 366 | 360 | 1
+1 | Melyik évszakban van szilveszter? | Tavasz | Nyár | Ősz | Tél | 3
+1 | Melyik város Magyarország fővárosa? | Debrecen | Szeged | Budapest | Pécs | 2
+1 | Hány lába van egy póknak? | Hat | Nyolc | Tíz | Tizenkettő | 1
+1 | Milyen színű a banán, amikor érett? | Kék | Sárga | Lila | Szürke | 1
+1 | Melyik állat ugat? | Macska | Kutya | Ló | Tehén | 1
+2 | Melyik magyar város híres a busójárásról? | Mohács | Szeged | Győr | Debrecen | 0
+2 | Melyik bolygó van a legközelebb a Naphoz? | Vénusz | Mars | Merkúr | Föld | 2
+2 | Hány kontinens van a Földön a legelterjedtebb felosztás szerint? | Öt | Hat | Hét | Nyolc | 2
+2 | Melyik folyó szeli ketté Budapestet? | Tisza | Duna | Rába | Dráva | 1
+2 | Milyen színű a magyar zászló középső sávja? | Piros | Fehér | Zöld | Kék | 1
+2 | Hány perc egy óra? | 30 | 45 | 60 | 90 | 2
+2 | Melyik hangszernek van 88 billentyűje? | Gitár | Hegedű | Zongora | Fuvola | 2
+2 | Melyik ország fővárosa Párizs? | Spanyolország | Olaszország | Franciaország | Németország | 2
+2 | Hány oldala van egy kockának? | Négy | Hat | Nyolc | Tíz | 1
+2 | Melyik évszak követi a telet? | Nyár | Ősz | Tavasz | Télutó | 2
+2 | Melyik állat adja a mézet? | Darázs | Méh | Hangya | Lepke | 1
+2 | Milyen gyümölcsből készül a valódi tokaji aszú? | Alma | Körte | Szőlő | Szilva | 2
+2 | Hány gyűrű látható az olimpiai zászlón? | Négy | Öt | Hat | Hét | 1
+2 | Melyik napszakban kel fel a Nap? | Este | Éjszaka | Reggel | Délután | 2
+3 | Ki írta az Egri csillagok című regényt? | Móra Ferenc | Jókai Mór | Gárdonyi Géza | Mikszáth Kálmán | 2
+3 | Melyik ország zászlajában található juharlevél? | Ausztrália | Kanada | Új-Zéland | Írország | 1
+3 | Melyik a világ legnagyobb óceánja? | Atlanti-óceán | Indiai-óceán | Csendes-óceán | Jeges-tenger | 2
+3 | Ki volt a Pál utcai fiúk című regény szerzője? | Molnár Ferenc | Karinthy Frigyes | Kosztolányi Dezső | Móricz Zsigmond | 0
+3 | Hány foga van egy felnőtt embernek bölcsességfogakkal együtt? | 28 | 30 | 32 | 34 | 2
+3 | Melyik bolygót nevezik vörös bolygónak? | Jupiter | Mars | Szaturnusz | Uránusz | 1
+3 | Melyik magyar városban található a Nagytemplom? | Szeged | Pécs | Debrecen | Eger | 2
+3 | Ki találta fel a Rubik-kockát? | Rubik Ernő | Bíró László | Jedlik Ányos | Irinyi János | 0
+3 | Melyik évben volt az 1848–49-es forradalom kitörése? | 1847 | 1848 | 1849 | 1867 | 1
+3 | Melyik állat a dzsungel királya a mondás szerint? | Tigris | Oroszlán | Párduc | Elefánt | 1
+3 | Hány napos a február szökőévben? | 28 | 29 | 30 | 31 | 1
+3 | Melyik sportágban játszott Puskás Ferenc? | Kosárlabda | Vízilabda | Labdarúgás | Kézilabda | 2
+3 | Mi a víz kémiai képlete? | CO2 | H2O | O2 | NaCl | 1
+4 | Hány fokon forr a tiszta víz tengerszinten? | 80 °C | 90 °C | 100 °C | 120 °C | 2
+4 | Melyik országban található a piramisok többsége? | Görögország | Egyiptom | Mexikó | Peru | 1
+4 | Ki írta a Nemzeti dalt? | Arany János | Petőfi Sándor | Vörösmarty Mihály | Kölcsey Ferenc | 1
+4 | Melyik magyar tájegység híres a hortobágyi kilenclyukú hídról? | Bakony | Alföld | Őrség | Zemplén | 1
+4 | Hány bábuval játszik egy játékos a sakkban a játszma elején? | 12 | 14 | 16 | 18 | 2
+4 | Melyik gázra van szükségünk a légzéshez? | Nitrogén | Szén-dioxid | Oxigén | Hélium | 2
+4 | Melyik olasz város híres a gondoláiról? | Róma | Milánó | Velence | Nápoly | 2
+4 | Hány húrja van egy hagyományos klasszikus gitárnak? | Négy | Öt | Hat | Hét | 2
+4 | Melyik vitamin termelődik a bőrünkben a napfény hatására? | A-vitamin | B-vitamin | C-vitamin | D-vitamin | 3
+4 | Ki volt Magyarország első királya? | Árpád | Szent István | Szent László | Mátyás király | 1
+4 | Melyik hangszeren játszott Liszt Ferenc világszínvonalon? | Hegedű | Zongora | Cselló | Klarinét | 1
+4 | Melyik bolygó rendelkezik a leglátványosabb gyűrűrendszerrel? | Merkúr | Vénusz | Szaturnusz | Neptunusz | 2
+4 | Melyik évszakban hullatják el a lombhullató fák a leveleiket? | Tavasz | Nyár | Ősz | Tél | 2
+5 | Melyik magyar városban található a Tűztorony, a hűség jelképe? | Eger | Pécs | Sopron | Kőszeg | 2
+5 | Melyik évben rendezték az első újkori nyári olimpiai játékokat? | 1896 | 1900 | 1904 | 1912 | 0
+5 | Melyik magyar feltaláló nevéhez fűződik a golyóstoll? | Irinyi János | Bíró László | Puskás Tivadar | Teller Ede | 1
+5 | Hány megyéje van Magyarországnak (Budapest nélkül)? | 18 | 19 | 20 | 21 | 1
+5 | Melyik hegységben található Magyarország legmagasabb pontja, a Kékes? | Bükk | Mátra | Mecsek | Pilis | 1
+5 | Ki festette az Utolsó vacsora című freskót? | Michelangelo | Leonardo da Vinci | Raffaello | Tiziano | 1
+5 | Melyik kontinensen található a Szahara sivatag? | Ázsia | Afrika | Dél-Amerika | Ausztrália | 1
+5 | Hány percig tart egy rendes játékidejű labdarúgó-mérkőzés? | 80 | 85 | 90 | 100 | 2
+5 | Melyik magyar város híres a Zsolnay porcelánról? | Herend | Pécs | Hollóháza | Kalocsa | 1
+5 | Ki írta a Szózatot? | Kölcsey Ferenc | Vörösmarty Mihály | Petőfi Sándor | Bajza József | 1
+5 | Melyik kémiai elem jele az O? | Ozmium | Oxigén | Ólom | Ón | 1
+5 | Melyik ország fővárosa Madrid? | Portugália | Spanyolország | Mexikó | Argentína | 1
+5 | Hány csillag van az Amerikai Egyesült Államok zászlaján? | 48 | 50 | 51 | 52 | 1
+6 | Ki festette a Mona Lisát? | Michelangelo | Leonardo da Vinci | Raffaello | Donatello | 1
+6 | Melyik a Naprendszer legnagyobb bolygója? | Föld | Szaturnusz | Jupiter | Uránusz | 2
+6 | Ki írta a Toldi című elbeszélő költeményt? | Petőfi Sándor | Arany János | Jókai Mór | Tompa Mihály | 1
+6 | Melyik magyar városban van a Dóm tér? | Debrecen | Szeged | Győr | Miskolc | 1
+6 | Hány gramm egy kilogramm? | 10 | 100 | 1000 | 10000 | 2
+6 | Melyik állat nem emlős? | Delfin | Bálna | Cápa | Denevér | 2
+6 | Melyik évben csatlakozott Magyarország az Európai Unióhoz? | 2000 | 2002 | 2004 | 2007 | 2
+6 | Ki rendezte a Tanú című kultikus magyar filmet? | Jancsó Miklós | Bacsó Péter | Szabó István | Makk Károly | 1
+6 | Melyik országból származik a szusi? | Kína | Japán | Thaiföld | Korea | 1
+6 | Hány színe van a szivárványnak a hagyományos felosztás szerint? | Öt | Hat | Hét | Nyolc | 2
+6 | Melyik magyar tónál található a Tihanyi-félsziget? | Velencei-tó | Fertő tó | Balaton | Tisza-tó | 2
+6 | Melyik hangszer nem fúvós? | Trombita | Klarinét | Cselló | Oboa | 2
+6 | Mi a konyhasó kémiai neve? | Nátrium-klorid | Kálium-nitrát | Kalcium-karbonát | Magnézium-szulfát | 0
+7 | Melyik a világ leghosszabb folyója? | Amazonas | Nílus | Jangce | Mississippi | 1
+7 | Ki volt a magyar labdarúgó Aranycsapat szövetségi kapitánya? | Sebes Gusztáv | Baróti Lajos | Mészöly Kálmán | Puskás Ferenc | 0
+7 | Melyik évben ért véget a második világháború Európában? | 1943 | 1944 | 1945 | 1946 | 2
+7 | Melyik magyar író alkotta meg Svejk figuráját? (Cseh szerző) | Karel Čapek | Jaroslav Hašek | Bohumil Hrabal | Milan Kundera | 1
+7 | Melyik ország fővárosa Bécs? | Svájc | Ausztria | Németország | Csehország | 1
+7 | Hány fokos a derékszög? | 45 | 60 | 90 | 180 | 2
+7 | Melyik magyar város híres a busójárás mellett a sokác hagyományokról? | Baja | Mohács | Szekszárd | Kalocsa | 1
+7 | Ki írta a Bánk bán című drámát? | Katona József | Kisfaludy Károly | Vörösmarty Mihály | Madách Imre | 0
+7 | Melyik szerv termeli az inzulint az emberi testben? | Máj | Vese | Hasnyálmirigy | Lép | 2
+7 | Melyik bolygó kering a Föld és a Jupiter között? | Vénusz | Merkúr | Mars | Szaturnusz | 2
+7 | Melyik sportágban nyerte Egerszegi Krisztina az öt olimpiai aranyérmét? | Kajak-kenu | Úszás | Vívás | Torna | 1
+7 | Milyen állat a kaméleon? | Kétéltű | Hüllő | Emlős | Madár | 1
+7 | Melyik magyar vár ostromát örökítette meg Tinódi Lantos Sebestyén? | Visegrád | Eger | Szigetvár | Drégely | 1
+8 | Melyik kémiai elem vegyjele az Au? | Ezüst | Alumínium | Arany | Argon | 2
+8 | Ki írta Az ember tragédiája című drámai költeményt? | Arany János | Madách Imre | Vörösmarty Mihály | Petőfi Sándor | 1
+8 | Melyik évben koronázták királlyá Szent Istvánt? | 997 | 1000 | 1001 | 1038 | 1
+8 | Melyik ország zászlaja nem téglalap alakú? | Svájc | Nepál | Vatikán | Monaco | 1
+8 | Hány csontja van egy felnőtt embernek körülbelül? | 156 | 206 | 256 | 306 | 1
+8 | Melyik magyar városban található a Festetics-kastély? | Gödöllő | Keszthely | Fertőd | Martonvásár | 1
+8 | Ki volt az első ember, aki az űrben járt? | Neil Armstrong | Jurij Gagarin | Buzz Aldrin | Farkas Bertalan | 1
+8 | Melyik zeneszerző komponálta a Négy évszak című hegedűverseny-sorozatot? | Bach | Mozart | Vivaldi | Handel | 2
+8 | Melyik országban található a Machu Picchu? | Bolívia | Peru | Chile | Kolumbia | 1
+8 | Mi a hang sebessége levegőben megközelítőleg? | 140 m/s | 340 m/s | 540 m/s | 1000 m/s | 1
+8 | Melyik magyar tudós alkotta meg a biztonsági gyufát? | Jedlik Ányos | Irinyi János | Kandó Kálmán | Eötvös Loránd | 1
+8 | Melyik kontinens a legkisebb területű? | Európa | Ausztrália | Antarktisz | Dél-Amerika | 1
+8 | Hány billentyűje van egy szabványos zongorának? | 76 | 82 | 88 | 92 | 2
+9 | Hány csillag látható az Európai Unió zászlaján? | 10 | 12 | 15 | 27 | 1
+9 | Ki volt az első magyar űrhajós? | Kapu Tibor | Farkas Bertalan | Magyari Béla | Simonyi Charles | 1
+9 | Melyik évben épült fel a budapesti Lánchíd? | 1842 | 1849 | 1867 | 1873 | 1
+9 | Melyik kémiai elem vegyjele a Fe? | Foszfor | Fluor | Vas | Francium | 2
+9 | Ki festette a Csontváry Kosztka Tivadar által alkotott híres cédrus képet? | Magányos cédrus | Öreg cédrus | Zöld cédrus | Szent cédrus | 0
+9 | Melyik városban rendezték a 2024-es nyári olimpiai játékokat? | Tokió | Párizs | Los Angeles | London | 1
+9 | Melyik magyar király alapította a Corvina könyvtárat? | Nagy Lajos | Zsigmond | Hunyadi Mátyás | IV. Béla | 2
+9 | Hány szimfóniát komponált Wolfgang Amadeus Mozart? | 21 | 35 | 41 | 50 | 2
+9 | Melyik hegység választja el Európát Ázsiától? | Alpok | Kárpátok | Urál | Kaukázus | 2
+9 | Mi a fényév mértékegysége? | Idő | Távolság | Sebesség | Fényerő | 1
+9 | Ki írta a Légy jó mindhalálig című regényt? | Gárdonyi Géza | Móricz Zsigmond | Mikszáth Kálmán | Jókai Mór | 1
+9 | Melyik ország pénzneme a jen? | Kína | Dél-Korea | Japán | Vietnám | 2
+9 | Hány kamrája van az emberi szívnek? | Kettő | Három | Négy | Öt | 2
+10 | Ki szerezte a magyar Himnusz zenéjét? | Kölcsey Ferenc | Erkel Ferenc | Liszt Ferenc | Bartók Béla | 1
+10 | Melyik évben egyesült Pest, Buda és Óbuda? | 1848 | 1867 | 1873 | 1896 | 2
+10 | Ki volt a relativitáselmélet megalkotója? | Isaac Newton | Albert Einstein | Nikola Tesla | Niels Bohr | 1
+10 | Melyik ország fővárosa Reykjavík? | Norvégia | Finnország | Izland | Svédország | 2
+10 | Melyik magyar folyó torkollik a Dunába Győrnél? | Tisza | Rába | Zala | Ipoly | 1
+10 | Ki írta a Háború és béke című regényt? | Dosztojevszkij | Tolsztoj | Csehov | Puskin | 1
+10 | Melyik bolygónak van a legtöbb ismert holdja a Naprendszerben? | Föld | Mars | Szaturnusz | Merkúr | 2
+10 | Melyik magyar feltaláló alkotta meg a dinamó elvét? | Jedlik Ányos | Bánki Donát | Csonka János | Bláthy Ottó | 0
+10 | Melyik évben volt a mohácsi csata? | 1514 | 1526 | 1541 | 1552 | 1
+10 | Mi a világ legmagasabb hegycsúcsa? | K2 | Mount Everest | Kilimandzsáró | Mont Blanc | 1
+10 | Melyik festő vágta le a saját fülének egy részét? | Pablo Picasso | Vincent van Gogh | Claude Monet | Salvador Dalí | 1
+10 | Melyik országban található a Stonehenge? | Írország | Skócia | Anglia | Wales | 2
+10 | Hány kromoszómapárja van az egészséges embernek? | 21 | 22 | 23 | 24 | 2
+11 | Melyik magyar tudós fedezte fel a C-vitamint? | Teller Ede | Szilárd Leó | Szent-Györgyi Albert | Békésy György | 2
+11 | Melyik évben süllyedt el a Titanic? | 1910 | 1912 | 1914 | 1916 | 1
+11 | Ki írta az Isteni színjáték című művet? | Petrarca | Boccaccio | Dante Alighieri | Machiavelli | 2
+11 | Melyik kémiai elem vegyjele a Hg? | Hidrogén | Hélium | Higany | Hafnium | 2
+11 | Melyik magyar király adta ki az Aranybullát 1222-ben? | III. Béla | II. András | IV. Béla | Szent László | 1
+11 | Melyik tenger választja el Európát Afrikától? | Fekete-tenger | Vörös-tenger | Földközi-tenger | Északi-tenger | 2
+11 | Ki komponálta a Varázsfuvola című operát? | Beethoven | Mozart | Verdi | Wagner | 1
+11 | Melyik ország zászlajában van sárkány? | Kína | Bhután | Japán | Mongólia | 1
+11 | Mi az emberi test legkeményebb anyaga? | Combcsont | Fogzománc | Köröm | Porc | 1
+11 | Melyik évben nyerte Magyarország az első olimpiai aranyérmét? | 1896 | 1900 | 1904 | 1908 | 0
+11 | Ki volt a nyomtatóprés európai feltalálója? | Johannes Gutenberg | Galileo Galilei | Leonardo da Vinci | Francis Bacon | 0
+11 | Melyik magyar városban született Kossuth Lajos? | Monok | Zemplén | Sárospatak | Tokaj | 0
+11 | Melyik állat képes a leghosszabb ideig víz nélkül élni a sivatagban? | Teve | Kengurupatkány | Sivatagi róka | Skorpió | 1
+12 | Melyik évben szállt le először ember a Holdra? | 1967 | 1968 | 1969 | 1971 | 2
+12 | Ki volt az ókori görög istenek főistene? | Poszeidón | Hádész | Zeusz | Apollón | 2
+12 | Melyik ország fővárosa Ottawa? | Ausztrália | Kanada | Új-Zéland | Dél-Afrika | 1
+12 | Melyik magyar zeneszerző gyűjtött népdalokat Bartók Bélával? | Erkel Ferenc | Kodály Zoltán | Dohnányi Ernő | Weiner Leó | 1
+12 | Hány periódusa van a periódusos rendszernek? | 5 | 6 | 7 | 8 | 2
+12 | Ki írta a Száz év magány című regényt? | Jorge Luis Borges | Gabriel García Márquez | Pablo Neruda | Mario Vargas Llosa | 1
+12 | Melyik évben tört ki az első világháború? | 1912 | 1913 | 1914 | 1915 | 2
+12 | Melyik magyar városban működik az ország legrégebbi egyeteme (alapítva 1367)? | Budapest | Debrecen | Pécs | Szeged | 2
+12 | Melyik bolygó forog a tengelye körül az óramutató járásával megegyező irányban? | Föld | Mars | Vénusz | Jupiter | 2
+12 | Ki tervezte a budapesti Országházat? | Ybl Miklós | Steindl Imre | Lechner Ödön | Hauszmann Alajos | 1
+12 | Melyik szervünk szűri ki a salakanyagokat a vérből? | Tüdő | Vese | Gyomor | Epehólyag | 1
+12 | Melyik város adott otthont az 1956-os nyári olimpiának? | Róma | Melbourne | Tokió | Helsinki | 1
+12 | Melyik ókori csoda állt Egyiptomban a gízai fennsíkon kívül? | Rododszosz | Alexandriai világítótorony | Babiloni függőkert | Artemisz-templom | 1
+13 | Mi Ausztrália fővárosa? | Sydney | Melbourne | Canberra | Perth | 2
+13 | Melyik kémiai elem rendszáma az 1? | Hélium | Hidrogén | Lítium | Oxigén | 1
+13 | Ki festette a Guernica című világhírű festményt? | Salvador Dalí | Pablo Picasso | Joan Miró | Francisco Goya | 1
+13 | Melyik évben adták ki a magyar Aranybullát? | 1215 | 1222 | 1241 | 1301 | 1
+13 | Melyik magyar fizikus kapott Nobel-díjat a holográfia feltalálásáért? | Wigner Jenő | Gábor Dénes | Lénárd Fülöp | Békésy György | 1
+13 | Melyik ország területén fekszik az Atacama-sivatag? | Argentína | Chile | Peru | Brazília | 1
+13 | Hány műveletet végez el egy 1 GHz-es processzor másodpercenként? | 1 millió | 100 millió | 1 milliárd | 10 milliárd | 2
+13 | Ki volt a Római Birodalom első császára? | Julius Caesar | Augustus | Nero | Traianus | 1
+13 | Melyik magyar tónak a régi neve Fertő? | Balaton | Velencei-tó | Fertő tó | Szelidi-tó | 2
+13 | Melyik évben omlott le a berlini fal? | 1987 | 1988 | 1989 | 1990 | 2
+13 | Ki írta a Mester és Margarita című regényt? | Mihail Bulgakov | Borisz Paszternak | Alekszandr Szolzsenyicin | Makszim Gorkij | 0
+13 | Melyik tengerszoros választja el Ázsiát Észak-Amerikától? | Gibraltári-szoros | Bering-szoros | Boszporusz | Magellán-szoros | 1
+13 | Milyen mértékegységben mérjük az elektromos ellenállást? | Volt | Amper | Ohm | Watt | 2
+14 | Hány szimfóniát írt Ludwig van Beethoven? | 7 | 8 | 9 | 10 | 2
+14 | Melyik magyar író nyerte el az irodalmi Nobel-díjat 2002-ben? | Esterházy Péter | Kertész Imre | Nádas Péter | Márai Sándor | 1
+14 | Melyik évben fedezték fel a DNS kettős spirál szerkezetét? | 1945 | 1953 | 1961 | 1969 | 1
+14 | Melyik kémiai elemnek a legnagyobb az olvadáspontja? | Vas | Titán | Volfrám | Platina | 2
+14 | Ki volt az ókori Karthágó híres hadvezére, aki átkelt az Alpokon? | Scipio | Hannibál | Hamilkar | Hasdrubal | 1
+14 | Melyik országban található a világ legmélyebb tava, a Bajkál-tó? | Kazahsztán | Mongólia | Oroszország | Kína | 2
+14 | Hány darab csigolya alkotja az emberi gerincoszlopot általában? | 26–28 | 33–35 | 38–40 | 42–44 | 1
+14 | Melyik magyar király idején zajlott a muhi csata 1241-ben? | II. András | IV. Béla | V. István | IV. László | 1
+14 | Ki volt a penicillin felfedezője? | Louis Pasteur | Alexander Fleming | Robert Koch | Edward Jenner | 1
+14 | Melyik bolygó holdja a Titán? | Jupiter | Szaturnusz | Uránusz | Neptunusz | 1
+14 | Melyik évben alapították a Magyar Tudományos Akadémiát? | 1820 | 1825 | 1830 | 1848 | 1
+14 | Mi a fény sebessége vákuumban kerekítve? | 150 000 km/s | 300 000 km/s | 450 000 km/s | 600 000 km/s | 1
+14 | Melyik görög filozófus volt Nagy Sándor nevelője? | Szókratész | Platón | Arisztotelész | Püthagorasz | 2
+15 | Melyik évben vezették be a forintot Magyarországon? | 1945 | 1946 | 1948 | 1950 | 1
+15 | Ki volt az első nő, aki Nobel-díjat kapott? | Rosalind Franklin | Marie Curie | Irène Joliot-Curie | Lise Meitner | 1
+15 | Melyik magyar tudós kapta az első magyar természettudományos Nobel-díjat (1905)? | Lénárd Fülöp | Zsigmondy Richárd | Szent-Györgyi Albert | Hevesy György | 0
+15 | Melyik évben ért véget a bizánci birodalom Konstantinápoly elestével? | 1453 | 1492 | 1526 | 1389 | 0
+15 | Melyik kémiai elem rendszáma a 79? | Ezüst | Platina | Arany | Higany | 2
+15 | Ki írta a Levél a hitveshez című híres magyar verset? | József Attila | Radnóti Miklós | Ady Endre | Babits Mihály | 1
+15 | Melyik országban található a világ legmagasabb vízesése, az Angel-vízesés? | Brazília | Venezuela | Kolumbia | Ecuador | 1
+15 | Hány műveletet végez el a fény 1 nanoszekundum alatt távolságban? | 3 cm | 30 cm | 3 méter | 30 méter | 1
+15 | Melyik évben nyitotta meg kapuit a budapesti Millenniumi Földalatti Vasút? | 1894 | 1896 | 1898 | 1900 | 1
+15 | Ki volt a Föld kerületét először meglepő pontossággal kiszámító ókori tudós? | Arkhimédész | Eratoszthenész | Ptolemaiosz | Eukleidész | 1
+15 | Melyik magyar származású matematikus volt a modern számítógép-architektúra atyja? | Erdős Pál | Neumann János | Bolyai János | Pólya György | 1
+15 | Melyik évben írták alá a westfáliai békét, amely lezárta a harmincéves háborút? | 1618 | 1648 | 1686 | 1711 | 1
+15 | Melyik ókori város pusztult el a Vezúv 79-es kitörésekor Pompeji mellett? | Ostia | Herculaneum | Capua | Ravenna | 1
