@@ -65,8 +65,8 @@
       border-radius: 28px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      margin-bottom: 14px;
-      padding: 20px 18px 18px;
+      margin-bottom: 12px;
+      padding: 16px 18px;
       background:
         radial-gradient(circle at 18% 28%, rgba(232, 30, 134, 0.52) 0%, transparent 50%),
         radial-gradient(circle at 82% 24%, rgba(37, 99, 235, 0.58) 0%, transparent 52%),
@@ -128,7 +128,7 @@
       background-clip: text;
       color: transparent;
       filter: drop-shadow(0 6px 24px rgba(120, 214, 36, 0.35));
-      margin-bottom: 8px;
+      margin-bottom: 0;
     }
 
     .brand-sub {
@@ -766,29 +766,50 @@
     <!-- HERO -->
     <header class="hub-hero">
       <div class="hub-hero-inner">
-        <div class="brand-kicker">✨ SZILVESZTERI &amp; BULI JÁTÉKKÖZPONT</div>
         <div class="brand-title">PARTYBOX</div>
-        <p class="brand-sub">14 kiemelt buli-, kvíz-, társas- és ügyességi játék telefonról vagy TV-n, telepítés nélkül.</p>
-        <div class="hero-actions">
-          <button id="btn-admin-tab" class="hero-cta hero-cta-glass" type="button" style="border-color:rgba(245,158,11,0.55);color:#fde68a;">🔐 ADMIN BEJELENTKEZÉS</button>
-          <a href="/szilveszter.html" class="hero-cta hero-cta-glass" style="text-decoration:none;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📱 CSATLAKOZÁS TELEFONNAL</a>
-          <button id="btn-share-qr" class="hero-cta hero-cta-glass" type="button">📲 QR MEGOSZTÁS</button>
-          <button id="btn-install-pwa" class="hero-cta hero-cta-glass hidden" type="button" style="border-color:rgba(120,214,36,0.55);color:#bef264;">⬇️ APP TELEPÍTÉSE</button>
-        </div>
       </div>
     </header>
 
-    <!-- ADMIN MODE BAR (visible only after Admin login) -->
-    <section id="admin-mode-bar" class="auth-card hidden" aria-label="Admin vezérlősáv" style="border:2px solid rgba(245,158,11,0.65);background:linear-gradient(135deg,rgba(245,158,11,0.16),rgba(11,15,34,0.92));">
-      <div class="auth-row">
-        <div style="display:flex;flex-direction:column;gap:3px;">
-          <div style="font-weight:900;font-size:0.98rem;color:#fde68a;">👑 ADMIN FELÜLET AKTÍV</div>
-          <div style="font-size:0.8rem;color:#e2e8f0;">A szilveszteri játékkártyák most az Admin / Játékmester központot nyitják meg (TV kivetítő, csapatbeosztás, testreszabás).</div>
+    <!-- PROFILE / GOOGLE / GUEST / ADMIN LOGIN PANEL -->
+    <section class="auth-card" aria-label="Bejelentkezés">
+      <div id="hub-logged-in" class="auth-row hidden">
+        <div class="auth-user">
+          <img id="hub-avatar" class="auth-avatar hidden" alt="" referrerpolicy="no-referrer" />
+          <div id="hub-avatar-fallback" class="auth-avatar" style="display:flex;align-items:center;justify-content:center;font-size:1.25rem;">👤</div>
+          <div>
+            <div id="hub-user-name" class="auth-user-name">Játékos</div>
+            <div id="hub-user-sub" class="auth-user-sub"></div>
+          </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button id="btn-admin-open-tv" class="hero-cta hero-cta-glass" type="button" style="padding:8px 14px;font-size:0.82rem;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📺 TV Kivetítő</button>
-          <a href="/szilveszter/admin" class="hero-cta" style="padding:8px 14px;font-size:0.82rem;text-decoration:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#070b19;border-color:#fde68a;">🎛️ Admin Központ</a>
-          <button id="btn-admin-logout" class="auth-btn" type="button" style="border-color:rgba(239,68,68,0.55);color:#fca5a5;">🚪 Kilépés az Admin módból</button>
+          <div id="hub-avatar-picker" style="display:flex;gap:4px;flex-wrap:wrap;" title="Válassz profil ikont"></div>
+          <div id="hub-gsi-upgrade"></div>
+          <button id="hub-btn-logout" class="auth-btn" type="button">Kilépés / Névcsere</button>
+        </div>
+      </div>
+
+      <div id="hub-logged-out" class="auth-row">
+        <div style="font-weight:800;font-size:0.9rem;">👤 Bejelentkezés (Google / Vendég):</div>
+        <div class="auth-guest-box">
+          <div id="hub-gsi-btn"></div>
+          <input id="hub-guest-input" class="auth-guest-input" maxlength="18" placeholder="Vendég név..." autocomplete="off" />
+          <button id="hub-guest-save" class="auth-btn auth-btn-lime" type="button">OK</button>
+        </div>
+      </div>
+
+      <!-- ADMIN LOGIN / CONTROLS ROW -->
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);">
+        <div id="admin-logged-out-row" class="auth-row" style="justify-content:space-between;">
+          <div style="font-weight:800;font-size:0.86rem;color:#fde68a;">🔐 Adminisztrátor / Játékmester</div>
+          <button id="btn-admin-tab" class="auth-btn" type="button" style="border-color:rgba(245,158,11,0.6);color:#fde68a;background:rgba(245,158,11,0.14);">🔐 Admin bejelentkezés</button>
+        </div>
+        <div id="admin-mode-bar" class="auth-row hidden" style="justify-content:space-between;">
+          <div style="font-weight:900;font-size:0.9rem;color:#fde68a;">👑 Admin mód aktív</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button id="btn-admin-open-tv" class="auth-btn" type="button" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📺 TV Kivetítő</button>
+            <a href="/szilveszter/admin" class="auth-btn" style="text-decoration:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#070b19;border-color:#fde68a;font-weight:900;">🎛️ Admin Központ</a>
+            <button id="btn-admin-logout" class="auth-btn" type="button" style="border-color:rgba(239,68,68,0.55);color:#fca5a5;">🚪 Kilépés</button>
+          </div>
         </div>
       </div>
     </section>
@@ -800,36 +821,6 @@
         <span id="live-rooms-count" style="font-size:0.76rem;font-weight:800;color:#bef264;background:rgba(120,214,36,0.15);border:1px solid rgba(120,214,36,0.4);padding:3px 10px;border-radius:999px;">0 szoba</span>
       </div>
       <div id="live-rooms-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;"></div>
-    </section>
-
-    <!-- PROFILE / GOOGLE SIGN-IN BAR (optional, guest play always available) -->
-    <section class="auth-card" aria-label="Játékos profil">
-      <div id="hub-logged-in" class="auth-row hidden">
-        <div class="auth-user">
-          <img id="hub-avatar" class="auth-avatar hidden" alt="" referrerpolicy="no-referrer" />
-          <div id="hub-avatar-fallback" class="auth-avatar" style="display:flex;align-items:center;justify-content:center;font-size:1.25rem;">👤</div>
-          <div>
-            <div id="hub-user-name" class="auth-user-name">Játékos</div>
-            <div id="hub-user-sub" class="auth-user-sub">Minden játékban automatikusan ezt a nevet használod</div>
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <div id="hub-avatar-picker" style="display:flex;gap:4px;flex-wrap:wrap;" title="Válassz profil ikont"></div>
-          <div id="hub-gsi-upgrade"></div>
-          <button id="hub-btn-logout" class="auth-btn" type="button">Kilépés / Névcsere</button>
-        </div>
-      </div>
-
-      <div id="hub-logged-out" class="auth-row">
-        <div style="display:flex;flex-direction:column;gap:2px;">
-          <div style="font-weight:800;font-size:0.92rem;">👤 Bejelentkezés Google-lel vagy vendég névvel (opcionális)</div>
-        </div>
-        <div class="auth-guest-box">
-          <div id="hub-gsi-btn"></div>
-          <input id="hub-guest-input" class="auth-guest-input" maxlength="18" placeholder="Vendég név..." autocomplete="off" />
-          <button id="hub-guest-save" class="auth-btn auth-btn-lime" type="button">OK</button>
-        </div>
-      </div>
     </section>
 
     <!-- RECENTLY PLAYED -->
@@ -2334,13 +2325,15 @@
         deferredPrompt = e;
         $('btn-install-pwa')?.classList.remove('hidden');
       });
-      $('btn-install-pwa').onclick = async () => {
-        if (!deferredPrompt) return;
-        deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
-        deferredPrompt = null;
-        $('btn-install-pwa').classList.add('hidden');
-      };
+      if ($('btn-install-pwa')) {
+        $('btn-install-pwa').onclick = async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          $('btn-install-pwa').classList.add('hidden');
+        };
+      }
 
       // ==================== QR SHARE MODAL ====================
       let shareUrl = location.origin;
@@ -2348,13 +2341,15 @@
         if (d?.lanUrl && ['localhost', '127.0.0.1'].includes(location.hostname)) shareUrl = d.lanUrl;
       }).catch(() => {});
 
-      $('btn-share-qr').onclick = () => {
-        $('hub-qr-url').textContent = shareUrl;
-        fetch(`/api/qr?text=${encodeURIComponent(shareUrl)}`)
-          .then(r => r.json())
-          .then(d => { if (d?.dataUrl) $('hub-qr-img').src = d.dataUrl; });
-        $('qr-modal').classList.add('open');
-      };
+      if ($('btn-share-qr')) {
+        $('btn-share-qr').onclick = () => {
+          $('hub-qr-url').textContent = shareUrl;
+          fetch(`/api/qr?text=${encodeURIComponent(shareUrl)}`)
+            .then(r => r.json())
+            .then(d => { if (d?.dataUrl) $('hub-qr-img').src = d.dataUrl; });
+          $('qr-modal').classList.add('open');
+        };
+      }
       $('qr-close').onclick = () => $('qr-modal').classList.remove('open');
       $('qr-modal').addEventListener('click', e => { if (e.target === $('qr-modal')) $('qr-modal').classList.remove('open'); });
       $('btn-copy-url').onclick = () => {
@@ -2375,10 +2370,7 @@
       function applyAdminMode(active) {
         isAdminMode = Boolean(active);
         $('admin-mode-bar')?.classList.toggle('hidden', !isAdminMode);
-        const tabBtn = $('btn-admin-tab');
-        if (tabBtn) {
-          tabBtn.textContent = isAdminMode ? '👑 ADMIN MÓD AKTÍV' : '🔐 ADMIN BEJELENTKEZÉS';
-        }
+        $('admin-logged-out-row')?.classList.toggle('hidden', isAdminMode);
         document.querySelectorAll('a[data-sz-game]').forEach(card => {
           const gid = card.dataset.szGame;
           const targetHref = isAdminMode ? `/szilveszter/admin?game=${gid}` : `/szilveszter.html?game=${gid}`;
