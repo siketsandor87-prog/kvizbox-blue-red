@@ -538,11 +538,31 @@
     }
     .gc-lb-btn:hover { background: rgba(250, 204, 21, 0.28); border-color: #facc15; color: #fff; transform: scale(1.04); }
     .gc-leader {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(250, 204, 21, 0.08);
+      border: 1px solid rgba(250, 204, 21, 0.28);
       font-size: 0.72rem;
       font-weight: 800;
       color: #fde68a;
-      margin-top: 2px;
-      min-height: 1em;
+      cursor: pointer;
+    }
+    .gc-leader:empty { display: none; }
+    .gc-leader-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .gc-leader-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #f8fafc;
     }
 
     .gc-play {
@@ -2652,12 +2672,21 @@
           if (!leaderEl) {
             leaderEl = document.createElement('div');
             leaderEl.className = 'gc-leader';
+            leaderEl.title = 'Kattints a teljes ranglista megnyitásához';
+            leaderEl.addEventListener('click', e => {
+              e.preventDefault();
+              e.stopPropagation();
+              const m = metaById[id]?.meta;
+              if (window.PARTYBOX_LB && m) window.PARTYBOX_LB.open(m.id, `${m.icon} ${m.title}`);
+            });
             statsEl.insertAdjacentElement('afterend', leaderEl);
           }
           const top = lbSummary[id] || (card.dataset.szGame ? lbSummary[card.dataset.szGame] : null);
-          leaderEl.textContent = (top && top.topName)
-            ? `🥇 ${top.topName} • ${top.topScore} pt${top.totalPlayers > 1 ? ` (${top.totalPlayers} fő)` : ''}`
-            : '';
+          const topList = top?.top3?.length ? top.top3 : (top?.topName ? [{ name: top.topName, bestScore: top.topScore }] : []);
+          const medals = ['🥇', '🥈', '🥉'];
+          leaderEl.innerHTML = topList.slice(0, 3).map((entry, idx) =>
+            `<div class="gc-leader-row"><span class="gc-leader-name">${medals[idx] || `${idx + 1}.`} ${escRoom(entry.name)}</span><span style="color:#fde68a;flex-shrink:0;">${entry.bestScore} pt</span></div>`
+          ).join('');
         });
 
         // Remove old group headers

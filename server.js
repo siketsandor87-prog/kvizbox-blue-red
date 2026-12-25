@@ -2100,7 +2100,30 @@ app.get('/api/game-leaderboards/summary', (req, res) => {
         topName: entries[0].name,
         topScore: entries[0].bestScore,
         topWins: entries[0].wins,
-        totalPlayers: entries.length
+        totalPlayers: entries.length,
+        top3: entries.slice(0, 3).map(e => ({
+          name: e.name,
+          bestScore: e.bestScore,
+          wins: e.wins
+        }))
+      };
+    }
+  }
+  if (!summary.kvizbox && leaderboardStore?.users) {
+    const kvUsers = Object.values(leaderboardStore.users)
+      .filter(u => u && u.name)
+      .sort((a, b) => (b.bestScore || 0) - (a.bestScore || 0));
+    if (kvUsers.length) {
+      summary.kvizbox = {
+        topName: kvUsers[0].name,
+        topScore: kvUsers[0].bestScore || 0,
+        topWins: 0,
+        totalPlayers: kvUsers.length,
+        top3: kvUsers.slice(0, 3).map(u => ({
+          name: u.name,
+          bestScore: u.bestScore || 0,
+          wins: 0
+        }))
       };
     }
   }
