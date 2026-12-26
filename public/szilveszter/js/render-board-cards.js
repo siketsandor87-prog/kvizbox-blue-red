@@ -14,9 +14,60 @@ function spaceGridPos(i) {
 }
 
 // ============================================================================
-// 6. MONOPOLY RENDERER
+// 6. MONOPOLY 3D TABLETOP RENDERER
 // ============================================================================
 let selectedMonoSpaceIdx = null;
+let mono3dCamera = true;
+const lastMonoPosMap = {};
+const lastMonoCashMap = {};
+const monoCashDeltas = {};
+
+const DICE_PIPS = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8]
+};
+
+function create3dDiceHtml(val, isRolling) {
+  const v = Math.max(1, Math.min(6, Number(val) || 1));
+  const face = (n, cls) => {
+    const pips = new Set(DICE_PIPS[n]);
+    return `<div class="dice3d-face ${cls}">${Array.from({ length: 9 }).map((_, idx) => pips.has(idx) ? '<span class="dice3d-pip"></span>' : '<span></span>').join('')}</div>`;
+  };
+  return `<div class="dice3d-scene">
+    <div class="dice3d-cube show-${v} ${isRolling ? 'rolling' : ''}">
+      ${face(1, 'f1')}${face(2, 'f2')}${face(3, 'f3')}${face(4, 'f4')}${face(5, 'f5')}${face(6, 'f6')}
+    </div>
+  </div>`;
+}
+
+function create3dBuildingSvg(houses) {
+  if (!houses) return '';
+  if (houses === 5) {
+    return `<svg viewBox="0 0 28 24" style="width:18px;height:15px;filter:drop-shadow(0 2px 2px rgba(0,0,0,0.7));">
+      <polygon points="2,10 14,2 26,10 26,22 2,22" fill="#dc2626" stroke="#fde047" stroke-width="1.6"/>
+      <polygon points="14,2 26,10 26,22 14,22" fill="#991b1b" opacity="0.5"/>
+      <rect x="10" y="13" width="8" height="9" fill="#fef08a"/>
+    </svg>`;
+  }
+  return Array.from({ length: houses }).map(() => `<svg viewBox="0 0 20 18" style="width:11px;height:10px;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.7));">
+    <polygon points="2,8 10,2 18,8 18,16 2,16" fill="#22c55e" stroke="#bbf7d0" stroke-width="1.5"/>
+    <polygon points="10,2 18,8 18,16 10,16" fill="#15803d" opacity="0.45"/>
+  </svg>`).join('');
+}
+
+function spacePercentPos(spaceIdx, slotIdx, totalInCell) {
+  const { col, row } = spaceGridPos(spaceIdx);
+  const cx = (col - 0.5) * 12.5;
+  const cy = (row - 0.5) * 12.5;
+  if (totalInCell <= 1) return { x: cx, y: cy };
+  const offsets = [[-2.3, -1.6], [2.3, -1.6], [-2.3, 1.8], [2.3, 1.8], [0, -2.6], [0, 2.6]];
+  const off = offsets[slotIdx % offsets.length];
+  return { x: cx + off[0], y: cy + off[1] };
+}
 
 function monoCornerBadge(sp) {
   if (sp.type === 'START') return '🏁 START';
@@ -63,26 +114,55 @@ function renderMonopolyStage(el, state, compact, { emit } = {}) {
   const cells = g.spaces.map((sp, i) => {
     const { col, row } = spaceGridPos(i);
     const owner = sp.ownerId ? g.units.find(u => u.id === sp.ownerId) : null;
-    const tokensHere = g.units.filter(u => !u.bankrupt && u.pos === i);
     const hdrColor = GROUP_COLORS[sp.group] || (sp.type === 'STATION' ? '#64748B' : 'transparent');
-    const housesHtml = sp.houses > 0 ? (sp.houses === 5 ? '🏨' : '🏠'.repeat(sp.houses)) : '';
+    const housesHtml = create3dBuildingSvg(sp.houses);
     const isCorner = i === 0 || i === 7 || i === 14 || i === 21;
     const isSelected = selectedMonoSpaceIdx === i;
 
-    return `<button type="button" class="mono-cell mono-cell-btn" data-sidx="${i}" style="grid-column:${col};grid-row:${row};cursor:pointer;text-align:left;color:#F8FAFC;${isCorner ? 'background:#1a3629;border-color:#F59E0B;' : ''}${owner ? `border:2px solid ${owner.color};box-shadow:inset 0 0 8px ${owner.color}44;` : ''}${isSelected ? 'outline:2px solid #38BDF8;' : ''}${sp.mortgaged ? 'opacity:0.55;' : ''}">
+    return `<button type="button" class="mono-cell mono-cell-btn" data-sidx="${i}" style="grid-column:${col};grid-row:${row};cursor:pointer;text-align:left;color:#F8FAFC;${isCorner ? 'background:linear-gradient(145deg,#1e4633,#0d251b);border-color:#F59E0B;' : ''}${owner ? `border:2px solid ${owner.color};box-shadow:inset 0 0 10px ${owner.color}44;` : ''}${isSelected ? 'outline:2px solid #38BDF8;' : ''}${sp.mortgaged ? 'opacity:0.55;' : ''}">
       ${hdrColor !== 'transparent' ? `<div style="height:6px;background:${hdrColor};border-radius:3px;width:100%;"></div>` : ''}
       <div style="font-weight:800;line-height:1.05;font-size:${compact ? '0.46rem' : '0.6rem'};">
         ${isCorner ? monoCornerBadge(sp) : `${monoSpaceIcon(sp)} ${esc(sp.name.split('(')[0].slice(0, 14))}`}
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
-        <div style="display:flex;gap:2px;flex-wrap:wrap;">
-          ${tokensHere.map(t => `<span title="${esc(t.name)}" style="display:inline-flex;align-items:center;justify-content:center;padding:1px 3px;border-radius:999px;background:${t.color};border:${t.id === g.turnUnitId ? '2px solid #FDE047' : '1px solid #fff'};font-size:${compact ? '0.58rem' : '0.78rem'};box-shadow:0 2px 6px rgba(0,0,0,0.7);">${t.token}</span>`).join('')}
-        </div>
-        <span style="font-size:0.56rem;font-weight:900;color:#FBBF24;">
-          ${sp.mortgaged ? '🏦' : (housesHtml || (sp.price ? `${Math.round(sp.price / 1000)}k` : ''))}
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;min-height:14px;">
+        <span style="display:flex;gap:1px;align-items:center;">${housesHtml}</span>
+        <span style="font-size:0.58rem;font-weight:900;color:#FBBF24;">
+          ${sp.mortgaged ? '🏦' : (sp.price ? `${Math.round(sp.price / 1000)}k` : '')}
         </span>
       </div>
     </button>`;
+  }).join('');
+
+  // Track cash deltas for floating popups
+  const nowTs = Date.now();
+  g.units.forEach(u => {
+    if (lastMonoCashMap[u.id] !== undefined && lastMonoCashMap[u.id] !== u.cash) {
+      monoCashDeltas[u.id] = { delta: u.cash - lastMonoCashMap[u.id], ts: nowTs };
+    }
+    lastMonoCashMap[u.id] = u.cash;
+  });
+
+  // Build 3D floating pawn layer (initially placed at previous pos if moving, then stepped!)
+  const aliveUnits = g.units.filter(u => !u.bankrupt);
+  const posGroups = {};
+  aliveUnits.forEach(u => {
+    posGroups[u.pos] = posGroups[u.pos] || [];
+    posGroups[u.pos].push(u.id);
+  });
+
+  const pawnsHtml = aliveUnits.map(u => {
+    const prevPos = lastMonoPosMap[u.id];
+    const startPos = (prevPos !== undefined && prevPos !== u.pos) ? prevPos : u.pos;
+    const grp = posGroups[startPos] || [u.id];
+    const slotIdx = Math.max(0, grp.indexOf(u.id));
+    const { x, y } = spacePercentPos(startPos, slotIdx, grp.length);
+    const deltaObj = monoCashDeltas[u.id];
+    const showDelta = deltaObj && (nowTs - deltaObj.ts < 1800);
+    return `<div class="mono-pawn-3d ${u.id === g.turnUnitId ? 'is-active' : ''}" data-uid="${u.id}" style="left:${x}%;top:${y}%;">
+      ${showDelta ? `<div class="mono-cash-float" style="background:${deltaObj.delta >= 0 ? '#16a34a' : '#dc2626'};color:#fff;">${deltaObj.delta >= 0 ? '+' : ''}${fmtFt(deltaObj.delta)}</div>` : ''}
+      <div class="mono-pawn-fig" style="background:${u.color};">${u.token}</div>
+      <div class="mono-pawn-base"></div>
+    </div>`;
   }).join('');
 
   let centerActionHtml = '';
@@ -140,31 +220,39 @@ function renderMonopolyStage(el, state, compact, { emit } = {}) {
   }
 
   const inspectedSpace = selectedMonoSpaceIdx !== null ? g.spaces[selectedMonoSpaceIdx] : null;
-  const cardModalHtml = g.currentCard ? `<div class="glass-panel card-flip-in" style="padding:10px 14px;border:2px solid #FBBF24;background:rgba(30,41,59,0.96);max-width:340px;">
+  const cardModalHtml = g.currentCard ? `<div class="glass-panel mono-card-flip-3d" style="padding:10px 14px;border:2px solid #FBBF24;background:rgba(30,41,59,0.96);max-width:340px;box-shadow:0 12px 28px rgba(0,0,0,0.75);">
     <div style="font-size:0.7rem;font-weight:900;color:#FBBF24;letter-spacing:1px;">🃏 ${esc(g.currentCard.deckName || 'KÁRTYA')}</div>
     <div style="font-weight:800;font-size:0.86rem;color:#F8FAFC;margin-top:3px;">${esc(g.currentCard.text)}</div>
   </div>` : '';
 
   el.innerHTML = `
     <div class="casino-room-bg" style="display:grid;grid-template-columns:${compact ? '1fr' : '1fr 270px'};gap:10px;min-height:0;position:relative;">
-      <div class="mono-board">
-        ${cells}
-        <div class="mono-center" style="overflow-y:auto;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">
-            <span style="font-family:Montserrat;font-weight:900;color:#FBBF24;font-size:${compact ? '0.82rem' : '1.05rem'};">${activeUnit ? `${activeUnit.token} ${esc(activeUnit.name)}` : 'MONOPOLY'}</span>
-            <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;">${g.round}/${g.maxRounds}. kör</span>
-            <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;border-color:#22C55E;">🅿️ ${fmtFt(g.freeParkingPot)}</span>
+      <div class="mono-3d-viewport">
+        <div class="mono-board ${mono3dCamera && !compact ? 'is-3d' : ''}">
+          ${cells}
+          <div class="mono-center" style="overflow-y:auto;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
+              <span style="font-family:Montserrat;font-weight:900;color:#FBBF24;font-size:${compact ? '0.82rem' : '1.05rem'};">${activeUnit ? `${activeUnit.token} ${esc(activeUnit.name)}` : 'MONOPOLY'}</span>
+              <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;">${g.round}/${g.maxRounds}. kör</span>
+              <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;border-color:#22C55E;">🅿️ ${fmtFt(g.freeParkingPot)}</span>
+              ${!compact ? `<button type="button" id="mono-cam-toggle" class="btn btn-sm" style="padding:2px 8px;font-size:0.68rem;">${mono3dCamera ? '🎥 3D' : '📐 2D'}</button>` : ''}
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;">
+              ${!compact ? `<div class="mono-deck-3d mono-deck-chance">❓ SZERENCSE</div>` : ''}
+              <div style="display:flex;gap:12px;align-items:center;">
+                ${create3dDiceHtml(g.lastDice[0], isRolling)}${create3dDiceHtml(g.lastDice[1], isRolling)}
+              </div>
+              ${!compact ? `<div class="mono-deck-3d mono-deck-comm">🎁 BULIKASSZA</div>` : ''}
+            </div>
+            <div class="hud-pill hud-pill-gold" style="font-size:0.76rem;max-width:100%;white-space:normal;text-align:center;">${esc(g.message)}</div>
+            ${cardModalHtml}
+            ${centerActionHtml}
+            ${inspectedSpace ? renderMonopolyDeedCard(inspectedSpace, g) : ''}
+            ${!compact && g.log?.length ? `<div style="font-size:0.68rem;color:#CBD5E1;max-height:52px;overflow:hidden;width:100%;">
+              ${g.log.slice(0, 3).map(l => `<div>${esc(l)}</div>`).join('')}
+            </div>` : ''}
           </div>
-          <div class="${isRolling ? 'dice-shake' : ''}" style="display:flex;gap:10px;align-items:center;">
-            ${VectorGraphics.createDiceSvg(g.lastDice[0])}${VectorGraphics.createDiceSvg(g.lastDice[1])}
-          </div>
-          <div class="hud-pill hud-pill-gold" style="font-size:0.76rem;max-width:100%;white-space:normal;text-align:center;">${esc(g.message)}</div>
-          ${cardModalHtml}
-          ${centerActionHtml}
-          ${inspectedSpace ? renderMonopolyDeedCard(inspectedSpace, g) : ''}
-          ${!compact && g.log?.length ? `<div style="font-size:0.68rem;color:#CBD5E1;max-height:54px;overflow:hidden;width:100%;">
-            ${g.log.slice(0, 3).map(l => `<div>${esc(l)}</div>`).join('')}
-          </div>` : ''}
+          <div class="mono-pawn-layer">${pawnsHtml}</div>
         </div>
       </div>
       ${!compact ? `<div style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;">
@@ -201,6 +289,36 @@ function renderMonopolyStage(el, state, compact, { emit } = {}) {
         </div>` : ''}
       </div>` : ''}
     </div>`;
+
+  // Step-by-step hopping animation for moving 3D pawns
+  aliveUnits.forEach(u => {
+    const prevPos = lastMonoPosMap[u.id];
+    lastMonoPosMap[u.id] = u.pos;
+    if (prevPos !== undefined && prevPos !== u.pos) {
+      const pawnEl = el.querySelector(`.mono-pawn-3d[data-uid="${u.id}"]`);
+      if (!pawnEl) return;
+      const steps = (u.pos - prevPos + 28) % 28;
+      const hopCount = Math.min(steps, 14);
+      for (let s = 1; s <= hopCount; s++) {
+        setTimeout(() => {
+          const curSpace = s === hopCount ? u.pos : (prevPos + s) % 28;
+          const grp = s === hopCount ? (posGroups[u.pos] || [u.id]) : [u.id];
+          const slotIdx = s === hopCount ? Math.max(0, grp.indexOf(u.id)) : 0;
+          const { x, y } = spacePercentPos(curSpace, slotIdx, grp.length);
+          pawnEl.style.left = `${x}%`;
+          pawnEl.style.top = `${y}%`;
+          pawnEl.classList.remove('hop');
+          void pawnEl.offsetWidth;
+          pawnEl.classList.add('hop');
+        }, s * 105);
+      }
+    }
+  });
+
+  el.querySelector('#mono-cam-toggle')?.addEventListener('click', () => {
+    mono3dCamera = !mono3dCamera;
+    renderMonopolyStage(el, state, compact, { emit });
+  });
 
   el.querySelectorAll('.mono-cell-btn').forEach(b => b.onclick = () => {
     const idx = Number(b.dataset.sidx);

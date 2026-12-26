@@ -494,46 +494,244 @@ h1, h2, h3, .font-display { font-family: 'Montserrat', sans-serif; }
 .hf-county:hover { filter: brightness(1.22); }
 .hf-county.attackable { stroke: #FBBF24; stroke-width: 2.6; }
 
-/* ==================== MONOPOLY 28-SPACE BOARD ==================== */
+/* ==================== MONOPOLY 3D ISOMETRIC TABLETOP ==================== */
+.mono-3d-viewport {
+  perspective: 1350px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+  padding: 6px;
+}
 .mono-board {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
-  gap: 3px;
+  gap: 4px;
   width: 100%;
   height: 100%;
-  max-width: 680px;
-  max-height: 680px;
+  max-width: 670px;
+  max-height: 670px;
   margin: 0 auto;
-  background: #0b2419;
-  padding: 6px;
-  border-radius: 14px;
-  border: 3px solid #F59E0B;
+  background: linear-gradient(145deg, #1b4332, #071912);
+  padding: 8px;
+  border-radius: 16px;
+  border: 4px solid #F59E0B;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s ease;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+}
+.mono-board.is-3d {
+  transform: rotateX(23deg) scale(0.95);
+  box-shadow:
+    0 14px 0 #78350f,
+    0 20px 0 #451a03,
+    0 36px 65px rgba(0, 0, 0, 0.9);
 }
 .mono-cell {
-  background: #132a1f;
-  border: 1px solid rgba(255,255,255,0.16);
-  border-radius: 6px;
-  padding: 2px 3px;
+  background: linear-gradient(180deg, #1b3b2c, #0f241b);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 7px;
+  padding: 3px 4px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   font-size: 0.62rem;
   overflow: hidden;
   position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+.mono-cell:hover {
+  transform: translateZ(8px);
+  box-shadow: 0 8px 18px rgba(56, 189, 248, 0.35);
 }
 .mono-center {
   grid-column: 2 / 8;
   grid-row: 2 / 8;
-  background: radial-gradient(circle, #143d2b, #081c13);
-  border-radius: 10px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(22, 101, 52, 0.72), rgba(7, 25, 18, 0.94)),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0 10px, transparent 10px 20px);
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
   padding: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   text-align: center;
+  position: relative;
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.55);
+}
+.mono-deck-3d {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #fff;
+  transform: rotate(-4deg);
+  user-select: none;
+}
+.mono-deck-chance {
+  background: linear-gradient(135deg, #f97316, #c2410c);
+  border: 1px solid #fed7aa;
+  box-shadow: 0 3px 0 #7c2d12, 0 6px 0 #431407, 0 10px 14px rgba(0, 0, 0, 0.55);
+}
+.mono-deck-comm {
+  background: linear-gradient(135deg, #0284c7, #1d4ed8);
+  border: 1px solid #bae6fd;
+  transform: rotate(4deg);
+  box-shadow: 0 3px 0 #1e3a8a, 0 6px 0 #172554, 0 10px 14px rgba(0, 0, 0, 0.55);
+}
+
+/* 3D Standing Pawns Layer */
+.mono-pawn-layer {
+  position: absolute;
+  inset: 8px;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  z-index: 25;
+}
+.mono-pawn-3d {
+  position: absolute;
+  transform: translate(-50%, -72%) rotateX(-22deg);
+  transform-origin: center bottom;
+  transition: left 0.14s ease-out, top 0.14s ease-out;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+}
+.mono-board:not(.is-3d) .mono-pawn-3d {
+  transform: translate(-50%, -58%);
+}
+.mono-pawn-3d.is-active {
+  z-index: 6;
+}
+.mono-pawn-fig {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 7px 14px rgba(0, 0, 0, 0.75);
+}
+.mono-pawn-3d.is-active .mono-pawn-fig {
+  border-color: #FDE047;
+  box-shadow: 0 0 16px #FDE047, 0 4px 0 rgba(0, 0, 0, 0.5), 0 8px 16px rgba(0, 0, 0, 0.85);
+}
+.mono-pawn-base {
+  width: 22px;
+  height: 7px;
+  border-radius: 50%;
+  margin-top: -3px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.75), rgba(15, 23, 42, 0.95));
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+@keyframes pawnHop {
+  0% { margin-top: 0; transform: translate(-50%, -72%) rotateX(-22deg) scale(1); }
+  50% { margin-top: -16px; transform: translate(-50%, -88%) rotateX(-22deg) scale(1.18); }
+  100% { margin-top: 0; transform: translate(-50%, -72%) rotateX(-22deg) scale(1); }
+}
+.mono-pawn-3d.hop {
+  animation: pawnHop 0.16s ease-out;
+}
+@keyframes monoCashFloat {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+  20% { opacity: 1; transform: translate(-50%, -6px) scale(1.06); }
+  80% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(0.92); }
+}
+.mono-cash-float {
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: monoCashFloat 1.7s ease-out forwards;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+/* Real 6-Faced 3D Dice */
+.dice3d-scene {
+  width: 42px;
+  height: 42px;
+  perspective: 320px;
+}
+.dice3d-cube {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.2, 0.85, 0.3, 1.1);
+}
+.dice3d-cube.rolling {
+  animation: diceTumble3d 0.7s ease-out;
+}
+@keyframes diceTumble3d {
+  0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.15); }
+  45% { transform: rotateX(340deg) rotateY(220deg) rotateZ(120deg) scale(1.25); }
+  100% { transform: rotateX(720deg) rotateY(360deg) rotateZ(0deg) scale(1); }
+}
+.dice3d-cube.show-1 { transform: rotateX(0deg) rotateY(0deg); }
+.dice3d-cube.show-2 { transform: rotateX(-90deg) rotateY(0deg); }
+.dice3d-cube.show-3 { transform: rotateX(0deg) rotateY(-90deg); }
+.dice3d-cube.show-4 { transform: rotateX(0deg) rotateY(90deg); }
+.dice3d-cube.show-5 { transform: rotateX(90deg) rotateY(0deg); }
+.dice3d-cube.show-6 { transform: rotateX(180deg) rotateY(0deg); }
+.dice3d-face {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #ffffff, #e2e8f0);
+  border: 2px solid #cbd5e1;
+  border-radius: 9px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 5px;
+  place-items: center;
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 8px rgba(15, 23, 42, 0.16);
+}
+.dice3d-face.f1 { transform: rotateY(0deg) translateZ(21px); }
+.dice3d-face.f2 { transform: rotateX(90deg) translateZ(21px); }
+.dice3d-face.f3 { transform: rotateY(90deg) translateZ(21px); }
+.dice3d-face.f4 { transform: rotateY(-90deg) translateZ(21px); }
+.dice3d-face.f5 { transform: rotateX(-90deg) translateZ(21px); }
+.dice3d-face.f6 { transform: rotateY(180deg) translateZ(21px); }
+.dice3d-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0f172a;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.dice3d-face.f1 .dice3d-pip {
+  width: 10px;
+  height: 10px;
+  background: #dc2626;
+}
+
+@keyframes monoCardFlip3d {
+  0% { opacity: 0; transform: perspective(700px) rotateY(160deg) scale(0.75); }
+  100% { opacity: 1; transform: perspective(700px) rotateY(0deg) scale(1); }
+}
+.mono-card-flip-3d {
+  animation: monoCardFlip3d 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ==================== RÖMI & POKER FELT ==================== */
