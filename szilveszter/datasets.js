@@ -74,11 +74,16 @@ function loadDatasets() {
 
   const honfoglaloMcq = [];
   const honfoglaloGuess = [];
+  const seenHfMcq = new Set();
+  const seenHfGuess = new Set();
   for (const line of readCleanLines('honfoglalo_200.txt')) {
     const parts = line.split('|').map(s => s.trim());
     if (parts[0] === 'MCQ' && parts.length >= 7) {
       const helyes = Number(parts[6]);
       if (!Number.isFinite(helyes)) continue;
+      const norm = parts[1].toLowerCase().replace(/\s+/g, ' ').trim();
+      if (seenHfMcq.has(norm)) continue;
+      seenHfMcq.add(norm);
       honfoglaloMcq.push(shuffleQuestionOptions({
         type: 'MCQ',
         kerdes: parts[1],
@@ -88,12 +93,26 @@ function loadDatasets() {
     } else if (parts[0] === 'GUESS' && parts.length >= 3) {
       const helyes = Number(parts[2]);
       if (!Number.isFinite(helyes)) continue;
+      const norm = parts[1].toLowerCase().replace(/\s+/g, ' ').trim();
+      if (seenHfGuess.has(norm)) continue;
+      seenHfGuess.add(norm);
       honfoglaloGuess.push({
         type: 'GUESS',
         kerdes: parts[1],
         helyes
       });
     }
+  }
+  for (const mq of milliomos) {
+    const norm = mq.kerdes.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (seenHfMcq.has(norm)) continue;
+    seenHfMcq.add(norm);
+    honfoglaloMcq.push(shuffleQuestionOptions({
+      type: 'MCQ',
+      kerdes: mq.kerdes,
+      valaszok: [...mq.valaszok],
+      helyes: mq.helyes
+    }));
   }
 
   const szerencsekerek = [];

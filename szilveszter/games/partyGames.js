@@ -207,6 +207,8 @@ const activity = {
       tipus: st.card?.tipus || 'RAJZOLÁS',
       deadline: st.deadline,
       stealOpen: st.stealOpen,
+      roundMs: st.roundMs || 60000,
+      stepBonus: st.stepBonus || 3,
       finishLine: st.finishLine,
       strokes: st.strokes,
       lastRoundBanner: st.lastRoundBanner,
@@ -436,6 +438,7 @@ const kvizbox = {
         helyes: st.phase === 'REVEAL' ? st.question.helyes : null
       } : null,
       deadline: st.deadline,
+      timerMs: st.timerMs || 14000,
       answeredCount: Object.keys(st.answers).length,
       lastRoundResults: st.phase === 'REVEAL' ? st.lastRoundResults : [],
       leaderboard,

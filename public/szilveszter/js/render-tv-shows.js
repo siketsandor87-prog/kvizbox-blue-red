@@ -33,11 +33,12 @@ function milHexSvg(variant = 'default') {
 function renderMilliomosStage(el, state, compact, { emit } = {}) {
   const g = state.game;
   const q = g.question;
-  const pyramid = g.prizes.slice().reverse().map((p, idx) => {
-    const step = 15 - idx;
+  const maxLvl = g.maxLevel || 15;
+  const pyramid = g.prizes.slice(0, maxLvl).reverse().map((p, idx) => {
+    const step = maxLvl - idx;
     const isCur = step === g.level;
     const isPassed = step < g.level;
-    const isSafe = step === 5 || step === 10 || step === 15;
+    const isSafe = step === 5 || step === 10 || step === maxLvl;
     return `<div style="display:flex;justify-content:space-between;align-items:center;padding:${compact ? '2px 6px' : '4px 10px'};border-radius:7px;font-size:${compact ? '0.66rem' : '0.88rem'};font-weight:${isCur || isSafe ? '900' : '700'};background:${isCur ? 'linear-gradient(90deg,#F59E0B,#FBBF24)' : 'transparent'};color:${isCur ? '#070B19' : (isSafe ? '#FFFFFF' : '#F59E0B')};box-shadow:${isCur ? '0 0 14px rgba(245,158,11,0.55)' : 'none'};">
       <span>${step}${isPassed ? ' ◆' : ''}</span><span>${fmtFt(p)}</span>
     </div>`;
@@ -97,7 +98,7 @@ function renderMilliomosStage(el, state, compact, { emit } = {}) {
 
         ${!compact ? `<div style="display:flex;justify-content:center;align-items:center;flex:1;min-height:0;">
           ${VectorGraphics.createMillionaireCrestSvg(g.level, fmtFt(g.prizes[g.level - 1]))}
-        </div>` : `<div style="text-align:center;font-weight:900;color:#FBBF24;font-size:0.86rem;">${g.level}. / 15 • ${fmtFt(g.prizes[g.level - 1])}</div>`}
+        </div>` : `<div style="text-align:center;font-weight:900;color:#FBBF24;font-size:0.86rem;">${g.level}. / ${maxLvl} • ${fmtFt(g.prizes[g.level - 1])}</div>`}
 
         ${overlayHtml}
 
@@ -187,7 +188,7 @@ function renderMilliomosCtrl(el, state, { emit }) {
   // Active player controls — ALWAYS show Question + Level + Hex Answers!
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-      <span class="hud-pill hud-pill-gold">${g.level}. / 15 • ${fmtFt(g.prizes[g.level - 1])}</span>
+      <span class="hud-pill hud-pill-gold">${g.level}. / ${g.maxLevel || 15} • ${fmtFt(g.prizes[g.level - 1])}</span>
       <div style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="mil-lifeline-oval mil-lf" data-lf="fifty" ${!g.lifelines.fifty ? 'disabled' : ''}>50:50</button>
         <button class="mil-lifeline-oval mil-lf" data-lf="audience" ${!g.lifelines.audience ? 'disabled' : ''}>👥</button>
@@ -650,11 +651,12 @@ function renderSzerencsekerekCtrl(el, state, { emit }) {
       </div>`;
   }
 
+  const vCost = g.vowelCost ?? 25000;
   el.innerHTML = `${body}
     <div style="margin-top:6px;">
-      <div style="font-size:0.75rem;color:#94A3B8;margin-bottom:4px;">Magánhangzó vásárlása (25.000 Ft) — Kasszád: ${fmtFt(p.myRoundBank)}</div>
+      <div style="font-size:0.75rem;color:#94A3B8;margin-bottom:4px;">Magánhangzó vásárlása (${fmtFt(vCost)}) — Kasszád: ${fmtFt(p.myRoundBank)}</div>
       <div style="display:flex;flex-wrap:wrap;gap:4px;">
-        ${VOWELS.map(v => `<button class="btn btn-sm szk-vow" data-v="${v}" ${g.revealed.includes(v) || p.myRoundBank < 25000 ? 'disabled' : ''}>${v}</button>`).join('')}
+        ${VOWELS.map(v => `<button class="btn btn-sm szk-vow" data-v="${v}" ${g.revealed.includes(v) || p.myRoundBank < vCost ? 'disabled' : ''}>${v}</button>`).join('')}
       </div>
     </div>
     <div style="display:flex;gap:6px;margin-top:8px;">
@@ -677,8 +679,9 @@ function renderSzerencsekerekCtrl(el, state, { emit }) {
 // ============================================================================
 function renderAlkuStage(el, state, compact, { emit } = {}) {
   const g = state.game;
-  const left = g.amounts.slice(0, 11);
-  const right = g.amounts.slice(11);
+  const half = Math.ceil(g.amounts.length / 2);
+  const left = g.amounts.slice(0, half);
+  const right = g.amounts.slice(half);
   const elim = new Set(g.eliminatedAmounts);
 
   const col = (arr, bg) => arr.map(a => `
@@ -782,7 +785,8 @@ function renderMaradjTalponStage(el, state, compact, { emit } = {}) {
   const g = state.game;
   const p = state.privateState || {};
   const rem = g.deadline ? Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000)) : 0;
-  const pct = g.deadline ? Math.max(0, Math.min(100, Math.round(((g.deadline - Date.now()) / 20000) * 100))) : 0;
+  const maxMs = g.turnMs || 20000;
+  const pct = g.deadline ? Math.max(0, Math.min(100, Math.round(((g.deadline - Date.now()) / maxMs) * 100))) : 0;
   const leader = g.ring.find(x => x.id === g.leaderId);
   const challengers = g.ring.filter(x => x.id !== g.leaderId);
 
@@ -805,7 +809,7 @@ function renderMaradjTalponStage(el, state, compact, { emit } = {}) {
         <span class="hud-pill hud-pill-gold">${esc(g.message)}</span>
         ${g.phase === 'DUEL' ? `<span class="hud-pill" data-live-timer style="background:#DC2626;font-size:1rem;">⏱️ ${rem} mp</span>` : ''}
       </div>
-      ${g.phase === 'DUEL' ? `<div class="countdown-bar-track"><div class="countdown-bar-fill ${rem <= 5 ? 'urgent' : ''}" data-live-bar data-max-ms="20000" style="width:${pct}%;"></div></div>` : ''}
+      ${g.phase === 'DUEL' ? `<div class="countdown-bar-track"><div class="countdown-bar-fill ${rem <= 5 ? 'urgent' : ''}" data-live-bar data-max-ms="${maxMs}" style="width:${pct}%;"></div></div>` : ''}
 
       ${g.puzzle && g.phase === 'DUEL' ? `<div class="glass-panel" style="padding:10px 18px;text-align:center;border-color:#06B6D4;display:flex;flex-direction:column;gap:8px;">
         <div style="font-size:0.95rem;color:#7DD3FC;font-weight:700;">${esc(g.puzzle.meghatarozas)}</div>

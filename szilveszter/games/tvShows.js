@@ -360,6 +360,7 @@ const milliomos = {
       gameId: 'milliomos',
       phase: st.phase,
       level: st.level,
+      maxLevel: st.maxLevel || 15,
       prizes: st.prizes,
       activeTeamId: st.activeTeamId,
       question: st.question ? {
@@ -1202,12 +1203,15 @@ const szerencsekerek = {
     return false;
   },
 
-  onBotTick(room, _now, events) {
+  onBotTick(room, now, events) {
     const st = room.gameState;
+    if (st.phase === 'GAME_OVER' || st.phase === 'ROUND_WON') return false;
+    if (now < (st.nextBotAt || 0)) return false;
     const team = st.teams[st.turnIdx];
     if (!team) return false;
     const bot = Array.from(room.players.values()).find(p => p.isBot && p.teamId === team.id);
     if (!bot) return false;
+    st.nextBotAt = now + 1200;
 
     if (st.phase === 'SPIN') {
       this.onAction(room, bot, { type: 'spin_wheel', power: 0.75 }, events);
@@ -1259,6 +1263,7 @@ const szerencsekerek = {
       wheelAngle: st.wheelAngle,
       spinAnim: st.spinAnim,
       activeWedgeValue: st.activeWedgeValue,
+      vowelCost: st.vowelCost ?? 25000,
       message: st.message
     };
   },
@@ -1734,6 +1739,7 @@ const maradj_talpon = {
       revealedWord: st.phase === 'DROP_ANIM' ? (st.puzzle?.szo || null) : null,
       lastSolvedWord: st.lastSolvedWord || null,
       deadline: st.deadline,
+      turnMs: st.turnMs || 20000,
       droppedId: st.droppedId,
       message: st.message
     };

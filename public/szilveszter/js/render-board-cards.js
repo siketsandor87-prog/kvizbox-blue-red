@@ -16,136 +16,300 @@ function spaceGridPos(i) {
 // ============================================================================
 // 6. MONOPOLY RENDERER
 // ============================================================================
+let selectedMonoSpaceIdx = null;
+
+function monoCornerBadge(sp) {
+  if (sp.type === 'START') return '🏁 START';
+  if (sp.type === 'JAIL') return '🚔 BÖRTÖN';
+  if (sp.type === 'FREE_PARKING') return '🅿️ PARKOLÓ';
+  if (sp.type === 'GOTOJAIL') return '🚨 BÖRTÖNBE!';
+  return sp.name;
+}
+
+function monoSpaceIcon(sp) {
+  if (sp.type === 'STATION') return '🚂';
+  if (sp.type === 'TAX') return '🥂';
+  if (sp.type === 'CHANCE') return '❓';
+  if (sp.type === 'COMMUNITY') return '🎁';
+  return '';
+}
+
+function renderMonopolyDeedCard(sp, g) {
+  if (!sp) return '';
+  const owner = sp.ownerId ? g.units.find(u => u.id === sp.ownerId) : null;
+  const grpCol = GROUP_COLORS[sp.group] || '#38BDF8';
+  return `<div class="glass-panel" style="padding:8px 10px;border-color:${grpCol};text-align:left;width:100%;max-width:340px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:2px solid ${grpCol};padding-bottom:4px;margin-bottom:5px;">
+      <strong style="font-size:0.86rem;color:#F8FAFC;">${monoSpaceIcon(sp)} ${esc(sp.name)}</strong>
+      ${sp.price ? `<span style="font-size:0.78rem;font-weight:900;color:#FBBF24;">${fmtFt(sp.price)}</span>` : ''}
+    </div>
+    ${sp.rent ? `<div style="font-size:0.72rem;color:#CBD5E1;display:flex;justify-content:space-between;">
+      <span>Alap bérleti díj: <strong>${fmtFt(sp.rent)}</strong></span>
+      ${sp.houseCost ? `<span>Ház ára: <strong>${fmtFt(sp.houseCost)}</strong></span>` : ''}
+    </div>` : ''}
+    <div style="font-size:0.72rem;margin-top:3px;color:${owner ? owner.color : '#94A3B8'};font-weight:800;">
+      ${owner ? `Tulajdonos: ${owner.token} ${esc(owner.name)} ${sp.mortgaged ? '(JELZÁLOG)' : (sp.houses ? `• ${sp.houses === 5 ? '🏨' : '🏠'.repeat(sp.houses)}` : '')}` : (sp.price ? 'Szabad telek (megvásárolható)' : 'Különleges mező')}
+    </div>
+  </div>`;
+}
+
 function renderMonopolyStage(el, state, compact, { emit } = {}) {
   const g = state.game;
   const p = state.privateState || {};
   const isRolling = g.diceRollTs && Date.now() - g.diceRollTs < 1200;
+  const activeUnit = g.units.find(u => u.id === g.turnUnitId) || g.units[0];
+  const myUnit = p.myUnit || {};
+
   const cells = g.spaces.map((sp, i) => {
     const { col, row } = spaceGridPos(i);
     const owner = sp.ownerId ? g.units.find(u => u.id === sp.ownerId) : null;
     const tokensHere = g.units.filter(u => !u.bankrupt && u.pos === i);
     const hdrColor = GROUP_COLORS[sp.group] || (sp.type === 'STATION' ? '#64748B' : 'transparent');
     const housesHtml = sp.houses > 0 ? (sp.houses === 5 ? '🏨' : '🏠'.repeat(sp.houses)) : '';
+    const isCorner = i === 0 || i === 7 || i === 14 || i === 21;
+    const isSelected = selectedMonoSpaceIdx === i;
 
-    return `<div class="mono-cell" style="grid-column:${col};grid-row:${row};${owner ? `border:2px solid ${owner.color};box-shadow:inset 0 0 8px ${owner.color}44;` : ''}">
-      ${hdrColor !== 'transparent' ? `<div style="height:6px;background:${hdrColor};border-radius:3px;"></div>` : ''}
-      <div style="font-weight:700;line-height:1.05;font-size:${compact ? '0.45rem' : '0.6rem'};">${esc(sp.name.split('(')[0].slice(0, 14))}</div>
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:${compact ? '0.62rem' : '0.86rem'};">
-        <span>${tokensHere.map(t => t.token).join('')}</span>
-        <span style="font-size:0.58rem;">${housesHtml}</span>
+    return `<button type="button" class="mono-cell mono-cell-btn" data-sidx="${i}" style="grid-column:${col};grid-row:${row};cursor:pointer;text-align:left;color:#F8FAFC;${isCorner ? 'background:#1a3629;border-color:#F59E0B;' : ''}${owner ? `border:2px solid ${owner.color};box-shadow:inset 0 0 8px ${owner.color}44;` : ''}${isSelected ? 'outline:2px solid #38BDF8;' : ''}${sp.mortgaged ? 'opacity:0.55;' : ''}">
+      ${hdrColor !== 'transparent' ? `<div style="height:6px;background:${hdrColor};border-radius:3px;width:100%;"></div>` : ''}
+      <div style="font-weight:800;line-height:1.05;font-size:${compact ? '0.46rem' : '0.6rem'};">
+        ${isCorner ? monoCornerBadge(sp) : `${monoSpaceIcon(sp)} ${esc(sp.name.split('(')[0].slice(0, 14))}`}
       </div>
-    </div>`;
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+        <div style="display:flex;gap:2px;flex-wrap:wrap;">
+          ${tokensHere.map(t => `<span title="${esc(t.name)}" style="display:inline-flex;align-items:center;justify-content:center;padding:1px 3px;border-radius:999px;background:${t.color};border:${t.id === g.turnUnitId ? '2px solid #FDE047' : '1px solid #fff'};font-size:${compact ? '0.58rem' : '0.78rem'};box-shadow:0 2px 6px rgba(0,0,0,0.7);">${t.token}</span>`).join('')}
+        </div>
+        <span style="font-size:0.56rem;font-weight:900;color:#FBBF24;">
+          ${sp.mortgaged ? '🏦' : (housesHtml || (sp.price ? `${Math.round(sp.price / 1000)}k` : ''))}
+        </span>
+      </div>
+    </button>`;
   }).join('');
 
   let centerActionHtml = '';
-  if (emit) {
+  if (g.phase === 'GAME_OVER') {
+    const ranked = g.units.slice().sort((a, b) => (b.worth || 0) - (a.worth || 0));
+    centerActionHtml = `<div class="stage-modal-card" style="padding:12px;width:100%;max-width:380px;">
+      <div style="font-family:Montserrat;font-weight:900;color:#FBBF24;font-size:1.1rem;">🏆 VÉGEREDMÉNY</div>
+      ${ranked.map((u, idx) => `<div style="display:flex;justify-content:space-between;font-size:0.84rem;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,0.06);">
+        <span>${idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'} ${u.token} ${esc(u.name)}</span>
+        <strong style="color:#22C55E;">${fmtFt(u.worth)}</strong>
+      </div>`).join('')}
+    </div>`;
+  } else if (emit) {
     if (g.phase === 'AUCTION' && g.auction) {
-      centerActionHtml = `<div class="glass-panel" style="padding:8px 12px;border-color:#F59E0B;width:100%;">
+      centerActionHtml = `<div class="glass-panel" style="padding:10px 12px;border-color:#F59E0B;width:100%;max-width:360px;">
         <div style="font-weight:900;color:#FBBF24;">🔨 ÁRVERÉS: ${esc(g.auction.spaceName)} — ${fmtFt(g.auction.highBid)}</div>
-        <div style="font-size:0.75rem;color:#CBD5E1;margin-bottom:6px;">Vezet: ${esc(g.auction.highBidderName)}</div>
-        <div style="display:flex;gap:8px;justify-content:center;">
+        <div style="font-size:0.76rem;color:#CBD5E1;margin-bottom:6px;">Vezet: ${esc(g.auction.highBidderName)}</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm btn-gold mono-st-bid" data-inc="2000">+2.000 Ft</button>
           <button type="button" class="btn btn-sm btn-gold mono-st-bid" data-inc="5000">+5.000 Ft</button>
+          <button type="button" class="btn btn-sm btn-gold mono-st-bid" data-inc="10000">+10.000 Ft</button>
         </div>
       </div>`;
     } else if (p.isMyTurn && g.phase === 'ROLL') {
-      centerActionHtml = `<button type="button" id="mono-st-roll" class="btn btn-gold btn-lg">🎲 DOBJ A KOCKÁVAL!</button>`;
+      if (myUnit.inJail) {
+        centerActionHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          ${myUnit.jailFreeCards > 0 ? `<button type="button" id="mono-st-bail" class="btn btn-green">🎟️ Szabadulókártya</button>` : `<button type="button" id="mono-st-bail" class="btn btn-cyan" ${p.myCash < 5000 ? 'disabled' : ''}>💸 Óvadék (5.000 Ft)</button>`}
+          <button type="button" id="mono-st-roll" class="btn btn-gold">🎲 Dupla próba (${myUnit.jailTurns || 0}/3)</button>
+        </div>`;
+      } else {
+        centerActionHtml = `<button type="button" id="mono-st-roll" class="btn btn-gold btn-lg">🎲 DOBJ A KOCKÁVAL!</button>`;
+      }
     } else if (p.isMyTurn && g.phase === 'BUY_OR_AUCTION' && p.landedSpace) {
-      centerActionHtml = `<div class="glass-panel" style="padding:8px 12px;border-color:#22C55E;width:100%;">
-        <div style="font-weight:900;">${esc(p.landedSpace.name)} — ${fmtFt(p.landedSpace.price)}</div>
-        <div style="display:flex;gap:8px;justify-content:center;margin-top:6px;">
-          <button type="button" id="mono-st-buy" class="btn btn-sm btn-green" ${p.myCash < p.landedSpace.price ? 'disabled' : ''}>🏡 MEGVESZEM</button>
+      centerActionHtml = `<div style="display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;">
+        ${renderMonopolyDeedCard(p.landedSpace, g)}
+        <div style="display:flex;gap:8px;justify-content:center;">
+          <button type="button" id="mono-st-buy" class="btn btn-sm btn-green" ${p.myCash < p.landedSpace.price ? 'disabled' : ''}>🏡 MEGVESZEM (${fmtFt(p.landedSpace.price)})</button>
           <button type="button" id="mono-st-auc" class="btn btn-sm btn-red">🔨 ÁRVERÉS</button>
         </div>
       </div>`;
+    } else if (p.isMyTurn && g.phase === 'DEBT' && myUnit.debt) {
+      centerActionHtml = `<div class="glass-panel" style="padding:10px;border-color:#EF4444;background:rgba(127,29,29,0.5);width:100%;max-width:360px;">
+        <div style="font-weight:900;color:#FCA5A5;">⚠️ TARTOZÁS: ${fmtFt(myUnit.debt.amount)} (${esc(myUnit.debt.label)})</div>
+        <div style="font-size:0.74rem;color:#E2E8F0;margin:4px 0;">Adj el házat vagy jelzálogosíts telket jobbra/alul!</div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:6px;">
+          <button type="button" id="mono-st-paydebt" class="btn btn-sm btn-green" ${p.myCash < myUnit.debt.amount ? 'disabled' : ''}>💸 Rendezés</button>
+          <button type="button" id="mono-st-bankrupt" class="btn btn-sm btn-red">🏳️ Csőd</button>
+        </div>
+      </div>`;
+    } else if (p.isMyTurn && g.phase === 'END_TURN') {
+      centerActionHtml = `<button type="button" id="mono-st-end" class="btn ${g.rolledDouble ? 'btn-gold' : 'btn-green'} btn-lg">
+        ${g.rolledDouble ? '🎲 ÚJRADOBÁS (DUPLA!)' : '✅ KÖR VÉGE'}
+      </button>`;
     }
   }
 
+  const inspectedSpace = selectedMonoSpaceIdx !== null ? g.spaces[selectedMonoSpaceIdx] : null;
+  const cardModalHtml = g.currentCard ? `<div class="glass-panel card-flip-in" style="padding:10px 14px;border:2px solid #FBBF24;background:rgba(30,41,59,0.96);max-width:340px;">
+    <div style="font-size:0.7rem;font-weight:900;color:#FBBF24;letter-spacing:1px;">🃏 ${esc(g.currentCard.deckName || 'KÁRTYA')}</div>
+    <div style="font-weight:800;font-size:0.86rem;color:#F8FAFC;margin-top:3px;">${esc(g.currentCard.text)}</div>
+  </div>` : '';
+
   el.innerHTML = `
-    <div class="casino-room-bg" style="display:grid;grid-template-columns:${compact ? '1fr' : '1fr 240px'};gap:10px;min-height:0;position:relative;">
+    <div class="casino-room-bg" style="display:grid;grid-template-columns:${compact ? '1fr' : '1fr 270px'};gap:10px;min-height:0;position:relative;">
       <div class="mono-board">
         ${cells}
-        <div class="mono-center">
-          <div style="font-family:Montserrat;font-weight:900;color:#FBBF24;font-size:${compact ? '0.88rem' : '1.25rem'};">🥂 SZILVESZTERI MONOPOLY</div>
-          <div class="${isRolling ? 'dice-shake' : ''}" style="display:flex;gap:12px;align-items:center;">
+        <div class="mono-center" style="overflow-y:auto;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">
+            <span style="font-family:Montserrat;font-weight:900;color:#FBBF24;font-size:${compact ? '0.82rem' : '1.05rem'};">${activeUnit ? `${activeUnit.token} ${esc(activeUnit.name)}` : 'MONOPOLY'}</span>
+            <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;">${g.round}/${g.maxRounds}. kör</span>
+            <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;border-color:#22C55E;">🅿️ ${fmtFt(g.freeParkingPot)}</span>
+          </div>
+          <div class="${isRolling ? 'dice-shake' : ''}" style="display:flex;gap:10px;align-items:center;">
             ${VectorGraphics.createDiceSvg(g.lastDice[0])}${VectorGraphics.createDiceSvg(g.lastDice[1])}
           </div>
-          <div class="hud-pill hud-pill-gold">${esc(g.message)}</div>
+          <div class="hud-pill hud-pill-gold" style="font-size:0.76rem;max-width:100%;white-space:normal;text-align:center;">${esc(g.message)}</div>
+          ${cardModalHtml}
           ${centerActionHtml}
-          ${g.currentCard ? `<div class="glass-panel card-flip-in" style="padding:6px 10px;border-color:#38BDF8;font-size:0.78rem;color:#7DD3FC;">🃏 ${esc(g.currentCard.text)}</div>` : ''}
-          ${!compact ? `<div style="font-size:0.72rem;color:#CBD5E1;max-height:72px;overflow:hidden;">
+          ${inspectedSpace ? renderMonopolyDeedCard(inspectedSpace, g) : ''}
+          ${!compact && g.log?.length ? `<div style="font-size:0.68rem;color:#CBD5E1;max-height:54px;overflow:hidden;width:100%;">
             ${g.log.slice(0, 3).map(l => `<div>${esc(l)}</div>`).join('')}
           </div>` : ''}
         </div>
       </div>
-      ${!compact ? `<div style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;">
-        ${g.units.map(u => `<div class="glass-panel" style="padding:8px;border-color:${u.id === g.turnUnitId ? '#FBBF24' : u.color};background:${u.id === g.turnUnitId ? 'rgba(245,158,11,0.16)' : 'rgba(255,255,255,0.05)'};">
-          <div style="font-weight:800;">${u.token} ${esc(u.name)}</div>
-          <div style="font-size:0.8rem;color:#22C55E;">Készpénz: ${fmtFt(u.cash)}</div>
-          <div style="font-size:0.72rem;color:#94A3B8;">Összvagyon: ${fmtFt(u.worth)}</div>
-        </div>`).join('')}
-        ${emit && p.isMyTurn && p.buildable?.length ? `<div class="glass-panel" style="padding:8px;">
-          <div style="font-size:0.75rem;font-weight:800;color:#38BDF8;margin-bottom:4px;">🏠 Építés:</div>
-          <div style="display:flex;flex-direction:column;gap:4px;">
-            ${p.buildable.map(s => `<button type="button" class="btn btn-sm btn-cyan mono-st-bld" data-idx="${s.index}">+🏠 ${esc(s.name)} (${fmtFt(s.houseCost)})</button>`).join('')}
+      ${!compact ? `<div style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;">
+        ${g.units.map(u => `<div class="glass-panel" style="padding:8px 10px;border-color:${u.id === g.turnUnitId ? '#FBBF24' : u.color};background:${u.id === g.turnUnitId ? 'rgba(245,158,11,0.16)' : 'rgba(15,23,42,0.75)'};opacity:${u.bankrupt ? 0.4 : 1};">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:0.84rem;">
+            <span>${u.token} ${esc(u.name)} ${u.inJail ? '🚔' : ''}${u.bankrupt ? '🏳️' : ''}</span>
+            <span style="color:#22C55E;">${fmtFt(u.cash)}</span>
           </div>
+          <div style="font-size:0.7rem;color:#94A3B8;display:flex;justify-content:space-between;margin-top:2px;">
+            <span>Vagyon: ${fmtFt(u.worth)}</span>
+            <span>🏡 ${g.spaces.filter(s => s.ownerId === u.id).length} telek</span>
+          </div>
+        </div>`).join('')}
+        ${emit && p.myProps?.length ? `<div class="glass-panel" style="padding:8px 10px;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:0.76rem;font-weight:900;color:#38BDF8;">🏡 Ingatlanaim (${p.myProps.length})</div>
+          ${p.myProps.map(s => {
+            const canBuild = p.buildable?.some(b => b.index === s.index);
+            const canSell = s.houses > 0;
+            const canMort = s.houses === 0 && !s.mortgaged;
+            const canUnmort = s.mortgaged;
+            return `<div style="padding:5px 7px;border-radius:8px;background:rgba(255,255,255,0.05);border-left:4px solid ${GROUP_COLORS[s.group] || '#64748B'};font-size:0.74rem;">
+              <div style="display:flex;justify-content:space-between;font-weight:800;">
+                <span>${esc(s.name)} ${s.houses ? (s.houses === 5 ? '🏨' : '🏠'.repeat(s.houses)) : ''}</span>
+                <span>${s.mortgaged ? '🏦' : fmtFt(s.price)}</span>
+              </div>
+              ${p.isMyTurn ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
+                ${canBuild ? `<button type="button" class="btn btn-sm btn-cyan mono-st-bld" data-idx="${s.index}" style="padding:2px 6px;font-size:0.68rem;">+🏠 (${fmtFt(s.houseCost)})</button>` : ''}
+                ${canSell ? `<button type="button" class="btn btn-sm mono-st-sellh" data-idx="${s.index}" style="padding:2px 6px;font-size:0.68rem;">-🏠</button>` : ''}
+                ${canMort ? `<button type="button" class="btn btn-sm mono-st-mort" data-idx="${s.index}" style="padding:2px 6px;font-size:0.68rem;">🏦 Jelzálog (+${fmtFt(Math.round(s.price * 0.5))})</button>` : ''}
+                ${canUnmort ? `<button type="button" class="btn btn-sm btn-green mono-st-unmort" data-idx="${s.index}" style="padding:2px 6px;font-size:0.68rem;" ${p.myCash < Math.round(s.price * 0.55) ? 'disabled' : ''}>🔓 Kiváltás (${fmtFt(Math.round(s.price * 0.55))})</button>` : ''}
+              </div>` : ''}
+            </div>`;
+          }).join('')}
         </div>` : ''}
       </div>` : ''}
     </div>`;
 
+  el.querySelectorAll('.mono-cell-btn').forEach(b => b.onclick = () => {
+    const idx = Number(b.dataset.sidx);
+    selectedMonoSpaceIdx = selectedMonoSpaceIdx === idx ? null : idx;
+    renderMonopolyStage(el, state, compact, { emit });
+  });
+
   if (emit) {
     el.querySelector('#mono-st-roll')?.addEventListener('click', () => { vibrate(50); emit('game_action', { type: 'roll_dice' }); });
+    el.querySelector('#mono-st-bail')?.addEventListener('click', () => emit('game_action', { type: 'pay_bail' }));
     el.querySelector('#mono-st-buy')?.addEventListener('click', () => emit('game_action', { type: 'buy_property' }));
     el.querySelector('#mono-st-auc')?.addEventListener('click', () => emit('game_action', { type: 'start_auction' }));
+    el.querySelector('#mono-st-end')?.addEventListener('click', () => emit('game_action', { type: 'end_turn' }));
+    el.querySelector('#mono-st-paydebt')?.addEventListener('click', () => emit('game_action', { type: 'pay_debt' }));
+    el.querySelector('#mono-st-bankrupt')?.addEventListener('click', () => emit('game_action', { type: 'declare_bankruptcy' }));
     el.querySelectorAll('.mono-st-bid').forEach(b => b.onclick = () => emit('game_action', { type: 'auction_bid', inc: Number(b.dataset.inc) }));
     el.querySelectorAll('.mono-st-bld').forEach(b => b.onclick = () => emit('game_action', { type: 'build_house', spaceIdx: Number(b.dataset.idx) }));
+    el.querySelectorAll('.mono-st-sellh').forEach(b => b.onclick = () => emit('game_action', { type: 'sell_house', spaceIdx: Number(b.dataset.idx) }));
+    el.querySelectorAll('.mono-st-mort').forEach(b => b.onclick = () => emit('game_action', { type: 'mortgage_property', spaceIdx: Number(b.dataset.idx) }));
+    el.querySelectorAll('.mono-st-unmort').forEach(b => b.onclick = () => emit('game_action', { type: 'unmortgage_property', spaceIdx: Number(b.dataset.idx) }));
   }
 }
 
 function renderMonopolyCtrl(el, state, { emit }) {
   const g = state.game;
   const p = state.privateState || {};
+  const myUnit = p.myUnit || {};
 
   if (g.phase === 'AUCTION' && g.auction) {
     el.innerHTML = `<div class="glass-panel" style="padding:12px;border-color:#F59E0B;">
       <div style="font-weight:900;">🔨 ÁRVERÉS: ${esc(g.auction.spaceName)}</div>
       <div>Jelenlegi: <strong>${fmtFt(g.auction.highBid)}</strong> (${esc(g.auction.highBidderName)})</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-        <button class="btn btn-gold mono-bid" data-inc="2000">+2.000 Ft</button>
-        <button class="btn btn-gold mono-bid" data-inc="5000">+5.000 Ft</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;">
+        <button class="btn btn-gold mono-bid" data-inc="2000">+2k</button>
+        <button class="btn btn-gold mono-bid" data-inc="5000">+5k</button>
+        <button class="btn btn-gold mono-bid" data-inc="10000">+10k</button>
       </div>
     </div>`;
     el.querySelectorAll('.mono-bid').forEach(b => b.onclick = () => emit('game_action', { type: 'auction_bid', inc: Number(b.dataset.inc) }));
     return;
   }
 
-  let mainHtml = `<div class="hud-pill hud-pill-gold">Készpénz: ${fmtFt(p.myCash)}</div>`;
-  if (p.isMyTurn && g.phase === 'ROLL') {
-    mainHtml += `<button id="mono-roll" class="btn btn-gold btn-lg">🎲 DOBJ A KOCKÁVAL!</button>`;
-  } else if (p.isMyTurn && g.phase === 'BUY_OR_AUCTION' && p.landedSpace) {
-    mainHtml += `<div class="glass-panel" style="padding:10px;">
-      <div style="font-weight:900;">${esc(p.landedSpace.name)} — ${fmtFt(p.landedSpace.price)}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-        <button id="mono-buy" class="btn btn-green" ${p.myCash < p.landedSpace.price ? 'disabled' : ''}>🏡 MEGVESZEM</button>
-        <button id="mono-auc" class="btn btn-red">🔨 ÁRVERÉS</button>
-      </div>
+  let mainHtml = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+    <span class="hud-pill hud-pill-gold">💰 ${fmtFt(p.myCash)}</span>
+    ${p.landedSpace ? `<span class="hud-pill">📍 ${esc(p.landedSpace.name)}</span>` : ''}
+  </div>`;
+
+  if (g.currentCard) {
+    mainHtml += `<div class="glass-panel" style="padding:8px 10px;border-color:#FBBF24;font-size:0.8rem;">
+      <strong style="color:#FBBF24;">🃏 ${esc(g.currentCard.deckName || 'KÁRTYA')}:</strong> ${esc(g.currentCard.text)}
     </div>`;
-  } else {
-    mainHtml += `<div style="color:#94A3B8;text-align:center;">${esc(g.message)}</div>`;
   }
 
-  if (p.isMyTurn && p.buildable?.length) {
-    mainHtml += `<div style="font-size:0.78rem;font-weight:800;margin-top:6px;">🏠 Építés (teljes színcsoport):</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${p.buildable.map(s => `<button class="btn btn-sm btn-cyan mono-bld" data-idx="${s.index}">+🏠 ${esc(s.name)} (${fmtFt(s.houseCost)})</button>`).join('')}
+  if (p.isMyTurn && g.phase === 'ROLL') {
+    if (myUnit.inJail) {
+      mainHtml += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        ${myUnit.jailFreeCards > 0 ? `<button id="mono-bail" class="btn btn-green">🎟️ Szabadulókártya</button>` : `<button id="mono-bail" class="btn btn-cyan" ${p.myCash < 5000 ? 'disabled' : ''}>💸 Óvadék (5k)</button>`}
+        <button id="mono-roll" class="btn btn-gold">🎲 Dupla próba</button>
+      </div>`;
+    } else {
+      mainHtml += `<button id="mono-roll" class="btn btn-gold btn-lg">🎲 DOBJ A KOCKÁVAL!</button>`;
+    }
+  } else if (p.isMyTurn && g.phase === 'BUY_OR_AUCTION' && p.landedSpace) {
+    mainHtml += `${renderMonopolyDeedCard(p.landedSpace, g)}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button id="mono-buy" class="btn btn-green" ${p.myCash < p.landedSpace.price ? 'disabled' : ''}>🏡 MEGVESZEM</button>
+        <button id="mono-auc" class="btn btn-red">🔨 ÁRVERÉS</button>
+      </div>`;
+  } else if (p.isMyTurn && g.phase === 'DEBT' && myUnit.debt) {
+    mainHtml += `<div class="glass-panel" style="padding:10px;border-color:#EF4444;">
+      <div style="font-weight:900;color:#FCA5A5;">⚠️ Tartozás: ${fmtFt(myUnit.debt.amount)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+        <button id="mono-paydebt" class="btn btn-green" ${p.myCash < myUnit.debt.amount ? 'disabled' : ''}>💸 Rendezés</button>
+        <button id="mono-bankrupt" class="btn btn-red">🏳️ Csőd</button>
+      </div>
+    </div>`;
+  } else if (p.isMyTurn && g.phase === 'END_TURN') {
+    mainHtml += `<button id="mono-end" class="btn ${g.rolledDouble ? 'btn-gold' : 'btn-green'} btn-lg">${g.rolledDouble ? '🎲 ÚJRADOBÁS (DUPLA!)' : '✅ KÖR VÉGE'}</button>`;
+  } else {
+    mainHtml += `<div style="color:#94A3B8;text-align:center;font-size:0.84rem;">${esc(g.message)}</div>`;
+  }
+
+  if (p.myProps?.length) {
+    mainHtml += `<div style="font-size:0.78rem;font-weight:800;margin-top:4px;color:#38BDF8;">🏡 Telkeim (${p.myProps.length}):</div>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:150px;overflow-y:auto;">
+        ${p.myProps.map(s => `<div class="glass-panel" style="padding:6px 8px;border-left:4px solid ${GROUP_COLORS[s.group] || '#64748B'};font-size:0.75rem;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span><strong>${esc(s.name)}</strong> ${s.houses ? (s.houses === 5 ? '🏨' : '🏠'.repeat(s.houses)) : ''} ${s.mortgaged ? '🏦' : ''}</span>
+          ${p.isMyTurn ? `<span style="display:flex;gap:4px;">
+            ${p.buildable?.some(b => b.index === s.index) ? `<button class="btn btn-sm btn-cyan mono-bld" data-idx="${s.index}">+🏠</button>` : ''}
+            ${s.houses > 0 ? `<button class="btn btn-sm mono-sellh" data-idx="${s.index}">-🏠</button>` : ''}
+            ${s.houses === 0 && !s.mortgaged ? `<button class="btn btn-sm mono-mort" data-idx="${s.index}">🏦</button>` : ''}
+            ${s.mortgaged ? `<button class="btn btn-sm btn-green mono-unmort" data-idx="${s.index}">🔓</button>` : ''}
+          </span>` : ''}
+        </div>`).join('')}
       </div>`;
   }
 
   el.innerHTML = mainHtml;
   el.querySelector('#mono-roll')?.addEventListener('click', () => { vibrate(50); emit('game_action', { type: 'roll_dice' }); });
+  el.querySelector('#mono-bail')?.addEventListener('click', () => emit('game_action', { type: 'pay_bail' }));
   el.querySelector('#mono-buy')?.addEventListener('click', () => emit('game_action', { type: 'buy_property' }));
   el.querySelector('#mono-auc')?.addEventListener('click', () => emit('game_action', { type: 'start_auction' }));
+  el.querySelector('#mono-end')?.addEventListener('click', () => emit('game_action', { type: 'end_turn' }));
+  el.querySelector('#mono-paydebt')?.addEventListener('click', () => emit('game_action', { type: 'pay_debt' }));
+  el.querySelector('#mono-bankrupt')?.addEventListener('click', () => emit('game_action', { type: 'declare_bankruptcy' }));
   el.querySelectorAll('.mono-bld').forEach(b => b.onclick = () => emit('game_action', { type: 'build_house', spaceIdx: Number(b.dataset.idx) }));
+  el.querySelectorAll('.mono-sellh').forEach(b => b.onclick = () => emit('game_action', { type: 'sell_house', spaceIdx: Number(b.dataset.idx) }));
+  el.querySelectorAll('.mono-mort').forEach(b => b.onclick = () => emit('game_action', { type: 'mortgage_property', spaceIdx: Number(b.dataset.idx) }));
+  el.querySelectorAll('.mono-unmort').forEach(b => b.onclick = () => emit('game_action', { type: 'unmortgage_property', spaceIdx: Number(b.dataset.idx) }));
 }
 
 // ============================================================================
@@ -219,9 +383,13 @@ function renderRomiCtrl(el, state, { emit }) {
     </div>
 
     ${p.isMyTurn && g.phase === 'MELD_OR_DISCARD' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button id="romi-meld" class="btn btn-sm btn-green" ${romiSelectedIds.size < 3 ? 'disabled' : ''}>✨ LERAKÁS (${romiSelectedIds.size} lap • ${selPts}${!p.hasOpened ? '/51' : ''} pt)</button>
+      <button id="romi-meld" class="btn btn-sm btn-green" ${romiSelectedIds.size < 3 ? 'disabled' : ''}>✨ LERAKÁS (${romiSelectedIds.size} lap • ${selPts}${!p.hasOpened ? `/${g.openPoints || 51}` : ''} pt)</button>
       <button id="romi-disc" class="btn btn-sm btn-red" ${romiSelectedIds.size !== 1 ? 'disabled' : ''}>🗑️ KIDOBÁS</button>
-    </div>` : `<div style="font-size:0.8rem;color:#94A3B8;text-align:center;">${p.hasOpened ? '✅ Már nyitottál' : 'Első lerakás: min. 51 pont'}</div>`}`;
+    </div>` : `<div style="font-size:0.8rem;color:#94A3B8;text-align:center;">${p.hasOpened ? '✅ Már nyitottál' : `Első lerakás: min. ${g.openPoints || 51} pont`}</div>`}
+    ${p.isMyTurn && g.phase === 'MELD_OR_DISCARD' && p.hasOpened && romiSelectedIds.size === 1 && g.tableMelds?.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:0.74rem;">
+      <span style="color:#7DD3FC;font-weight:800;">➕ Rárakás sorozatra:</span>
+      ${g.tableMelds.map(m => `<button type="button" class="btn btn-sm btn-cyan romi-layoff" data-mid="${m.id}">${m.cards.map(c => c.isJoker ? '★' : c.rank + c.suit).join(' ')}</button>`).join('')}
+    </div>` : ''}`;
 
   el.querySelector('#romi-sort-suit').onclick = () => { romiSortMode = 'SUIT'; renderRomiCtrl(el, state, { emit }); };
   el.querySelector('#romi-sort-rank').onclick = () => { romiSortMode = 'RANK'; renderRomiCtrl(el, state, { emit }); };
@@ -241,6 +409,11 @@ function renderRomiCtrl(el, state, { emit }) {
   el.querySelector('#romi-disc')?.addEventListener('click', () => {
     const id = Array.from(romiSelectedIds)[0];
     emit('game_action', { type: 'discard', cardId: id });
+    romiSelectedIds.clear();
+  });
+  el.querySelectorAll('.romi-layoff').forEach(b => b.onclick = () => {
+    const cardId = Array.from(romiSelectedIds)[0];
+    if (cardId) emit('game_action', { type: 'lay_off', cardId, meldId: b.dataset.mid });
     romiSelectedIds.clear();
   });
 }
@@ -279,6 +452,7 @@ function renderUnoStage(el, state, compact) {
     </div>`;
 }
 
+let unoChosenColor = 'red';
 function renderUnoCtrl(el, state, { emit }) {
   const g = state.game;
   const p = state.privateState || {};
@@ -292,9 +466,9 @@ function renderUnoCtrl(el, state, { emit }) {
         ${p.canCatchUno ? `<button id="uno-catch" class="btn btn-sm btn-red">🚨 LEBUKTATÁS!</button>` : ''}
       </div>
     </div>
-    ${needColorPick ? `<div style="display:flex;gap:6px;align-items:center;font-size:0.75rem;">
+    ${needColorPick ? `<div style="display:flex;gap:8px;align-items:center;font-size:0.75rem;">
       <span>Szín ha Jokert raksz:</span>
-      ${['red', 'blue', 'green', 'yellow'].map(c => `<button class="color-dot uno-col" data-c="${c}" style="background:${c};width:22px;height:22px;"></button>`).join('')}
+      ${['red', 'blue', 'green', 'yellow'].map(c => `<button class="color-dot uno-col" data-c="${c}" style="background:${c};width:24px;height:24px;${unoChosenColor === c ? 'outline:3px solid #fff;' : ''}"></button>`).join('')}
     </div>` : ''}
     <div class="card-fan">
       ${(p.hand || []).map(c => `<button class="card-btn uno-card-btn" data-id="${c.id}" data-wild="${c.color === 'wild' ? '1' : '0'}" ${!c.playable ? 'style="opacity:0.45;"' : ''}>
@@ -302,14 +476,16 @@ function renderUnoCtrl(el, state, { emit }) {
       </button>`).join('')}
     </div>`;
 
-  let chosenColor = 'red';
-  el.querySelectorAll('.uno-col').forEach(b => b.onclick = () => { chosenColor = b.dataset.c; });
+  el.querySelectorAll('.uno-col').forEach(b => b.onclick = () => {
+    unoChosenColor = b.dataset.c;
+    renderUnoCtrl(el, state, { emit });
+  });
   el.querySelector('#uno-draw')?.addEventListener('click', () => emit('game_action', { type: 'draw_card' }));
   el.querySelector('#uno-say')?.addEventListener('click', () => emit('game_action', { type: 'say_uno' }));
   el.querySelector('#uno-catch')?.addEventListener('click', () => emit('game_action', { type: 'catch_uno' }));
   el.querySelectorAll('.uno-card-btn').forEach(b => b.onclick = () => {
     vibrate(35);
-    emit('game_action', { type: 'play_card', cardId: b.dataset.id, chosenColor });
+    emit('game_action', { type: 'play_card', cardId: b.dataset.id, chosenColor: unoChosenColor });
   });
 }
 
@@ -350,18 +526,24 @@ function renderPokerStage(el, state, compact) {
     </div>`;
 }
 
+let pokerPeekOpen = false;
 function renderPokerCtrl(el, state, { emit }) {
+  const g = state.game;
   const p = state.privateState || {};
   const hand = p.hand || [];
 
   el.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <span class="hud-pill hud-pill-gold">🪙 Zsetonjaid: ${Number(p.chips || 0).toLocaleString('hu-HU')}</span>
-      <span style="font-size:0.75rem;color:#94A3B8;">Tartsd nyomva a lapot a leséshez!</span>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+      <span class="hud-pill hud-pill-gold">🪙 Zsetonjaid: ${Number(p.chips || 0).toLocaleString('hu-HU')} • Pot: ${Number(g.pot || 0).toLocaleString('hu-HU')}</span>
+      <button type="button" id="pk-toggle-peek" class="btn btn-sm">${pokerPeekOpen ? '🙈 Elrejtés' : '👁️ Lapok mutatása'}</button>
     </div>
 
+    ${g.community?.length ? `<div style="display:flex;justify-content:center;gap:5px;">
+      ${g.community.map(c => `<div style="width:36px;">${VectorGraphics.createPlayingCard(c.suit, c.rank)}</div>`).join('')}
+    </div>` : ''}
+
     <div style="display:flex;justify-content:center;gap:14px;">
-      ${hand.map(c => `<div class="peek-card-wrap" id="pk-${c.rank}-${c.suit}">
+      ${hand.map(c => `<div class="peek-card-wrap ${pokerPeekOpen ? 'peeking' : ''}" id="pk-${c.rank}-${c.suit}">
         ${VectorGraphics.createPlayingCard(c.suit, c.rank)}
         <div class="peek-cover">${VectorGraphics.createPlayingCard('', '', true)}</div>
       </div>`).join('')}
@@ -376,11 +558,15 @@ function renderPokerCtrl(el, state, { emit }) {
         <input id="pk-slider" type="range" min="${p.minRaise}" max="${Math.max(p.minRaise, p.chips)}" step="100" value="${p.minRaise}" style="flex:1;" />
         <button id="pk-raise" class="btn btn-gold btn-sm">EMELÉS (${p.minRaise})</button>
       </div>
-    </div>` : `<div style="text-align:center;color:#94A3B8;">Várakozás a többi játékosra...</div>`}`;
+    </div>` : `<div style="text-align:center;color:#94A3B8;">${esc(g.message)}</div>`}`;
 
+  el.querySelector('#pk-toggle-peek')?.addEventListener('click', () => {
+    pokerPeekOpen = !pokerPeekOpen;
+    renderPokerCtrl(el, state, { emit });
+  });
   el.querySelectorAll('.peek-card-wrap').forEach(w => {
     const show = () => w.classList.add('peeking');
-    const hide = () => w.classList.remove('peeking');
+    const hide = () => { if (!pokerPeekOpen) w.classList.remove('peeking'); };
     w.addEventListener('mousedown', show);
     w.addEventListener('mouseup', hide);
     w.addEventListener('mouseleave', hide);

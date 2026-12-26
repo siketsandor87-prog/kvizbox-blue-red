@@ -24,8 +24,9 @@ function replayStrokes(canvas, strokes) {
 
 function renderActivityStage(el, state, compact) {
   const g = state.game;
-  const rem = g.deadline ? Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000)) : 60;
-  const pct = g.deadline ? Math.max(0, Math.min(100, Math.round(((g.deadline - Date.now()) / 60000) * 100))) : 100;
+  const maxMs = g.roundMs || 60000;
+  const rem = g.deadline ? Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000)) : Math.round(maxMs / 1000);
+  const pct = g.deadline ? Math.max(0, Math.min(100, Math.round(((g.deadline - Date.now()) / maxMs) * 100))) : 100;
   const showBanner = g.lastRoundBanner && (Date.now() - g.lastRoundBanner.ts < 4500);
   const track = Array.from({ length: g.finishLine + 1 }).map((_, idx) => {
     const here = g.teams.filter(t => t.pos === idx);
@@ -82,7 +83,7 @@ function renderActivityCtrl(el, state, { emit }) {
     el.innerHTML = `<div class="glass-panel" style="padding:14px;text-align:center;border-color:#EC4899;">
       <div style="font-size:0.85rem;color:#F9A8D4;font-weight:800;">TITKOS KÁRTYÁD (${esc(p.card?.tipus)}):</div>
       <div style="font-family:Montserrat;font-weight:900;font-size:1.25rem;margin:8px 0;color:#FBBF24;">${esc(p.card?.feladvany)}</div>
-      <button id="act-start" class="btn btn-gold btn-lg" style="width:100%;">⏱️ START (60 mp)</button>
+      <button id="act-start" class="btn btn-gold btn-lg" style="width:100%;">⏱️ START (${Math.round((g.roundMs || 60000) / 1000)} mp)</button>
     </div>`;
     el.querySelector('#act-start').onclick = () => { vibrate(40); emit('game_action', { type: 'start_round' }); };
     return;
@@ -104,7 +105,7 @@ function renderActivityCtrl(el, state, { emit }) {
     <div style="text-align:center;font-weight:900;color:#FBBF24;">${esc(p.card?.tipus)}: ${esc(p.card?.feladvany)}</div>
     ${drawPad}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button id="act-ok" class="btn btn-green">✅ KITALÁLTÁK (+3)</button>
+      <button id="act-ok" class="btn btn-green">✅ KITALÁLTÁK (+${g.stepBonus || 3})</button>
       <button id="act-pass" class="btn btn-red">⏭️ PASSZ</button>
     </div>
     ${g.stealOpen && p.otherTeams?.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -170,8 +171,9 @@ function renderKvizboxStage(el, state, compact, { emit } = {}) {
   const g = state.game;
   const p = state.privateState || {};
   const q = g.question;
+  const maxMs = g.timerMs || 14000;
   const rem = g.deadline ? Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000)) : 0;
-  const pct = g.deadline ? Math.max(0, Math.min(100, Math.round(((g.deadline - Date.now()) / 14000) * 100))) : 0;
+  const pct = g.deadline ? Math.max(0, Math.min(100, Math.round(((g.deadline - Date.now()) / maxMs) * 100))) : 0;
   const optColors = ['#EF4444', '#3B82F6', '#F59E0B', '#10B981'];
   const letters = ['A', 'B', 'C', 'D'];
   const medals = ['🥇', '🥈', '🥉'];
@@ -197,7 +199,7 @@ function renderKvizboxStage(el, state, compact, { emit } = {}) {
         </div>
       </div>
 
-      ${g.phase === 'QUESTION' ? `<div style="max-width:980px;width:100%;margin:0 auto;"><div class="countdown-bar-track"><div class="countdown-bar-fill ${rem <= 4 ? 'urgent' : ''}" data-live-bar data-max-ms="14000" style="width:${pct}%;"></div></div></div>` : ''}
+      ${g.phase === 'QUESTION' ? `<div style="max-width:980px;width:100%;margin:0 auto;"><div class="countdown-bar-track"><div class="countdown-bar-fill ${rem <= 4 ? 'urgent' : ''}" data-live-bar data-max-ms="${maxMs}" style="width:${pct}%;"></div></div></div>` : ''}
 
       ${g.phase === 'GAME_OVER' ? `<div class="stage-modal-card" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;max-width:680px;margin:0 auto;width:100%;">
         <div style="font-size:3rem;">🏆</div>
