@@ -8,6 +8,18 @@ function soundEv(events, sound) {
 // 10. ACTIVITY – ÉLŐ RAJZPAD ÉS KETYEGŐ BOMBA
 // ============================================================================
 const activity = {
+  drawCard(room, allowedTypes = 'ALL') {
+    if (allowedTypes === 'DRAW_ONLY') {
+      return room.pools.draw('activity', datasets.activity, c => c.tipus === 'RAJZOLÁS')
+        || room.pools.draw('activity', datasets.activity);
+    }
+    if (allowedTypes === 'NO_DRAW') {
+      return room.pools.draw('activity', datasets.activity, c => c.tipus !== 'RAJZOLÁS')
+        || room.pools.draw('activity', datasets.activity);
+    }
+    return room.pools.draw('activity', datasets.activity);
+  },
+
   init(room, options = {}) {
     const teams = room.teams.slice(0, 4).map(t => ({
       id: t.id,
@@ -19,7 +31,8 @@ const activity = {
     }));
     const firstTeam = teams[0];
     const actorId = firstTeam?.memberIds[0] || null;
-    const card = room.pools.draw('activity', datasets.activity);
+    const allowedTypes = options.allowedTypes || 'ALL';
+    const card = this.drawCard(room, allowedTypes);
 
     return {
       gameId: 'activity',
@@ -33,6 +46,9 @@ const activity = {
       strokes: [],
       roundMs: (Number(options.roundSec) || 60) * 1000,
       finishLine: Number(options.finishLine) || 20,
+      stealMs: (options.stealSec !== undefined ? Number(options.stealSec) : 10) * 1000,
+      allowedTypes,
+      stepBonus: Number(options.stepBonus) || 3,
       lastRoundBanner: null,
       message: `${firstTeam?.name} következik! Nyomd meg a START gombot a telefonon!`
     };
@@ -45,7 +61,7 @@ const activity = {
 
   onSkipQuestion(room) {
     const st = room.gameState;
-    st.card = room.pools.draw('activity', datasets.activity);
+    st.card = this.drawCard(room, st.allowedTypes);
     st.strokes = [];
     st.message = 'Új Activity kártya kiosztva!';
   },
@@ -109,8 +125,9 @@ const activity = {
     if (st.phase === 'ACTIVE') {
       if (action.type === 'guessed_own') {
         const team = st.teams[st.turnTeamIdx];
-        team.pos = Math.min(st.finishLine, team.pos + 3);
-        st.lastRoundBanner = { text: `✅ ${team.name} kitalálta (+3 mező)!`, word: st.card?.feladvany, ts: Date.now() };
+        const step = st.stepBonus || 3;
+        team.pos = Math.min(st.finishLine, team.pos + step);
+        st.lastRoundBanner = { text: `✅ ${team.name} kitalálta (+${step} mező)!`, word: st.card?.feladvany, ts: Date.now() };
         soundEv(events, 'stop_tension');
         soundEv(events, 'correct');
         this.nextTurn(room, st, events);
@@ -141,9 +158,9 @@ const activity = {
     const st = room.gameState;
     if (st.phase !== 'ACTIVE' || !st.deadline) return false;
     const rem = st.deadline - Date.now();
-    if (rem <= 10000 && !st.stealOpen) {
+    if ((st.stealMs ?? 10000) > 0 && rem <= st.stealMs && !st.stealOpen) {
       st.stealOpen = true;
-      st.message = '💣 UTOLSÓ 10 MP! NYITOTT RABLÁS — bárki bekiabálhatja!';
+      st.message = `💣 UTOLSÓ ${Math.round(st.stealMs / 1000)} MP! NYITOTT RABLÁS — bárki bekiabálhatja!`;
       soundEv(events, 'tension');
       return true;
     }
@@ -233,6 +250,8 @@ const kvizbox = {
       qIndex: 0,
       totalQ,
       timerMs: (Number(options.timerSec) || 14) * 1000,
+      chaosFreq: Number(options.chaosFreq) || 3,
+      speedBonus: options.speedBonus !== false,
       question: null,
       chaosMod: null,
       qStartAt: 0,
@@ -277,7 +296,8 @@ const kvizbox = {
     st.answers = {};
     st.chaosMod = null;
 
-    if (st.mode === 'CHAOS' && st.qIndex % 3 === 0) {
+    const freq = st.chaosFreq || 3;
+    if (st.mode === 'CHAOS' && (freq === 1 || st.qIndex % freq === 0)) {
       st.chaosMod = CHAOS_MODIFIERS[Math.floor(Math.random() * CHAOS_MODIFIERS.length)];
       st.phase = 'CHAOS_INTRO';
       st.deadline = Date.now() + 3200;
@@ -285,7 +305,7 @@ const kvizbox = {
     } else {
       st.phase = 'QUESTION';
       st.qStartAt = Date.now();
-      st.deadline = Date.now() + 14000;
+      st.deadline = Date.now() + (st.timerMs || 14000);
       st.message = `${st.qIndex}. / ${st.totalQ} kérdés`;
     }
   },
@@ -322,8 +342,10 @@ const kvizbox = {
       }
       if (sub.idx === correctIdx) {
         const elapsed = Math.max(0, sub.ts - st.qStartAt);
-        const speedRatio = Math.max(0, 1 - elapsed / 14000);
-        const pts = modId === 'DOUBLE_OR_NOTHING' ? 2000 : Math.round(500 + 500 * speedRatio);
+        const tMs = st.timerMs || 14000;
+        const speedRatio = Math.max(0, 1 - elapsed / tMs);
+        const basePts = st.speedBonus === false ? 1000 : Math.round(500 + 500 * speedRatio);
+        const pts = modId === 'DOUBLE_OR_NOTHING' ? 2000 : basePts;
         st.scores[p.id] = (st.scores[p.id] || 0) + pts;
         st.lastRoundResults.push({ id: p.id, name: p.name, choiceIdx: sub.idx, correct: true, delta: pts });
         if (!fastestCorrect || sub.ts < fastestCorrect.ts) {
@@ -357,7 +379,7 @@ const kvizbox = {
     if (st.phase === 'CHAOS_INTRO') {
       st.phase = 'QUESTION';
       st.qStartAt = now;
-      st.deadline = now + 14000;
+      st.deadline = now + (st.timerMs || 14000);
       st.message = `⚡ ${st.chaosMod.name} — Válaszoljatok!`;
       return true;
     }

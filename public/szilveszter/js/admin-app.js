@@ -254,6 +254,8 @@ function renderLeft(state) {
   leftEl.querySelectorAll('.adm-kick').forEach(b => b.onclick = () => emit('gm_action', { type: 'kick_player', playerId: b.dataset.id }));
 }
 
+const savedOptionsByGame = {};
+
 function renderGameConfigFields(gameId, lb) {
   const teamOpts = (lb.teams || []).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
   const playerOpts = (lb.players || []).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
@@ -261,37 +263,73 @@ function renderGameConfigFields(gameId, lb) {
   switch (gameId) {
     case 'milliomos':
       return `<div class="cfg-row"><span>Kezdő csapat / játékos:</span><select id="opt-startTeamId">${teamOpts}</select></div>
-              <div class="cfg-row"><span>Árnyék-tippelés a többieknek:</span><select id="opt-shadowEnabled"><option value="true">Bekapcsolva (+150 pt)</option><option value="false">Kikapcsolva</option></select></div>`;
+              <div class="cfg-row"><span>Kezdő szint:</span><select id="opt-startLevel"><option value="1" selected>1. kérdés (5.000 Ft)</option><option value="3">3. kérdés (20.000 Ft)</option><option value="5">5. kérdés (100.000 Ft)</option></select></div>
+              <div class="cfg-row"><span>Cél szint (Főnyeremény):</span><select id="opt-maxLevel"><option value="10">10. szint (1.5M Ft - Gyors)</option><option value="15" selected>15. szint (50M Ft - Teljes)</option></select></div>
+              <div class="cfg-row"><span>Segítségek:</span><select id="opt-lifelinesMode"><option value="ALL" selected>Mind a 4 segítség</option><option value="CLASSIC">Klasszikus 3 (Csere nélkül)</option><option value="FIFTY_ONLY">Csak 50:50 (Nehéz)</option><option value="NONE">Nincs segítség (Hardcore)</option></select></div>
+              <div class="cfg-row"><span>Garantált szintek:</span><select id="opt-safetyNet"><option value="STANDARD" selected>5. és 10. szint</option><option value="FIVE_ONLY">Csak 5. szint</option><option value="NONE">Nincs biztos szint</option></select></div>
+              <div class="cfg-row"><span>Árnyék-tippelés a többieknek:</span><select id="opt-shadowEnabled"><option value="true" selected>Bekapcsolva (+150 pt)</option><option value="false">Kikapcsolva</option></select></div>`;
     case 'honfoglalo':
-      return `<div class="cfg-row"><span>Várostrom körök száma:</span><select id="opt-maxWarRounds"><option value="4">4 kör (Gyors)</option><option value="6" selected>6 kör (Normál)</option><option value="8">8 kör (Hosszú)</option></select></div>
-              <div class="cfg-row"><span>Kérdés időkorlát:</span><select id="opt-timerSec"><option value="12">12 mp</option><option value="15" selected>15 mp</option><option value="20">20 mp</option></select></div>
-              <div class="cfg-row"><span>Pezsgő bónuszmezők:</span><select id="opt-bonusCount"><option value="0">Nincs</option><option value="3" selected>3 db</option><option value="5">5 db</option></select></div>`;
+      return `<div class="cfg-row"><span>Várostrom körök száma:</span><select id="opt-maxWarRounds"><option value="4">4 kör (Gyors)</option><option value="6" selected>6 kör (Normál)</option><option value="8">8 kör (Hosszú)</option><option value="10">10 kör (Maraton)</option></select></div>
+              <div class="cfg-row"><span>Kérdés időkorlát:</span><select id="opt-timerSec"><option value="10">10 mp (Villám)</option><option value="15" selected>15 mp (Normál)</option><option value="20">20 mp</option><option value="30">30 mp</option></select></div>
+              <div class="cfg-row"><span>Pezsgő bónuszmezők:</span><select id="opt-bonusCount"><option value="0">Nincs</option><option value="3" selected>3 db</option><option value="5">5 db</option><option value="8">8 db (Sok bónusz)</option></select></div>
+              <div class="cfg-row"><span>Vár életereje (tornyok):</span><select id="opt-castleHp"><option value="2">2 torony (Gyors ostrom)</option><option value="3" selected>3 torony (Klasszikus)</option><option value="4">4 torony (Erős vár)</option></select></div>
+              <div class="cfg-row"><span>Kezdő megyék száma:</span><select id="opt-startingCounties"><option value="1" selected>1 megye (Csak a bázis)</option><option value="2">2 megye (Bázis + 1 szomszéd)</option><option value="3">3 megye (Bázis + 2 szomszéd)</option></select></div>`;
     case 'szerencsekerek':
-      return `<div class="cfg-row"><span>Feladványok (körök) száma:</span><select id="opt-rounds"><option value="3" selected>3 kör</option><option value="5">5 kör</option><option value="7">7 kör</option></select></div>
-              <div class="cfg-row"><span>Magánhangzó ára:</span><select id="opt-vowelCost"><option value="15000">15.000 Ft</option><option value="25000" selected>25.000 Ft</option><option value="50000">50.000 Ft</option></select></div>`;
+      return `<div class="cfg-row"><span>Feladványok (körök) száma:</span><select id="opt-rounds"><option value="2">2 kör (Villám)</option><option value="3" selected>3 kör (Normál)</option><option value="5">5 kör</option><option value="7">7 kör (Hosszú)</option></select></div>
+              <div class="cfg-row"><span>Magánhangzó ára:</span><select id="opt-vowelCost"><option value="0">Ingyenes (0 Ft)</option><option value="15000">15.000 Ft</option><option value="25000" selected>25.000 Ft</option><option value="50000">50.000 Ft</option></select></div>
+              <div class="cfg-row"><span>Kezdő kassza / kör:</span><select id="opt-startBonus"><option value="0" selected>0 Ft</option><option value="50000">50.000 Ft</option><option value="100000">100.000 Ft</option></select></div>
+              <div class="cfg-row"><span>Csőd büntetés:</span><select id="opt-bankruptPenalty"><option value="FULL" selected>Teljes nullázás</option><option value="HALF">Csak felezés</option></select></div>
+              <div class="cfg-row"><span>Kerék nyereményszorzó:</span><select id="opt-wheelMultiplier"><option value="1" selected>1× (Normál)</option><option value="2">2× (Dupla pénz)</option><option value="3">3× (Mega Show)</option></select></div>`;
     case 'all_az_alku':
       return `<div class="cfg-row"><span>Főjátékos / Csapat:</span><select id="opt-startTeamId">${teamOpts}</select></div>
-              <div class="cfg-row"><span>Bankár nagyvonalúsága:</span><select id="opt-generosity"><option value="0.8">Fukar</option><option value="1.0" selected>Normál</option><option value="1.25">Nagyvonalú</option></select></div>`;
+              <div class="cfg-row"><span>Bankár nagyvonalúsága:</span><select id="opt-generosity"><option value="0.75">Fukar (0.75×)</option><option value="1.0" selected>Normál (1.0×)</option><option value="1.25">Nagyvonalú (1.25×)</option><option value="1.5">Bőkezű (1.5×)</option></select></div>
+              <div class="cfg-row"><span>Aktatáskák száma:</span><select id="opt-caseCount"><option value="12">12 táska (Gyors)</option><option value="16">16 táska (Közepes)</option><option value="22" selected>22 táska (Teljes TV Show)</option></select></div>
+              <div class="cfg-row"><span>Táskaőr blöffölés:</span><select id="opt-allowBluff"><option value="true" selected>Bekapcsolva</option><option value="false">Kikapcsolva</option></select></div>
+              <div class="cfg-row"><span>Végső táskacsere opció:</span><select id="opt-finalSwap"><option value="true" selected>Bekapcsolva</option><option value="false">Kikapcsolva</option></select></div>`;
     case 'maradj_talpon':
       return `<div class="cfg-row"><span>Kezdő Főjátékos:</span><select id="opt-leaderId">${playerOpts}</select></div>
-              <div class="cfg-row"><span>Gondolkodási idő:</span><select id="opt-turnSec"><option value="15">15 mp</option><option value="20" selected>20 mp</option><option value="30">30 mp</option></select></div>
-              <div class="cfg-row"><span>Passzok száma:</span><select id="opt-passes"><option value="1">1 passz</option><option value="2" selected>2 passz</option><option value="3">3 passz</option></select></div>`;
+              <div class="cfg-row"><span>Gondolkodási idő:</span><select id="opt-turnSec"><option value="15">15 mp (Gyors)</option><option value="20" selected>20 mp (Normál)</option><option value="25">25 mp</option><option value="30">30 mp (Kényelmes)</option></select></div>
+              <div class="cfg-row"><span>Passzok száma:</span><select id="opt-passes"><option value="1">1 passz</option><option value="2" selected>2 passz</option><option value="3">3 passz</option><option value="4">4 passz</option></select></div>
+              <div class="cfg-row"><span>Aréna feltöltése botokkal:</span><select id="opt-padBots"><option value="true" selected>Igen (min. 7 fő)</option><option value="false">Nem (Csak a játékosok)</option></select></div>
+              <div class="cfg-row"><span>Segítő betűk száma:</span><select id="opt-extraHints"><option value="0" selected>Normál minta</option><option value="1">+1 kezdőbetű felfedve</option></select></div>`;
     case 'monopoly':
-      return `<div class="cfg-row"><span>Indulótőke:</span><select id="opt-startCash"><option value="100000">100.000 Ft</option><option value="150000" selected>150.000 Ft</option><option value="250000">250.000 Ft</option></select></div>
-              <div class="cfg-row"><span>Kezdő telkek száma:</span><select id="opt-startProps"><option value="0">0 telek (Klasszikus)</option><option value="2" selected>2 telek (Gyorsított)</option><option value="3">3 telek (Turbó)</option></select></div>
-              <div class="cfg-row"><span>Körlimit:</span><select id="opt-rounds"><option value="8">8 kör</option><option value="12" selected>12 kör</option><option value="20">20 kör</option></select></div>`;
+      return `<div class="cfg-row"><span>Indulótőke:</span><select id="opt-startCash"><option value="100000">100.000 Ft</option><option value="150000" selected>150.000 Ft</option><option value="250000">250.000 Ft</option><option value="500000">500.000 Ft</option></select></div>
+              <div class="cfg-row"><span>Kezdő telkek száma:</span><select id="opt-startProps"><option value="0">0 telek (Klasszikus)</option><option value="2" selected>2 telek (Gyorsított)</option><option value="3">3 telek (Turbó)</option><option value="4">4 telek (Mega)</option></select></div>
+              <div class="cfg-row"><span>Körlimit:</span><select id="opt-rounds"><option value="8">8 kör</option><option value="12" selected>12 kör</option><option value="20">20 kör</option><option value="30">30 kör</option></select></div>
+              <div class="cfg-row"><span>START mező jutalom:</span><select id="opt-passGoBonus"><option value="20000" selected>20.000 Ft</option><option value="30000">30.000 Ft</option><option value="50000">50.000 Ft</option></select></div>
+              <div class="cfg-row"><span>Bérleti díj szorzó:</span><select id="opt-rentMultiplier"><option value="1" selected>1× (Normál)</option><option value="1.5">1.5× (Pörgős)</option><option value="2">2× (Brutális)</option></select></div>`;
+    case 'romi':
+      return `<div class="cfg-row"><span>Kezdő csapat / játékos:</span><select id="opt-startTeamId">${teamOpts}</select></div>
+              <div class="cfg-row"><span>Nyitási ponthatár:</span><select id="opt-openPoints"><option value="30">30 pont (Könnyű)</option><option value="40">40 pont</option><option value="51" selected>51 pont (Klasszikus)</option><option value="60">60 pont (Nehéz)</option></select></div>
+              <div class="cfg-row"><span>Kezdő lapok száma:</span><select id="opt-handSize"><option value="10">10 lap (Gyors)</option><option value="14" selected>14 lap (Normál)</option></select></div>
+              <div class="cfg-row"><span>Jokerek száma a pakliban:</span><select id="opt-jokerCount"><option value="0">0 Joker (Nehéz)</option><option value="2" selected>2 Joker (Klasszikus)</option><option value="4">4 Joker (Buli mód)</option></select></div>
+              <div class="cfg-row"><span>Győzelmi bajnoki pont:</span><select id="opt-winPoints"><option value="250">250 pt</option><option value="400" selected>400 pt</option><option value="600">600 pt</option></select></div>`;
+    case 'uno':
+      return `<div class="cfg-row"><span>Kezdő lapok száma:</span><select id="opt-startHand"><option value="5">5 lap (Gyors)</option><option value="7" selected>7 lap (Klasszikus)</option><option value="9">9 lap (Hosszú)</option></select></div>
+              <div class="cfg-row"><span>+2 / +4 halmozás:</span><select id="opt-allowStacking"><option value="true" selected>Bekapcsolva (Káosz)</option><option value="false">Kikapcsolva (Szigorú)</option></select></div>
+              <div class="cfg-row"><span>UNO! elmulasztás büntetés:</span><select id="opt-unoPenalty"><option value="2" selected>2 lap húzás</option><option value="4">4 lap húzás (Szigorú)</option></select></div>
+              <div class="cfg-row"><span>Wild / Színválasztó sűrűség:</span><select id="opt-wildFreq"><option value="NORMAL" selected>Normál (108 lap)</option><option value="DOUBLE">Dupla Wild káosz</option></select></div>
+              <div class="cfg-row"><span>Győzelmi bajnoki pont:</span><select id="opt-winPoints"><option value="200">200 pt</option><option value="400" selected>400 pt</option><option value="600">600 pt</option></select></div>`;
     case 'poker':
-      return `<div class="cfg-row"><span>Kezdő zsetonok:</span><select id="opt-startChips"><option value="5000">5.000</option><option value="10000" selected>10.000</option><option value="25000">25.000</option></select></div>
-              <div class="cfg-row"><span>Nagyvak (BB):</span><select id="opt-bigBlind"><option value="100">100</option><option value="200" selected>200</option><option value="500">500</option></select></div>`;
+      return `<div class="cfg-row"><span>Kezdő zsetonok:</span><select id="opt-startChips"><option value="5000">5.000</option><option value="10000" selected>10.000</option><option value="25000">25.000</option><option value="50000">50.000</option></select></div>
+              <div class="cfg-row"><span>Nagyvak (BB):</span><select id="opt-bigBlind"><option value="100">100</option><option value="200" selected>200</option><option value="500">500</option><option value="1000">1.000</option></select></div>
+              <div class="cfg-row"><span>Leosztások száma:</span><select id="opt-maxHands"><option value="5">5 leosztás (Villám)</option><option value="10" selected>10 leosztás (Normál)</option><option value="20">20 leosztás</option><option value="0">Végtelen (Kiesésig)</option></select></div>
+              <div class="cfg-row"><span>Vakemelés (3 leosztásonként):</span><select id="opt-blindEscalation"><option value="true" selected>Bekapcsolva (2×)</option><option value="false">Fix vakok</option></select></div>
+              <div class="cfg-row"><span>Győzelmi bajnoki pont:</span><select id="opt-winPoints"><option value="300">300 pt</option><option value="500" selected>500 pt</option><option value="800">800 pt</option></select></div>`;
     case 'activity':
-      return `<div class="cfg-row"><span>Köridő:</span><select id="opt-roundSec"><option value="45">45 mp</option><option value="60" selected>60 mp</option><option value="90">90 mp</option></select></div>
-              <div class="cfg-row"><span>Pálya hossza:</span><select id="opt-finishLine"><option value="12">12 mező (Gyors)</option><option value="20" selected>20 mező (Normál)</option><option value="30">30 mező (Maraton)</option></select></div>`;
+      return `<div class="cfg-row"><span>Köridő:</span><select id="opt-roundSec"><option value="45">45 mp (Gyors)</option><option value="60" selected>60 mp (Normál)</option><option value="75">75 mp</option><option value="90">90 mp (Kényelmes)</option></select></div>
+              <div class="cfg-row"><span>Pálya hossza:</span><select id="opt-finishLine"><option value="12">12 mező (Gyors)</option><option value="20" selected>20 mező (Normál)</option><option value="30">30 mező (Maraton)</option></select></div>
+              <div class="cfg-row"><span>Utolsó másodperces rablás:</span><select id="opt-stealSec"><option value="0">Kikapcsolva</option><option value="10" selected>Utolsó 10 mp</option><option value="15">Utolsó 15 mp</option></select></div>
+              <div class="cfg-row"><span>Feladvány típusok:</span><select id="opt-allowedTypes"><option value="ALL" selected>Mind (Rajz + Mutogatás + Körülírás)</option><option value="DRAW_ONLY">Csak Élő Rajzpad</option><option value="NO_DRAW">Rajzolás nélkül (Mutogatás/Szó)</option></select></div>
+              <div class="cfg-row"><span>Lépés helyes találatért:</span><select id="opt-stepBonus"><option value="2">2 mező</option><option value="3" selected>3 mező (Normál)</option><option value="4">4 mező (Gyors)</option></select></div>`;
     case 'kvizbox':
       return `<div class="cfg-row"><span>Játékmód:</span><select id="opt-mode"><option value="CHAOS" selected>⚡ Szilveszteri Káosz</option><option value="CLASSIC">🧠 Klasszikus Villámkvíz</option><option value="RELAY">👥 Csapat-váltó</option></select></div>
-              <div class="cfg-row"><span>Kérdések száma:</span><select id="opt-questions"><option value="10" selected>10 kérdés</option><option value="15">15 kérdés</option><option value="20">20 kérdés</option></select></div>
-              <div class="cfg-row"><span>Időkorlát:</span><select id="opt-timerSec"><option value="10">10 mp</option><option value="14" selected>14 mp</option><option value="20">20 mp</option></select></div>`;
+              <div class="cfg-row"><span>Kérdések száma:</span><select id="opt-questions"><option value="8">8 kérdés</option><option value="10" selected>10 kérdés</option><option value="15">15 kérdés</option><option value="20">20 kérdés</option><option value="30">30 kérdés</option></select></div>
+              <div class="cfg-row"><span>Időkorlát:</span><select id="opt-timerSec"><option value="10">10 mp (Villám)</option><option value="14" selected>14 mp (Normál)</option><option value="20">20 mp</option><option value="30">30 mp</option></select></div>
+              <div class="cfg-row"><span>Káosz esemény gyakorisága:</span><select id="opt-chaosFreq"><option value="1">Minden kérdésnél (Őrület)</option><option value="2">Minden 2. kérdésnél</option><option value="3" selected>Minden 3. kérdésnél (Normál)</option></select></div>
+              <div class="cfg-row"><span>Gyorsasági bónuszpont:</span><select id="opt-speedBonus"><option value="true" selected>Bekapcsolva (Gyorsabb = több pont)</option><option value="false">Fix pontszám (1000 pt)</option></select></div>`;
     default:
-      return `<div class="cfg-row"><span>Játékmenet:</span><span style="color:#94A3B8;font-size:0.84rem;">Szabványos szilveszteri szabályok</span></div>`;
+      return '';
   }
 }
 
@@ -305,6 +343,18 @@ function collectGameOptions() {
     else opts[key] = el.value;
   });
   return opts;
+}
+
+function restoreSavedOptions(gameId) {
+  const saved = savedOptionsByGame[gameId];
+  if (!saved) return;
+  rightEl.querySelectorAll('[id^="opt-"]').forEach(el => {
+    const key = el.id.replace('opt-', '');
+    if (key in saved) {
+      const val = String(saved[key]);
+      if ([...el.options].some(o => o.value === val)) el.value = val;
+    }
+  });
 }
 
 function renderRight(state) {
@@ -354,13 +404,31 @@ function renderRight(state) {
       </button>`).join('')}
     </div>
 
-    <div class="glass-panel" style="padding:14px;display:flex;flex-direction:column;gap:8px;border-color:${activeCat.color};">
-      <div style="font-family:Montserrat;font-weight:900;font-size:1.05rem;color:#FBBF24;">⚙️ ${activeCat.icon} ${esc(activeCat.title)} — Testreszabás</div>
-      ${renderGameConfigFields(selectedGameId, lb)}
+    <div class="glass-panel" style="padding:14px;display:flex;flex-direction:column;gap:10px;border-color:${activeCat.color};">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="font-family:Montserrat;font-weight:900;font-size:1.05rem;color:#FBBF24;">⚙️ ${activeCat.icon} ${esc(activeCat.title)} — Testreszabás</div>
+        <button id="adm-reset-opts" type="button" class="btn btn-sm">🔄 Alapértelmezett</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;">
+        ${renderGameConfigFields(selectedGameId, lb)}
+      </div>
     </div>
 
     <button id="adm-launch" class="btn btn-gold btn-lg" style="font-size:1.1rem;padding:16px;">🚀 ÉLES INDÍTÁS A TV-N (${esc(activeCat.title)})</button>
   `;
+
+  restoreSavedOptions(selectedGameId);
+
+  rightEl.querySelectorAll('[id^="opt-"]').forEach(el => {
+    el.onchange = () => {
+      savedOptionsByGame[selectedGameId] = collectGameOptions();
+    };
+  });
+
+  rightEl.querySelector('#adm-reset-opts')?.addEventListener('click', () => {
+    delete savedOptionsByGame[selectedGameId];
+    renderRight(latestState);
+  });
 
   rightEl.querySelectorAll('.adm-pick-g').forEach(b => b.onclick = () => {
     selectedGameId = b.dataset.gid;
@@ -369,6 +437,7 @@ function renderRight(state) {
 
   rightEl.querySelector('#adm-launch').onclick = () => {
     const options = collectGameOptions();
+    savedOptionsByGame[selectedGameId] = options;
     emit('gm_action', { type: 'select_game', gameId: selectedGameId, options });
   };
 }

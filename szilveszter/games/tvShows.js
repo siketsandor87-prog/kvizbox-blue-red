@@ -41,11 +41,22 @@ const milliomos = {
   init(room, options = {}) {
     const teams = room.teams;
     const activeTeam = (options.startTeamId && teams.find(t => t.id === options.startTeamId)) || teams[0] || null;
-    const q = drawMilliomosQuestion(room, 1);
+    const startLevel = Math.max(1, Math.min(14, Number(options.startLevel) || 1));
+    const maxLevel = Number(options.maxLevel) === 10 ? 10 : 15;
+    const lMode = options.lifelinesMode || 'ALL';
+    const lifelines = {
+      fifty: lMode === 'ALL' || lMode === 'CLASSIC' || lMode === 'FIFTY_ONLY' ? options.fifty !== false : false,
+      audience: lMode === 'ALL' || lMode === 'CLASSIC' ? options.audience !== false : false,
+      phone: lMode === 'ALL' || lMode === 'CLASSIC' ? options.phone !== false : false,
+      swap: lMode === 'ALL' ? options.swap !== false : false
+    };
+    const q = drawMilliomosQuestion(room, startLevel);
     return {
       gameId: 'milliomos',
       phase: 'QUESTION', // QUESTION | LOCKED | REVEAL | GAME_OVER
-      level: 1,
+      level: startLevel,
+      maxLevel,
+      safetyNet: options.safetyNet || 'STANDARD',
       prizes: MILLIOMOS_PRIZES,
       activeTeamIdx: 0,
       activeTeamId: activeTeam ? activeTeam.id : null,
@@ -55,12 +66,7 @@ const milliomos = {
       lockDeadline: null,
       revealCorrect: null,
       shadowEnabled: options.shadowEnabled !== false,
-      lifelines: {
-        fifty: options.fifty !== false,
-        audience: options.audience !== false,
-        phone: options.phone !== false,
-        swap: options.swap !== false
-      },
+      lifelines,
       audiencePoll: null, // { active, deadline, votes: {pId: idx}, result: [p0,p1,p2,p3] }
       phoneCall: null, // { active, targetId, targetName, deadline, message, suggestedIdx }
       shadowVotes: {}, // playerId -> idx
@@ -237,15 +243,17 @@ const milliomos = {
         soundEv(events, st.level === 15 ? 'applause' : 'correct');
       } else {
         let safe = 0;
-        if (st.level > 10) safe = MILLIOMOS_PRIZES[9];
-        else if (st.level > 5) safe = MILLIOMOS_PRIZES[4];
+        if (st.safetyNet !== 'NONE') {
+          if (st.safetyNet === 'STANDARD' && st.level > 10) safe = MILLIOMOS_PRIZES[9];
+          else if (st.level > 5) safe = MILLIOMOS_PRIZES[4];
+        }
         st.wonAmount = safe;
         st.message = `Sajnos rossz válasz! Garantált nyeremény: ${safe.toLocaleString('hu-HU')} Ft`;
         soundEv(events, 'wrong');
       }
       changed = true;
     } else if (st.phase === 'REVEAL' && now >= st.lockDeadline) {
-      if (st.selectedIdx === st.question.helyes && st.level < 15) {
+      if (st.selectedIdx === st.question.helyes && st.level < (st.maxLevel || 15)) {
         st.level += 1;
         st.phase = 'QUESTION';
         st.question = drawMilliomosQuestion(room, st.level);
@@ -399,6 +407,8 @@ const milliomos = {
 // ============================================================================
 const honfoglalo = {
   init(room, options = {}) {
+    const castleHp = Math.max(2, Math.min(4, Number(options.castleHp) || 3));
+    const startingCounties = Math.max(1, Math.min(3, Number(options.startingCounties) || 1));
     const contenders = room.teams.slice(0, 4).map((t, i) => ({
       id: t.id,
       name: t.name,
@@ -406,7 +416,7 @@ const honfoglalo = {
       avatar: t.members?.[0]?.avatar || '',
       colorKey: ['red', 'blue', 'green', 'yellow'][i % 4],
       castleCountyId: null,
-      castleHp: 3,
+      castleHp,
       score: 0,
       shields: 0,
       doublers: 0,
@@ -429,7 +439,7 @@ const honfoglalo = {
       };
     });
 
-    const bonusCount = Math.max(0, Math.min(6, Number(options.bonusCount ?? 3)));
+    const bonusCount = Math.max(0, Math.min(8, Number(options.bonusCount ?? 3)));
     const bonusIds = shuffleArray(Object.keys(counties)).slice(0, bonusCount);
     bonusIds.forEach((id, idx) => {
       counties[id].bonus = idx === 0 ? 'DOUBLE' : 'SHIELD';
@@ -444,6 +454,8 @@ const honfoglalo = {
       round: 1,
       maxWarRounds: Number(options.maxWarRounds) || 6,
       timerMs: (Number(options.timerSec) || 15) * 1000,
+      startingCounties,
+      defaultCastleHp: castleHp,
       question: null,
       submissions: {}, // playerId -> { value, ts }
       deadline: null,
@@ -506,9 +518,18 @@ const honfoglalo = {
     if (!c || !unit) return;
     c.ownerId = contenderId;
     c.isCastle = isCastle;
-    c.castleHp = isCastle ? 3 : 0;
+    c.castleHp = isCastle ? (st.defaultCastleHp || unit.castleHp || 3) : 0;
     unit.score += isCastle ? 1000 : 200;
-    if (isCastle) unit.castleCountyId = countyId;
+    if (isCastle) {
+      unit.castleCountyId = countyId;
+      const extra = Math.max(0, (st.startingCounties || 1) - 1);
+      if (extra > 0) {
+        const freeNeighbors = shuffleArray(c.neighbors.filter(n => st.counties[n] && !st.counties[n].ownerId));
+        for (let i = 0; i < Math.min(extra, freeNeighbors.length); i++) {
+          this.claimCounty(st, freeNeighbors[i], contenderId, false);
+        }
+      }
+    }
     if (c.bonus === 'SHIELD') { unit.shields += 1; c.bonus = null; }
     if (c.bonus === 'DOUBLE') { unit.doublers += 1; c.bonus = null; }
   },
@@ -966,11 +987,14 @@ const VOWELS = new Set(['A', 'Á', 'E', 'É', 'I', 'Í', 'O', 'Ó', 'Ö', 'Ő', 
 const szerencsekerek = {
   init(room, options = {}) {
     const puzzle = room.pools.draw('szk', datasets.szerencsekerek);
+    const startBonus = Number(options.startBonus) || 0;
+    const vowelCost = options.vowelCost !== undefined ? Number(options.vowelCost) : 25000;
+    const wheelMultiplier = Math.max(1, Math.min(3, Number(options.wheelMultiplier) || 1));
     const teams = room.teams.map(t => ({
       id: t.id,
       name: t.name,
       color: t.color,
-      roundBank: 0,
+      roundBank: startBonus,
       totalBank: 0
     }));
     return {
@@ -987,7 +1011,10 @@ const szerencsekerek = {
       spinAnim: null, // { fromAngle, toAngle, duration, wedge }
       spinDeadline: null,
       activeWedgeValue: 0,
-      vowelCost: Number(options.vowelCost) || 25000,
+      vowelCost,
+      startBonus,
+      bankruptPenalty: options.bankruptPenalty === 'HALF' ? 'HALF' : 'FULL',
+      wheelMultiplier,
       message: `${teams[0]?.name || 'Játékos'} pörget!`
     };
   },
@@ -1055,8 +1082,9 @@ const szerencsekerek = {
 
     if ((st.phase === 'SPIN' || st.phase === 'GUESS_CONSONANT') && action.type === 'buy_vowel') {
       const ch = String(action.letter || '').toUpperCase().slice(0, 1);
-      if (!VOWELS.has(ch) || st.revealed.includes(ch) || team.roundBank < 25000) return false;
-      team.roundBank -= 25000;
+      const cost = st.vowelCost ?? 25000;
+      if (!VOWELS.has(ch) || st.revealed.includes(ch) || team.roundBank < cost) return false;
+      team.roundBank -= cost;
       st.revealed.push(ch);
       const count = Array.from(st.puzzle.szoveg).filter(c => c === ch).length;
       soundEv(events, count > 0 ? 'correct' : 'wrong');
@@ -1114,8 +1142,13 @@ const szerencsekerek = {
       const wedge = st.spinAnim.wedge;
 
       if (wedge === 'CSŐD') {
-        team.roundBank = 0;
-        st.message = `💥 CSŐD! ${team.name} elveszítette a körben gyűjtött pénzét!`;
+        if (st.bankruptPenalty === 'HALF') {
+          team.roundBank = Math.floor(team.roundBank / 2);
+          st.message = `💥 CSŐD! ${team.name} pénze megfeleződött!`;
+        } else {
+          team.roundBank = 0;
+          st.message = `💥 CSŐD! ${team.name} elveszítette a körben gyűjtött pénzét!`;
+        }
         soundEv(events, 'wrong');
         this.advanceTurn(st);
       } else if (wedge === 'KIMARADSZ') {
@@ -1124,9 +1157,9 @@ const szerencsekerek = {
         this.advanceTurn(st);
       } else if (wedge === 'DUPLÁZÓ') {
         team.roundBank = Math.max(50000, team.roundBank * 2);
-        st.activeWedgeValue = 40000;
+        st.activeWedgeValue = 40000 * (st.wheelMultiplier || 1);
         st.phase = 'GUESS_CONSONANT';
-        st.message = `✨ DUPLÁZÓ! Válassz mássalhangzót 40.000 Ft-ért!`;
+        st.message = `✨ DUPLÁZÓ! Válassz mássalhangzót ${st.activeWedgeValue.toLocaleString('hu-HU')} Ft-ért!`;
         soundEv(events, 'correct');
       } else if (wedge === 'RABLÁS') {
         const others = st.teams.filter(t => t.id !== team.id && t.roundBank > 0);
@@ -1134,14 +1167,14 @@ const szerencsekerek = {
           st.phase = 'ROB_TARGET';
           st.message = `🏴‍☠️ RABLÁS! Válassz egy csapatot, akit kirabolsz!`;
         } else {
-          st.activeWedgeValue = 35000;
+          st.activeWedgeValue = 35000 * (st.wheelMultiplier || 1);
           st.phase = 'GUESS_CONSONANT';
-          st.message = `RABLÁS (nincs kit rabolni) — válassz mássalhangzót 35.000 Ft-ért!`;
+          st.message = `RABLÁS (nincs kit rabolni) — válassz mássalhangzót ${st.activeWedgeValue.toLocaleString('hu-HU')} Ft-ért!`;
         }
       } else {
-        st.activeWedgeValue = Number(wedge);
+        st.activeWedgeValue = Number(wedge) * (st.wheelMultiplier || 1);
         st.phase = 'GUESS_CONSONANT';
-        st.message = `${Number(wedge).toLocaleString('hu-HU')} Ft! Válassz mássalhangzót!`;
+        st.message = `${st.activeWedgeValue.toLocaleString('hu-HU')} Ft! Válassz mássalhangzót!`;
       }
       return true;
     }
@@ -1158,6 +1191,7 @@ const szerencsekerek = {
         st.round += 1;
         st.puzzle = room.pools.draw('szk', datasets.szerencsekerek);
         st.revealed = [];
+        st.teams.forEach(t => { t.roundBank = st.startBonus || 0; });
         st.phase = 'SPIN';
         st.turnIdx = (st.round - 1) % st.teams.length;
         st.message = `${st.round}. kör! ${st.teams[st.turnIdx].name} pörget!`;
@@ -1251,7 +1285,14 @@ const ALKU_ROUND_COUNTS = [5, 4, 3, 2, 1, 1, 1, 1, 1, 1];
 
 const all_az_alku = {
   init(room, options = {}) {
-    const shuffled = shuffleArray(ALKU_AMOUNTS);
+    const caseCount = [12, 16, 22].includes(Number(options.caseCount)) ? Number(options.caseCount) : 22;
+    let amountsPool = ALKU_AMOUNTS;
+    if (caseCount === 12) {
+      amountsPool = [1, 100, 1000, 10000, 50000, 100000, 500000, 1000000, 3000000, 10000000, 20000000, 50000000];
+    } else if (caseCount === 16) {
+      amountsPool = [1, 50, 250, 1000, 5000, 25000, 75000, 150000, 300000, 750000, 1500000, 3000000, 5000000, 10000000, 20000000, 50000000];
+    }
+    const shuffled = shuffleArray(amountsPool);
     const activeTeam = (options.startTeamId && room.getTeam(options.startTeamId)) || room.teams[0] || null;
     const guardians = Array.from(room.players.values()).filter(p => p.teamId !== activeTeam?.id);
 
@@ -1271,14 +1312,17 @@ const all_az_alku = {
       activeTeamId: activeTeam?.id || null,
       activeTeamName: activeTeam?.name || 'Főjátékos',
       cases,
+      amountsList: amountsPool,
       ownCaseNum: null,
       roundIdx: 0,
-      toOpenLeft: ALKU_ROUND_COUNTS[0],
+      toOpenLeft: Math.min(ALKU_ROUND_COUNTS[0], Math.max(1, caseCount - 2)),
       bankerOffer: 0,
       eliminatedAmounts: [],
       guardiansReady: false,
       guardiansCount: guardians.length,
       generosity: Number(options.generosity) || 1.0,
+      allowBluff: options.allowBluff !== false,
+      finalSwap: options.finalSwap !== false,
       lastOpenedCase: null,
       wonAmount: 0,
       message: `${activeTeam?.name || 'Főjátékos'} választ 1 saját szerencsetáskát!`
@@ -1321,6 +1365,7 @@ const all_az_alku = {
 
     // Guardian bluff bubble
     if (action.type === 'guardian_bluff') {
+      if (st.allowBluff === false) return false;
       const c = st.cases.find(x => x.num === Number(action.caseNum) && x.guardianId === player.id && !x.opened);
       if (!c) return false;
       c.bluff = String(action.text || '').slice(0, 32);
@@ -1411,7 +1456,7 @@ const all_az_alku = {
       phase: st.phase,
       activeTeamId: st.activeTeamId,
       activeTeamName: st.activeTeamName,
-      amounts: ALKU_AMOUNTS,
+      amounts: st.amountsList || ALKU_AMOUNTS,
       eliminatedAmounts: st.eliminatedAmounts,
       ownCaseNum: st.ownCaseNum,
       toOpenLeft: st.toOpenLeft,
@@ -1482,6 +1527,7 @@ const maradj_talpon = {
       ring,
       passesLeft: Number(options.passes) || 2,
       turnMs: (Number(options.turnSec) || 20) * 1000,
+      extraHints: Number(options.extraHints) || 0,
       activeTurnId: leader.id,
       puzzle: null,
       deadline: null,
@@ -1495,20 +1541,34 @@ const maradj_talpon = {
     return p ? { label: 'Megfejtés', value: p.szo } : null;
   },
 
+  applyExtraHints(puzzle, extraHints) {
+    if (!puzzle || !extraHints) return puzzle;
+    const pat = Array.from(puzzle.minta);
+    const word = Array.from(puzzle.szo);
+    let revealed = 0;
+    for (let i = 0; i < pat.length && i < word.length && revealed < extraHints; i++) {
+      if (pat[i] === '_') {
+        pat[i] = word[i];
+        revealed++;
+      }
+    }
+    return { ...puzzle, minta: pat.join('') };
+  },
+
   onSkipQuestion(room) {
     const st = room.gameState;
     if (st.phase === 'DUEL') {
-      st.puzzle = room.pools.draw('mt', datasets.maradjTalpon);
+      st.puzzle = this.applyExtraHints(room.pools.draw('mt', datasets.maradjTalpon), st.extraHints);
       st.deadline = Date.now() + (st.turnMs || 20000);
     }
   },
 
   startDuelWord(room, st, playerId) {
     st.activeTurnId = playerId;
-    st.puzzle = room.pools.draw('mt', datasets.maradjTalpon);
+    st.puzzle = this.applyExtraHints(room.pools.draw('mt', datasets.maradjTalpon), st.extraHints);
     st.deadline = Date.now() + (st.turnMs || 20000);
     const p = st.ring.find(x => x.id === playerId);
-    st.message = `${p?.name || 'Játékos'} válaszol (20 mp)!`;
+    st.message = `${p?.name || 'Játékos'} válaszol (${Math.round((st.turnMs || 20000) / 1000)} mp)!`;
   },
 
   checkAnswer(puzzle, input) {

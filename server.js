@@ -2091,6 +2091,50 @@ app.post('/api/game-leaderboard/:gameId/submit', (req, res) => {
   res.json({ ok: true, gameId, entries: getGameLeaderboardEntries(gameId) });
 });
 
+app.put('/api/admin/game-leaderboard/:gameId/entry', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
+  const gameId = String(req.params.gameId || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+  if (!gameId) return res.status(400).json({ ok: false, error: 'Hiányzó játék azonosító' });
+  const oldKey = String(req.body?.oldName || req.body?.name || '').trim().toLowerCase();
+  const newName = String(req.body?.name || '').trim().slice(0, 22);
+  if (!oldKey || !newName) return res.status(400).json({ ok: false, error: 'Hiányzó név!' });
+  if (!gameLeaderboards[gameId]) gameLeaderboards[gameId] = { players: {} };
+  const players = gameLeaderboards[gameId].players;
+  const existing = players[oldKey] || { name: newName, bestScore: 0, wins: 0, plays: 1, lastPlayed: '' };
+  const newKey = newName.toLowerCase();
+  if (oldKey !== newKey) delete players[oldKey];
+  players[newKey] = {
+    name: newName,
+    bestScore: Math.max(0, Math.min(999999999, Math.floor(Number(req.body?.bestScore ?? existing.bestScore) || 0))),
+    wins: Math.max(0, Math.min(999999, Math.floor(Number(req.body?.wins ?? existing.wins) || 0))),
+    plays: Math.max(0, Math.min(999999, Math.floor(Number(req.body?.plays ?? existing.plays) || 0))),
+    lastPlayed: new Date().toISOString()
+  };
+  saveGameLeaderboards();
+  res.json({ ok: true, gameId, entries: getGameLeaderboardEntries(gameId) });
+});
+
+app.delete('/api/admin/game-leaderboard/:gameId/entry', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
+  const gameId = String(req.params.gameId || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+  const key = String(req.body?.name || '').trim().toLowerCase();
+  if (!gameId || !key) return res.status(400).json({ ok: false, error: 'Hiányzó adat!' });
+  if (gameLeaderboards[gameId]?.players) {
+    delete gameLeaderboards[gameId].players[key];
+    saveGameLeaderboards();
+  }
+  res.json({ ok: true, gameId, entries: getGameLeaderboardEntries(gameId) });
+});
+
+app.delete('/api/admin/game-leaderboard/:gameId', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
+  const gameId = String(req.params.gameId || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+  if (!gameId) return res.status(400).json({ ok: false, error: 'Hiányzó játék azonosító' });
+  delete gameLeaderboards[gameId];
+  saveGameLeaderboards();
+  res.json({ ok: true, gameId, entries: [] });
+});
+
 app.get('/api/game-leaderboards/summary', (req, res) => {
   const summary = {};
   for (const gameId of Object.keys(gameLeaderboards)) {

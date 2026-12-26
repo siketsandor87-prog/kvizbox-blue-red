@@ -869,6 +869,10 @@
           <button type="button" class="pa-rmodal-x" aria-label="Bezárás">✕</button>
           <div class="pa-rmodal-grp">🏆 JÁTÉK RANGLISTA (TOP 30)</div>
           <h3 class="pa-rmodal-title" id="pa-glb-title"></h3>
+          <div id="pa-glb-admin-bar" style="display:none;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.5);margin-top:8px;">
+            <span style="font-size:0.76rem;font-weight:900;color:#fde68a;">👑 Admin ranglista szerkesztés aktív</span>
+            <button id="pa-glb-clear-all" type="button" style="padding:4px 9px;border-radius:8px;border:1px solid rgba(239,68,68,0.6);background:rgba(239,68,68,0.22);color:#fca5a5;font-weight:800;font-size:0.74rem;cursor:pointer;">🗑️ Teljes törlés</button>
+          </div>
           <div id="pa-glb-list" style="display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;margin:10px 0 14px;"></div>
           <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:10px;">
             <div style="font-size:0.72rem;font-weight:800;color:#7dd3fc;margin-bottom:6px;">➕ EREDMÉNY / GYŐZELEM RÖGZÍTÉSE</div>
@@ -893,26 +897,118 @@
     modal.querySelector('#pa-glb-name').value = myName;
     modal.querySelector('#pa-glb-score').value = '';
     const listEl = modal.querySelector('#pa-glb-list');
+    const adminBar = modal.querySelector('#pa-glb-admin-bar');
     listEl.innerHTML = '<div style="text-align:center;opacity:0.7;padding:14px;">Ranglista betöltése...</div>';
     modal.classList.add('open');
 
+    const adminTok = localStorage.getItem('kvizbox_admin_token') || sessionStorage.getItem('kvizbox_admin_token') || '';
+    let isAdmin = false;
+    if (adminTok) {
+      try {
+        const vr = await fetch('/api/admin/verify', { headers: { 'x-admin-token': adminTok } }).then(r => r.json());
+        isAdmin = Boolean(vr?.ok);
+      } catch {}
+    }
+    if (adminBar) adminBar.style.display = isAdmin ? 'flex' : 'none';
+
+    let currentEntries = [];
+    const notifyHub = () => window.dispatchEvent(new CustomEvent('partybox:lb_updated', { detail: { gameId: gid } }));
+
     const renderEntries = (entries) => {
-      if (!entries || !entries.length) {
+      currentEntries = entries || [];
+      if (!currentEntries.length) {
         listEl.innerHTML = '<div style="text-align:center;opacity:0.72;padding:16px;font-size:0.84rem;">Még nincs elmentett rekord ebben a játékban. Játssz egy kört, vagy rögzítsd az első eredményt lent! 🏆</div>';
         return;
       }
       const curName = (modal.querySelector('#pa-glb-name').value || myName).trim().toLowerCase();
-      listEl.innerHTML = entries.map((e, i) => {
+      listEl.innerHTML = currentEntries.map((e, i) => {
         const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
         const isMe = curName && e.name.toLowerCase() === curName;
         const scoreTxt = e.bestScore > 0 ? `${e.bestScore.toLocaleString('hu-HU')} pt` : '';
         return `
-          <div class="pa-cup-row" style="${isMe ? 'border-color:#78d624;background:rgba(120,214,36,0.16);' : ''}">
-            <span><strong>${medal}</strong> ${escH(e.name)}${isMe ? ' <span style="color:#bef264;font-size:0.7rem;">(Te)</span>' : ''}</span>
-            <span style="color:#fde047;font-weight:900;font-size:0.82rem;">${scoreTxt ? scoreTxt + ' • ' : ''}🏆 ${e.wins} győzelem <span style="opacity:0.65;font-weight:700;">(${e.plays} meccs)</span></span>
+          <div class="pa-cup-row" data-idx="${i}" style="${isMe ? 'border-color:#78d624;background:rgba(120,214,36,0.16);' : ''};gap:8px;">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;"><strong>${medal}</strong> ${escH(e.name)}${isMe ? ' <span style="color:#bef264;font-size:0.7rem;">(Te)</span>' : ''}</span>
+            <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <span style="color:#fde047;font-weight:900;font-size:0.82rem;">${scoreTxt ? scoreTxt + ' • ' : ''}🏆 ${e.wins} <span style="opacity:0.65;font-weight:700;">(${e.plays})</span></span>
+              ${isAdmin ? `<button type="button" class="pa-glb-edit" data-idx="${i}" title="Szerkesztés" style="padding:3px 7px;border-radius:7px;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.15);color:#7dd3fc;cursor:pointer;font-size:0.74rem;">✏️</button>
+              <button type="button" class="pa-glb-del" data-idx="${i}" title="Törlés" style="padding:3px 7px;border-radius:7px;border:1px solid rgba(239,68,68,0.5);background:rgba(239,68,68,0.18);color:#fca5a5;cursor:pointer;font-size:0.74rem;">🗑️</button>` : ''}
+            </span>
           </div>`;
       }).join('');
+
+      if (!isAdmin) return;
+
+      listEl.querySelectorAll('.pa-glb-del').forEach(btn => {
+        btn.onclick = async () => {
+          const entry = currentEntries[Number(btn.dataset.idx)];
+          if (!entry || !confirm(`Biztosan törlöd ${entry.name} eredményét ebből a ranglistából?`)) return;
+          const res = await fetch(`/api/admin/game-leaderboard/${encodeURIComponent(gid)}/entry`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json', 'x-admin-token': adminTok },
+            body: JSON.stringify({ name: entry.name })
+          }).then(r => r.json()).catch(() => null);
+          if (res?.ok) {
+            renderEntries(res.entries || []);
+            notifyHub();
+            showBotToast('🗑️ Bejegyzés törölve!');
+          }
+        };
+      });
+
+      listEl.querySelectorAll('.pa-glb-edit').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.idx);
+          const entry = currentEntries[idx];
+          const row = listEl.querySelector(`.pa-cup-row[data-idx="${idx}"]`);
+          if (!entry || !row) return;
+          row.innerHTML = `
+            <div style="display:flex;gap:5px;flex-wrap:wrap;width:100%;align-items:center;">
+              <input class="pa-ed-n" value="${escH(entry.name)}" maxlength="22" style="flex:1 1 100px;padding:4px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#fff;font-size:0.78rem;font-weight:700;" />
+              <input class="pa-ed-s" type="number" min="0" value="${entry.bestScore}" title="Pont" style="width:76px;padding:4px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#fff;font-size:0.78rem;" />
+              <input class="pa-ed-w" type="number" min="0" value="${entry.wins}" title="Győzelem" style="width:52px;padding:4px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#fff;font-size:0.78rem;" />
+              <input class="pa-ed-p" type="number" min="0" value="${entry.plays}" title="Meccs" style="width:52px;padding:4px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#fff;font-size:0.78rem;" />
+              <button type="button" class="pa-ed-save" style="padding:4px 8px;border-radius:7px;border:none;background:#22c55e;color:#052e16;font-weight:900;cursor:pointer;font-size:0.76rem;">💾</button>
+              <button type="button" class="pa-ed-cancel" style="padding:4px 8px;border-radius:7px;border:none;background:#475569;color:#fff;font-weight:800;cursor:pointer;font-size:0.76rem;">✕</button>
+            </div>`;
+          row.querySelector('.pa-ed-cancel').onclick = () => renderEntries(currentEntries);
+          row.querySelector('.pa-ed-save').onclick = async () => {
+            const newName = row.querySelector('.pa-ed-n').value.trim();
+            if (!newName) return;
+            const res = await fetch(`/api/admin/game-leaderboard/${encodeURIComponent(gid)}/entry`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'x-admin-token': adminTok },
+              body: JSON.stringify({
+                oldName: entry.name,
+                name: newName,
+                bestScore: Number(row.querySelector('.pa-ed-s').value) || 0,
+                wins: Number(row.querySelector('.pa-ed-w').value) || 0,
+                plays: Number(row.querySelector('.pa-ed-p').value) || 0
+              })
+            }).then(r => r.json()).catch(() => null);
+            if (res?.ok) {
+              renderEntries(res.entries || []);
+              notifyHub();
+              showBotToast('✅ Ranglista frissítve!');
+            }
+          };
+        };
+      });
     };
+
+    if (adminBar) {
+      modal.querySelector('#pa-glb-clear-all').onclick = async () => {
+        if (!isAdmin || !confirm(`Biztosan törlöd a teljes ranglistát ennél a játéknál (${title || gid})?`)) return;
+        const res = await fetch(`/api/admin/game-leaderboard/${encodeURIComponent(gid)}`, {
+          method: 'DELETE',
+          headers: { 'x-admin-token': adminTok }
+        }).then(r => r.json()).catch(() => null);
+        if (res?.ok) {
+          renderEntries([]);
+          notifyHub();
+          showBotToast('🗑️ Teljes ranglista törölve!');
+        }
+      };
+    }
 
     try {
       const r = await fetch(`/api/game-leaderboard/${encodeURIComponent(gid)}`);
@@ -935,6 +1031,7 @@
       }).then(r => r.json()).catch(() => null);
       if (res?.ok) {
         renderEntries(res.entries || []);
+        notifyHub();
         modal.querySelector('#pa-glb-score').value = '';
         showBotToast('🏆 Eredmény elmentve a ranglistára!');
       }

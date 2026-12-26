@@ -41,6 +41,8 @@ const monopoly = {
     return {
       gameId: 'monopoly',
       phase: 'ROLL', // ROLL | BUY_OR_AUCTION | AUCTION | ACTION_WAIT | GAME_OVER
+      passGoBonus: Number(options.passGoBonus) || 20000,
+      rentMultiplier: Number(options.rentMultiplier) || 1,
       spaces,
       units,
       turnIdx: 0,
@@ -187,8 +189,9 @@ const monopoly = {
       const oldPos = unit.pos;
       unit.pos = (unit.pos + d1 + d2) % st.spaces.length;
       if (unit.pos < oldPos) {
-        unit.cash += 20000;
-        this.addLog(st, `🎉 ${unit.name} áthaladt a START-on (+20.000 Ft)!`);
+        const goBonus = st.passGoBonus || 20000;
+        unit.cash += goBonus;
+        this.addLog(st, `🎉 ${unit.name} áthaladt a START-on (+${goBonus.toLocaleString('hu-HU')} Ft)!`);
       }
 
       const sp = st.spaces[unit.pos];
@@ -209,6 +212,7 @@ const monopoly = {
         } else if (this.hasFullGroup(st, owner.id, sp.group)) {
           rent *= 2;
         }
+        rent = Math.round(rent * (st.rentMultiplier || 1));
         const paid = Math.min(unit.cash, rent);
         unit.cash -= paid;
         if (owner) owner.cash += paid;
@@ -384,7 +388,7 @@ const monopoly = {
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 
-function buildRummyDeck() {
+function buildRummyDeck(jokerCount = 2) {
   const deck = [];
   let uid = 1;
   for (let copy = 0; copy < 2; copy++) {
@@ -394,8 +398,10 @@ function buildRummyDeck() {
       }
     }
   }
-  deck.push({ id: `c_${uid++}`, suit: 'JOKER', rank: 'JOKER', isJoker: true });
-  deck.push({ id: `c_${uid++}`, suit: 'JOKER', rank: 'JOKER', isJoker: true });
+  const jCount = Math.max(0, Math.min(4, Number(jokerCount)));
+  for (let j = 0; j < jCount; j++) {
+    deck.push({ id: `c_${uid++}`, suit: 'JOKER', rank: 'JOKER', isJoker: true });
+  }
   return shuffleArray(deck);
 }
 
@@ -472,7 +478,11 @@ function validateRummyMeld(cards) {
 }
 
 const romi = {
-  init(room) {
+  init(room, options = {}) {
+    const openPoints = Number(options.openPoints) || 51;
+    const handSize = Number(options.handSize) === 10 ? 10 : 14;
+    const jokerCount = options.jokerCount !== undefined ? Number(options.jokerCount) : 2;
+    const winPoints = Number(options.winPoints) || 400;
     const seats = room.teams.slice(0, 6).map(t => ({
       id: t.id,
       name: t.name,
@@ -480,9 +490,10 @@ const romi = {
       hand: [],
       hasOpened: false
     }));
-    const deck = buildRummyDeck();
+    const startIdx = options.startTeamId ? Math.max(0, seats.findIndex(s => s.id === options.startTeamId)) : 0;
+    const deck = buildRummyDeck(jokerCount);
     seats.forEach((s, idx) => {
-      const n = idx === 0 ? 15 : 14;
+      const n = idx === startIdx ? handSize + 1 : handSize;
       for (let i = 0; i < n; i++) s.hand.push(deck.pop());
     });
     const discard = [deck.pop()];
@@ -491,13 +502,15 @@ const romi = {
       gameId: 'romi',
       phase: 'MELD_OR_DISCARD', // DRAW | MELD_OR_DISCARD | GAME_OVER
       seats,
-      turnIdx: 0,
+      turnIdx: startIdx,
+      openPoints,
+      winPoints,
       deck,
       discard,
       tableMelds: [], // { id, ownerName, kind, cards }
       turnOpenPoints: 0,
       winnerName: null,
-      message: `${seats[0]?.name} kezd (15 lap)! Rakhatsz le (min. 51 pont) vagy dobj 1 lapot.`
+      message: `${seats[startIdx]?.name} kezd (${handSize + 1} lap)! Rakhatsz le (min. ${openPoints} pont) vagy dobj 1 lapot.`
     };
   },
 
@@ -557,7 +570,7 @@ const romi = {
           cards: res.ordered
         });
         st.turnOpenPoints += res.points;
-        if (st.turnOpenPoints >= 51) seat.hasOpened = true;
+        if (st.turnOpenPoints >= (st.openPoints || 51)) seat.hasOpened = true;
         soundEv(events, 'card_deal');
         st.message = `${seat.name} lerakott egy ${res.kind === 'SET' ? 'tercet' : 'sort'} (${res.points} pt)!`;
         return true;
@@ -579,9 +592,10 @@ const romi = {
       }
 
       if (action.type === 'discard') {
-        if (!seat.hasOpened && st.turnOpenPoints > 0 && st.turnOpenPoints < 51) {
+        const minOpen = st.openPoints || 51;
+        if (!seat.hasOpened && st.turnOpenPoints > 0 && st.turnOpenPoints < minOpen) {
           soundEv(events, 'wrong');
-          st.message = 'Az első lerakásnak el kell érnie az 51 pontot!';
+          st.message = `Az első lerakásnak el kell érnie a(z) ${minOpen} pontot!`;
           return true;
         }
         const card = seat.hand.find(c => c.id === action.cardId);
@@ -595,7 +609,7 @@ const romi = {
           st.winnerName = seat.name;
           st.message = `🏆 ${seat.name} KIMENT! Nyert a Römi asztalon!`;
           soundEv(events, 'applause');
-          room.awardChampionship('romi', 'Römi', [{ id: seat.id, isTeam: true, points: 600, label: seat.name }]);
+          room.awardChampionship('romi', 'Römi', [{ id: seat.id, isTeam: true, points: st.winPoints || 400, label: seat.name }]);
           return true;
         }
 
@@ -668,7 +682,7 @@ const romi = {
 // ============================================================================
 const UNO_COLORS = ['red', 'blue', 'green', 'yellow'];
 
-function buildUnoDeck() {
+function buildUnoDeck(wildFreq = 'NORMAL') {
   const deck = [];
   let uid = 1;
   for (const color of UNO_COLORS) {
@@ -682,7 +696,8 @@ function buildUnoDeck() {
       deck.push({ id: `u_${uid++}`, color, value: sp });
     }
   }
-  for (let i = 0; i < 4; i++) {
+  const wildCount = wildFreq === 'DOUBLE' ? 8 : 4;
+  for (let i = 0; i < wildCount; i++) {
     deck.push({ id: `u_${uid++}`, color: 'wild', value: 'WILD' });
     deck.push({ id: `u_${uid++}`, color: 'wild', value: '+4' });
   }
@@ -690,7 +705,12 @@ function buildUnoDeck() {
 }
 
 const uno = {
-  init(room) {
+  init(room, options = {}) {
+    const startHand = Math.max(5, Math.min(9, Number(options.startHand) || 7));
+    const allowStacking = options.allowStacking !== false;
+    const unoPenalty = Number(options.unoPenalty) === 4 ? 4 : 2;
+    const wildFreq = options.wildFreq === 'DOUBLE' ? 'DOUBLE' : 'NORMAL';
+    const winPoints = Number(options.winPoints) || 400;
     const list = Array.from(room.players.values());
     const teamMode = list.length >= 9;
     const seats = list.slice(0, 12).map((p, idx) => ({
@@ -703,8 +723,8 @@ const uno = {
       hand: [],
       saidUno: false
     }));
-    const deck = buildUnoDeck();
-    seats.forEach(s => { for (let i = 0; i < 7; i++) s.hand.push(deck.pop()); });
+    const deck = buildUnoDeck(wildFreq);
+    seats.forEach(s => { for (let i = 0; i < startHand; i++) s.hand.push(deck.pop()); });
     let first = deck.pop();
     while (first.color === 'wild') {
       deck.unshift(first);
@@ -718,6 +738,9 @@ const uno = {
       teamMode,
       turnIdx: 0,
       direction: 1,
+      allowStacking,
+      unoPenalty,
+      winPoints,
       deck,
       discard: [first],
       activeColor: first.color,
@@ -743,6 +766,7 @@ const uno = {
   canPlay(st, card) {
     const top = st.discard[st.discard.length - 1];
     if (st.pendingDraw > 0) {
+      if (st.allowStacking === false) return false;
       if (top.value === '+2' && (card.value === '+2' || card.value === '+4')) return true;
       if (top.value === '+4' && card.value === '+4') return true;
       return false;
@@ -776,10 +800,11 @@ const uno = {
     if (action.type === 'catch_uno' && st.vulnerableUnoId && st.vulnerableUnoId !== mySeat.id) {
       const target = st.seats.find(s => s.id === st.vulnerableUnoId);
       if (target) {
-        this.drawCards(st, target, 2);
+        const pen = st.unoPenalty || 2;
+        this.drawCards(st, target, pen);
         st.vulnerableUnoId = null;
         soundEv(events, 'wrong');
-        st.message = `🚨 ${mySeat.name} lebuktatta ${target.name}-t! (+2 büntetőlap)`;
+        st.message = `🚨 ${mySeat.name} lebuktatta ${target.name}-t! (+${pen} büntetőlap)`;
         return true;
       }
     }
@@ -814,7 +839,7 @@ const uno = {
         st.phase = 'GAME_OVER';
         st.message = `🏆 ${current.name} lerakta az utolsó lapját!`;
         soundEv(events, 'applause');
-        room.awardChampionship('uno', 'UNO', [{ id: current.id, isTeam: false, points: 550, label: current.name }]);
+        room.awardChampionship('uno', 'UNO', [{ id: current.id, isTeam: false, points: st.winPoints || 400, label: current.name }]);
         return true;
       }
 
@@ -992,6 +1017,10 @@ const poker = {
       currentBet: 0,
       smallBlind: Math.round(bigBlind / 2),
       bigBlind,
+      maxHands: options.maxHands !== undefined ? Number(options.maxHands) : 10,
+      handNumber: 0,
+      blindEscalation: options.blindEscalation !== false,
+      winPoints: Number(options.winPoints) || 500,
       showdownInfo: null,
       nextHandAt: null,
       message: ''
@@ -1001,11 +1030,17 @@ const poker = {
   },
 
   startHand(st) {
+    st.handNumber = (st.handNumber || 0) + 1;
     const alive = st.seats.filter(s => s.chips > 0);
-    if (alive.length <= 1) {
+    if (alive.length <= 1 || (st.maxHands > 0 && st.handNumber > st.maxHands)) {
+      const ranked = alive.slice().sort((a, b) => b.chips - a.chips);
       st.phase = 'GAME_OVER';
-      st.message = `🏆 ${alive[0]?.name || 'Győztes'} elvitte az összes zsetont!`;
+      st.message = `🏆 ${ranked[0]?.name || 'Győztes'} nyerte a pókerasztalt (${ranked[0]?.chips?.toLocaleString('hu-HU') || 0} zseton)!`;
       return;
+    }
+    if (st.blindEscalation && st.handNumber > 1 && (st.handNumber - 1) % 3 === 0) {
+      st.bigBlind *= 2;
+      st.smallBlind *= 2;
     }
     st.deck = buildPokerDeck();
     st.community = [];

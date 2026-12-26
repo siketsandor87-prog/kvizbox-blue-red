@@ -2770,10 +2770,12 @@
         .then(r => r.json())
         .then(d => { if (d?.stats) statsMap = d.stats; renderAll(); })
         .catch(() => renderAll());
-      fetch('/api/game-leaderboards/summary')
+      const refreshLbSummary = () => fetch('/api/game-leaderboards/summary')
         .then(r => r.json())
         .then(d => { if (d?.ok && d.games) { lbSummary = d.games; renderAll(); } })
         .catch(() => {});
+      refreshLbSummary();
+      window.addEventListener('partybox:lb_updated', refreshLbSummary);
     })();
   </script>
 </body>
