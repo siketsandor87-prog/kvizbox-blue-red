@@ -42,10 +42,11 @@ function renderActivityStage(el, state, compact) {
         <span class="hud-pill hud-pill-gold">${esc(g.actorName)} • ${esc(g.tipus)}</span>
         <div style="display:flex;align-items:center;gap:8px;">
           ${VectorGraphics.createBombSvg(rem, rem <= 10 && g.phase === 'ACTIVE')}
+          ${g.phase === 'ACTIVE' ? `<span class="hud-pill" data-live-timer style="background:${rem <= 10 ? '#DC2626' : 'rgba(15,23,42,0.85)'};">⏱️ ${rem} mp</span>` : ''}
           ${g.stealOpen ? `<span class="hud-pill bomb-pulse" style="background:#DC2626;">💣 RABLÁS!</span>` : ''}
         </div>
       </div>
-      ${g.phase === 'ACTIVE' ? `<div class="countdown-bar-track"><div class="countdown-bar-fill ${rem <= 10 ? 'urgent' : ''}" style="width:${pct}%;"></div></div>` : ''}
+      ${g.phase === 'ACTIVE' ? `<div class="countdown-bar-track"><div class="countdown-bar-fill ${rem <= 10 ? 'urgent' : ''}" data-live-bar data-max-ms="${maxMs}" style="width:${pct}%;"></div></div>` : ''}
       ${showBanner ? `<div class="glass-panel card-flip-in" style="padding:8px 14px;text-align:center;border-color:#FBBF24;">
         <strong>${esc(g.lastRoundBanner.text)}</strong> — Feladvány: <span style="color:#FBBF24;font-weight:900;">${esc(g.lastRoundBanner.word)}</span>
       </div>` : ''}

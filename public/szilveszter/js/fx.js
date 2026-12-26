@@ -231,7 +231,7 @@ export const VectorGraphics = {
       </circle>
       <rect x="41" y="21" width="18" height="10" rx="3" fill="#64748B" stroke="#CBD5E1" stroke-width="1.5"/>
       <circle cx="50" cy="60" r="32" fill="url(#bomb-g)" stroke="${urgent ? '#EF4444' : '#94A3B8'}" stroke-width="2.5"/>
-      <text x="50" y="67" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="900" font-size="22" fill="${urgent ? '#FCA5A5' : '#FBBF24'}">${remSec}</text>
+      <text data-live-bomb-sec x="50" y="67" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="900" font-size="22" fill="${urgent ? '#FCA5A5' : '#FBBF24'}">${remSec}</text>
     </svg>`;
   },
 

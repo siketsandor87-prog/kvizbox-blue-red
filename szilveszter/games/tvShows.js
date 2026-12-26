@@ -72,7 +72,7 @@ const milliomos = {
       shadowVotes: {}, // playerId -> idx
       shadowScores: {}, // playerId -> pts
       wonAmount: 0,
-      message: 'A stúdiófények felgyulladtak! Indul az 50 milliós menet!',
+      message: `${startLevel}. kérdés — ${MILLIOMOS_PRIZES[startLevel - 1].toLocaleString('hu-HU')} Ft`,
       lastActionAt: Date.now()
     };
   },

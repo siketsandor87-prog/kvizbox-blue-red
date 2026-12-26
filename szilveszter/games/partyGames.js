@@ -303,7 +303,7 @@ const kvizbox = {
       st.chaosMod = CHAOS_MODIFIERS[Math.floor(Math.random() * CHAOS_MODIFIERS.length)];
       st.phase = 'CHAOS_INTRO';
       st.deadline = Date.now() + 3200;
-      st.message = `⚡ SZILVESZTERI KÁOSZ: ${st.chaosMod.name}`;
+      st.message = `⚡ KÁOSZ: ${st.chaosMod.name}`;
     } else {
       st.phase = 'QUESTION';
       st.qStartAt = Date.now();

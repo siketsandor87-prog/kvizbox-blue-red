@@ -81,11 +81,25 @@ socket.on('kicked', () => {
   renderEntry();
 });
 
-socket.on('sound_event', ({ sound }) => {
+socket.on('sound_event', ({ sound, delayMs }) => {
   if ((latestState?.lobby?.effectiveDisplayMode || latestState?.lobby?.displayMode) === 'PHONE_ONLY') {
-    soundEngine.play(sound);
+    soundEngine.play(sound, delayMs || 0);
   }
 });
+
+setInterval(() => {
+  const g = latestState?.game;
+  if (!g?.deadline) return;
+  const rem = Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000));
+  mainEl.querySelectorAll('[data-live-timer]').forEach(el => { el.textContent = `⏱️ ${rem} mp`; });
+  mainEl.querySelectorAll('[data-live-bomb-sec]').forEach(el => { el.textContent = String(rem); });
+  mainEl.querySelectorAll('[data-live-bar]').forEach(fillEl => {
+    const maxMs = Number(fillEl.dataset.maxMs || 15000);
+    const pct = Math.max(0, Math.min(100, Math.round(((g.deadline - Date.now()) / maxMs) * 100)));
+    fillEl.style.width = `${pct}%`;
+    fillEl.classList.toggle('urgent', rem <= 5);
+  });
+}, 250);
 
 socket.on('activity_draw', (stroke) => {
   if (latestState?.game?.gameId !== 'activity') return;

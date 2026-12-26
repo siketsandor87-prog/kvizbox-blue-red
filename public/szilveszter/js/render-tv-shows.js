@@ -798,8 +798,8 @@ function renderMaradjTalponStage(el, state, compact, { emit } = {}) {
     const top = 50 + Math.sin(angle) * ry;
     const cls = c.dropping ? 'dropping' : (!c.alive ? 'eliminated' : '');
     const isTarget = c.id === g.challengerId;
-    return `<button type="button" class="glass-panel mt-ring-disc mt-stage-pick ${cls}" data-id="${c.id}" ${!c.alive || g.phase !== 'PICK_CHALLENGER' || !emit ? 'disabled' : ''} style="left:${left}%;top:${top}%;padding:${compact ? '4px 8px' : '7px 12px'};border:2px solid ${isTarget ? '#EF4444' : '#38BDF8'};background:${isTarget ? 'rgba(220,38,38,0.35)' : 'rgba(15,23,42,0.88)'};cursor:${c.alive && g.phase === 'PICK_CHALLENGER' ? 'pointer' : 'default'};">
-      <div style="font-size:${compact ? '0.68rem' : '0.82rem'};font-weight:800;white-space:nowrap;">${esc(c.name)}</div>
+    return `<button type="button" class="glass-panel mt-ring-disc mt-stage-pick ${cls}" data-id="${c.id}" ${!c.alive || g.phase !== 'PICK_CHALLENGER' || !emit ? 'disabled' : ''} style="left:${left}%;top:${top}%;padding:${compact ? '5px 10px' : '8px 14px'};border:2px solid ${isTarget ? '#EF4444' : '#38BDF8'};background:${isTarget ? 'rgba(220,38,38,0.45)' : 'rgba(15,23,42,0.92)'};color:#F8FAFC;cursor:${c.alive && g.phase === 'PICK_CHALLENGER' ? 'pointer' : 'default'};">
+      <div style="font-size:${compact ? '0.68rem' : '0.84rem'};font-weight:800;white-space:nowrap;color:#F8FAFC;">${esc(c.name)}</div>
     </button>`;
   }).join('');
 

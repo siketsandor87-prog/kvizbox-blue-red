@@ -13,6 +13,7 @@ class SoundEngine {
       dice: new Audio('/szilveszter/sounds/dice.mp3')
     };
     this.sounds.tension.loop = true;
+    Object.values(this.sounds).forEach(a => { a.preload = 'auto'; });
     this.muted = localStorage.getItem('szilveszter_muted') === '1';
     this.volume = Number(localStorage.getItem('szilveszter_vol') ?? 0.8);
     this.applyVolume();
@@ -36,8 +37,12 @@ class SoundEngine {
     this.applyVolume();
   }
 
-  play(name) {
+  play(name, delayMs = 0) {
     if (this.muted) return;
+    if (delayMs > 0) {
+      setTimeout(() => this.play(name, 0), delayMs);
+      return;
+    }
     if (name === 'stop_tension') {
       this.stop('tension');
       return;
@@ -45,8 +50,16 @@ class SoundEngine {
     const s = this.sounds[name];
     if (!s) return;
     try {
-      s.currentTime = 0;
-      s.play().catch(() => {});
+      const vol = this.muted ? 0 : Math.max(0, Math.min(1, this.volume));
+      if (name === 'tension') {
+        s.volume = vol;
+        s.currentTime = 0;
+        s.play().catch(() => {});
+      } else {
+        const inst = s.cloneNode();
+        inst.volume = vol;
+        inst.play().catch(() => {});
+      }
     } catch {}
   }
 

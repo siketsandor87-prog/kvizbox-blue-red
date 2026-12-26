@@ -21,8 +21,6 @@ let lastGameOverKey = null;
 
 function emit(ev, data) { socket.emit(ev, data); }
 
-function emit(ev, data) { socket.emit(ev, data); }
-
 backGamesBtn.onclick = () => emit('gm_action', { type: 'back_to_lobby' });
 
 function updateMuteLabel() {
@@ -46,11 +44,25 @@ socket.on('connect', () => {
   emit('tv_attach', { code: urlCode || undefined });
 });
 
-socket.on('sound_event', ({ sound }) => {
+socket.on('sound_event', ({ sound, delayMs }) => {
   if (sound === 'mute_on') { soundEngine.setMuted(true); updateMuteLabel(); return; }
   if (sound === 'mute_off') { soundEngine.setMuted(false); updateMuteLabel(); return; }
-  soundEngine.play(sound);
+  soundEngine.play(sound, delayMs || 0);
 });
+
+setInterval(() => {
+  const g = latestState?.game;
+  if (!g?.deadline) return;
+  const rem = Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000));
+  stageEl.querySelectorAll('[data-live-timer]').forEach(el => { el.textContent = `⏱️ ${rem} mp`; });
+  stageEl.querySelectorAll('[data-live-bomb-sec]').forEach(el => { el.textContent = String(rem); });
+  stageEl.querySelectorAll('[data-live-bar]').forEach(fillEl => {
+    const maxMs = Number(fillEl.dataset.maxMs || 15000);
+    const pct = Math.max(0, Math.min(100, Math.round(((g.deadline - Date.now()) / maxMs) * 100)));
+    fillEl.style.width = `${pct}%`;
+    fillEl.classList.toggle('urgent', rem <= 5);
+  });
+}, 250);
 
 socket.on('activity_draw', (stroke) => {
   if (latestState?.game?.gameId !== 'activity') return;

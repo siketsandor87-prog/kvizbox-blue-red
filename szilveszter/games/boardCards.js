@@ -1,7 +1,7 @@
 const { datasets, shuffleArray } = require('../datasets');
 
-function soundEv(events, sound) {
-  events.push({ name: 'sound_event', data: { sound } });
+function soundEv(events, sound, delayMs = 0) {
+  events.push({ name: 'sound_event', data: delayMs ? { sound, delayMs } : { sound } });
 }
 
 // ============================================================================
@@ -62,7 +62,7 @@ const monopoly = {
       auction: null, // { spaceIdx, highBid, highBidderId, highBidderName, deadline }
       tradeOffer: null, // { fromId, toId, offerSpaceIdx, reqSpaceIdx }
       nextBotAt: 0,
-      log: [`🥂 Szilveszteri Monopoly! ${startCash.toLocaleString('hu-HU')} Ft és ${startProps} kezdő telek!`],
+      log: [],
       message: `${units[0]?.name} dob a kockával!`
     };
   },
@@ -162,14 +162,14 @@ const monopoly = {
         st.lastActionSummary = `💸 ${unit.name} bérleti díjat fizetett ${owner?.name}-nak: ${rent.toLocaleString('hu-HU')} Ft`;
         this.addLog(st, st.lastActionSummary);
         st.message = st.lastActionSummary;
-        soundEv(events, 'wrong');
+        soundEv(events, 'wrong', 700);
         st.phase = 'END_TURN';
       } else {
         unit.debt = { amount: rent, creditorId: owner?.id || null, label: `${sp.name} bérleti díj (${owner?.name})` };
         st.phase = 'DEBT';
         st.lastActionSummary = `⚠️ ${unit.name} nem tud ${rent.toLocaleString('hu-HU')} Ft bérleti díjat fizetni!`;
         st.message = st.lastActionSummary;
-        soundEv(events, 'wrong');
+        soundEv(events, 'wrong', 700);
       }
       return;
     }
@@ -182,14 +182,14 @@ const monopoly = {
         st.lastActionSummary = `🥂 ${unit.name} Pezsgőadót fizetett (-${amt.toLocaleString('hu-HU')} Ft)`;
         this.addLog(st, st.lastActionSummary);
         st.message = st.lastActionSummary;
-        soundEv(events, 'wrong');
+        soundEv(events, 'wrong', 700);
         st.phase = 'END_TURN';
       } else {
         unit.debt = { amount: amt, creditorId: null, label: 'Pezsgőadó' };
         st.phase = 'DEBT';
         st.lastActionSummary = `⚠️ ${unit.name} adótartozásban van (${amt.toLocaleString('hu-HU')} Ft)!`;
         st.message = st.lastActionSummary;
-        soundEv(events, 'wrong');
+        soundEv(events, 'wrong', 700);
       }
       return;
     }
@@ -201,7 +201,7 @@ const monopoly = {
       this.addLog(st, st.lastActionSummary);
       st.freeParkingPot = 5000;
       st.message = st.lastActionSummary;
-      soundEv(events, 'applause');
+      soundEv(events, 'applause', 700);
       st.phase = 'END_TURN';
       return;
     }
@@ -215,7 +215,7 @@ const monopoly = {
       st.lastActionSummary = `🚔 ${unit.name} a Kijózanítóba került!`;
       this.addLog(st, st.lastActionSummary);
       st.message = st.lastActionSummary;
-      soundEv(events, 'wrong');
+      soundEv(events, 'wrong', 700);
       st.phase = 'END_TURN';
       return;
     }
@@ -224,7 +224,7 @@ const monopoly = {
       const cards = datasets.monopolyData.cards || [];
       const card = cards[Math.floor(Math.random() * cards.length)];
       if (card) {
-        st.currentCard = { ...card, deckName: sp.type === 'CHANCE' ? 'SZILVESZTERI SZERENCSE' : 'BULIKASSZA' };
+        st.currentCard = { ...card, deckName: sp.type === 'CHANCE' ? 'SZERENCSE' : 'BULIKASSZA' };
         if (card.effect === 'MONEY') {
           if (card.amount >= 0) {
             unit.cash += card.amount;
@@ -276,7 +276,7 @@ const monopoly = {
         st.lastActionSummary = `🃏 ${unit.name}: ${card.text}`;
         this.addLog(st, st.lastActionSummary);
         st.message = st.lastActionSummary;
-        soundEv(events, card.effect === 'JAIL' || card.amount < 0 ? 'wrong' : 'correct');
+        soundEv(events, card.effect === 'JAIL' || card.amount < 0 ? 'wrong' : 'correct', 700);
       }
       st.phase = 'END_TURN';
       return;
