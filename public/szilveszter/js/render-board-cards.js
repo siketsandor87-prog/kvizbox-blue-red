@@ -230,29 +230,35 @@ function renderMonopolyStage(el, state, compact, { emit } = {}) {
       <div class="mono-3d-viewport">
         <div class="mono-board ${mono3dCamera && !compact ? 'is-3d' : ''}">
           ${cells}
-          <div class="mono-center" style="overflow-y:auto;">
+          <div class="mono-center" style="justify-content:space-between;padding:12px;">
+            <div style="display:flex;justify-content:space-between;width:100%;align-items:flex-start;">
+              ${!compact ? `<div class="mono-deck-3d mono-deck-chance">❓ SZERENCSE</div>` : '<span></span>'}
+              ${!compact ? `<div class="mono-deck-3d mono-deck-comm">🎁 BULIKASSZA</div>` : '<span></span>'}
+            </div>
+            <div style="font-family:Montserrat;font-weight:900;font-size:1.5rem;letter-spacing:4px;color:rgba(245,158,11,0.14);user-select:none;">MONOPOLY</div>
+            <div></div>
+          </div>
+          <div class="mono-pawn-layer">${pawnsHtml}</div>
+        </div>
+        <div class="mono-hud-overlay">
+          <div class="mono-hud-inner">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
-              <span style="font-family:Montserrat;font-weight:900;color:#FBBF24;font-size:${compact ? '0.82rem' : '1.05rem'};">${activeUnit ? `${activeUnit.token} ${esc(activeUnit.name)}` : 'MONOPOLY'}</span>
-              <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;">${g.round}/${g.maxRounds}. kör</span>
-              <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;border-color:#22C55E;">🅿️ ${fmtFt(g.freeParkingPot)}</span>
+              <span style="font-family:Montserrat;font-weight:900;color:#FBBF24;font-size:${compact ? '0.82rem' : '1.05rem'};text-shadow:0 2px 8px rgba(0,0,0,0.85);">${activeUnit ? `${activeUnit.token} ${esc(activeUnit.name)}` : 'MONOPOLY'}</span>
+              <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;background:rgba(15,23,42,0.85);">${g.round}/${g.maxRounds}. kör</span>
+              <span class="hud-pill" style="padding:2px 8px;font-size:0.7rem;border-color:#22C55E;background:rgba(15,23,42,0.85);">🅿️ ${fmtFt(g.freeParkingPot)}</span>
               ${!compact ? `<button type="button" id="mono-cam-toggle" class="btn btn-sm" style="padding:2px 8px;font-size:0.68rem;">${mono3dCamera ? '🎥 3D' : '📐 2D'}</button>` : ''}
             </div>
-            <div style="display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;">
-              ${!compact ? `<div class="mono-deck-3d mono-deck-chance">❓ SZERENCSE</div>` : ''}
-              <div style="display:flex;gap:12px;align-items:center;">
-                ${create3dDiceHtml(g.lastDice[0], isRolling)}${create3dDiceHtml(g.lastDice[1], isRolling)}
-              </div>
-              ${!compact ? `<div class="mono-deck-3d mono-deck-comm">🎁 BULIKASSZA</div>` : ''}
+            <div style="display:flex;gap:14px;align-items:center;justify-content:center;padding:4px 0;">
+              ${create3dDiceHtml(g.lastDice[0], isRolling)}${create3dDiceHtml(g.lastDice[1], isRolling)}
             </div>
-            <div class="hud-pill hud-pill-gold" style="font-size:0.76rem;max-width:100%;white-space:normal;text-align:center;">${esc(g.message)}</div>
+            <div class="hud-pill hud-pill-gold" style="font-size:0.78rem;max-width:100%;white-space:normal;text-align:center;background:rgba(15,23,42,0.88);">${esc(g.message)}</div>
             ${cardModalHtml}
             ${centerActionHtml}
             ${inspectedSpace ? renderMonopolyDeedCard(inspectedSpace, g) : ''}
-            ${!compact && g.log?.length ? `<div style="font-size:0.68rem;color:#CBD5E1;max-height:52px;overflow:hidden;width:100%;">
+            ${!compact && g.log?.length ? `<div style="font-size:0.68rem;color:#E2E8F0;max-height:52px;overflow:hidden;width:100%;background:rgba(7,11,25,0.55);border-radius:8px;padding:4px 8px;">
               ${g.log.slice(0, 3).map(l => `<div>${esc(l)}</div>`).join('')}
             </div>` : ''}
           </div>
-          <div class="mono-pawn-layer">${pawnsHtml}</div>
         </div>
       </div>
       ${!compact ? `<div style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;">
