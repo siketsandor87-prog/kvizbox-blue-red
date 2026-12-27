@@ -288,6 +288,46 @@ registerLazySubServer({
   cwd: path.join(__dirname, 'ludo-runtime', 'app')
 });
 
+registerLazySubServer({
+  name: 'TankHunt',
+  prefix: '/tankhunt',
+  socketPrefix: '/tankhunt/socket.io',
+  port: Number(process.env.TANKHUNT_INTERNAL_PORT || 3108),
+  entry: path.join(__dirname, 'tankhunt-runtime', 'dist', 'server', 'app.js'),
+  cwd: path.join(__dirname, 'tankhunt-runtime', 'dist', 'server')
+});
+
+registerLazySubServer({
+  name: 'WSTanks',
+  prefix: '/wstanks',
+  wsPrefix: '/wstanks/ws',
+  stripWsPrefix: true,
+  port: Number(process.env.WSTANKS_INTERNAL_PORT || 3109),
+  entry: path.join(__dirname, 'wstanks-runtime', 'server.js'),
+  cwd: path.join(__dirname, 'wstanks-runtime')
+});
+
+registerLazySubServer({
+  name: 'Battleship',
+  prefix: '/battleship',
+  socketPrefix: '/battleship/socket.io',
+  port: Number(process.env.BATTLESHIP_INTERNAL_PORT || 3110),
+  entry: path.join(__dirname, 'battleship-runtime', 'server.js'),
+  cwd: path.join(__dirname, 'battleship-runtime')
+});
+
+registerLazySubServer({
+  name: 'Connect4',
+  prefix: '/connect4',
+  socketPrefix: '/connect4/socket.io',
+  port: Number(process.env.CONNECT4_INTERNAL_PORT || 3112),
+  entry: path.join(__dirname, 'connect4-runtime', 'index.js'),
+  cwd: path.join(__dirname, 'connect4-runtime')
+});
+
+const { attachExtraGames } = require('./partybox-extra-games');
+attachExtraGames(io);
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 

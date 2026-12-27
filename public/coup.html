@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Árulás (Coup) — PartyBox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/partybox-embed.css" />
+  <script src="/js/partybox-shell.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100dvh; background: radial-gradient(circle at 80% 10%, rgba(239,68,68,0.18), transparent 45%), #070B19; color: #f8fafc; font-family: 'Inter', sans-serif; padding: 56px 14px 24px; }
+    .wrap { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: rgba(15,23,42,0.92); border: 1px solid rgba(255,255,255,0.16); border-radius: 18px; padding: 16px; }
+    h1 { font-family: 'Montserrat', sans-serif; color: #fbbf24; text-align: center; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: #070b19; color: #fff; font-weight: 700; }
+    .btn { padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; font-family: 'Montserrat', sans-serif; font-weight: 800; cursor: pointer; }
+    .btn-gold { background: linear-gradient(135deg,#f59e0b,#d97706); color: #070b19; }
+    .btn-cyan { background: linear-gradient(135deg,#06b6d4,#0284c7); }
+    .btn-red { background: linear-gradient(135deg,#ef4444,#b91c1c); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; }
+    .p-card { padding: 10px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.12); }
+    .p-card.turn { border-color: #fbbf24; box-shadow: 0 0 16px rgba(251,191,36,0.25); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>👑 ÁRULÁS (COUP)</h1>
+    <div id="entry" class="card" style="display:flex;flex-direction:column;gap:10px;">
+      <input id="name-inp" placeholder="Neved..." maxlength="20" />
+      <button id="btn-create" class="btn btn-gold">✨ Új Szoba</button>
+      <div class="row">
+        <input id="code-inp" placeholder="Szobakód" maxlength="6" style="flex:1;text-transform:uppercase;" />
+        <button id="btn-join" class="btn btn-cyan">Belépés</button>
+      </div>
+      <div id="err" style="color:#fca5a5;"></div>
+    </div>
+
+    <div id="game" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card row" style="justify-content:space-between;">
+        <strong style="color:#fbbf24;">SZOBA: <span id="room-code"></span></strong>
+        <div id="my-cards" style="font-weight:800;color:#38bdf8;"></div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div id="msg" style="font-weight:800;color:#fde68a;"></div>
+      </div>
+      <div id="players" class="players"></div>
+      <div id="actions" class="card row" style="justify-content:center;"></div>
+      <div id="log" class="card" style="font-size:0.82rem;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;"></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io('/coup');
+    const $ = id => document.getElementById(id);
+    $('btn-create').onclick = () => socket.emit('create_room', { name: $('name-inp').value || 'Játékos' }, r => { if (!r.ok) $('err').textContent = r.error; });
+    $('btn-join').onclick = () => socket.emit('join_room', { code: $('code-inp').value, name: $('name-inp').value || 'Vendég' }, r => { if (!r.ok) $('err').textContent = r.error; });
+
+    socket.on('state', s => {
+      $('entry').classList.add('hidden');
+      $('game').classList.remove('hidden');
+      $('room-code').textContent = s.code;
+      $('msg').textContent = s.message;
+      $('my-cards').textContent = s.me ? `🪙 ${s.me.coins} • Lapjaid: ${s.me.cards.join(', ') || 'Kiestél'}` : '';
+      $('log').innerHTML = (s.log || []).map(l => `<div>${l}</div>`).join('');
+
+      $('players').innerHTML = s.players.map(p => `
+        <div class="p-card ${p.id === s.turnPlayerId ? 'turn' : ''}">
+          <div style="font-weight:800;">${p.name} ${p.isBot ? '🤖' : ''}</div>
+          <div style="color:#fbbf24;font-weight:800;">🪙 ${p.coins} • 🃏 ${p.cardCount} lap</div>
+          ${p.revealed.length ? `<div style="font-size:0.75rem;color:#fca5a5;">Kiesett: ${p.revealed.join(', ')}</div>` : ''}
+        </div>`).join('');
+
+      const act = $('actions');
+      act.innerHTML = '';
+      if (s.phase === 'LOBBY' && s.me?.isHost) {
+        act.innerHTML = `<button id="b-bot" class="btn btn-cyan">🤖 +1 Bot (1 fős próba)</button><button id="b-go" class="btn btn-gold" ${s.players.length < 2 ? 'disabled' : ''}>🚀 Indítás</button>`;
+        $('b-bot').onclick = () => socket.emit('add_bot');
+        $('b-go').onclick = () => socket.emit('start_game');
+      } else if (s.phase === 'ACTION' && s.turnPlayerId === s.me?.id) {
+        const targets = s.players.filter(p => p.id !== s.me.id && p.cardCount > 0);
+        const selHtml = `<select id="tgt">${targets.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}</select>`;
+        act.innerHTML = `
+          ${selHtml}
+          <button class="btn" data-act="INCOME">🪙 Bevétel (+1)</button>
+          <button class="btn" data-act="FOREIGN_AID">🤝 Segély (+2)</button>
+          <button class="btn btn-gold" data-act="TAX">👑 Adó (+3 Herceg)</button>
+          <button class="btn btn-cyan" data-act="STEAL">🏴‍☠️ Lopás (+2 Kapitány)</button>
+          <button class="btn" data-act="EXCHANGE">🔄 Csere (Nagykövet)</button>
+          <button class="btn btn-red" data-act="ASSASSINATE" ${s.me.coins < 3 ? 'disabled' : ''}>🗡️ Merénylet (-3)</button>
+          <button class="btn btn-red" data-act="COUP" ${s.me.coins < 7 ? 'disabled' : ''}>💥 Puccs (-7)</button>`;
+        act.querySelectorAll('[data-act]').forEach(b => {
+          b.onclick = () => socket.emit('action', { type: b.dataset.act, targetId: $('tgt')?.value });
+        });
+      } else if (s.phase === 'RESPONSE' && s.pending && s.pending.actorId !== s.me?.id && !s.pending.passed.includes(s.me?.id)) {
+        act.innerHTML = `
+          <button id="r-pass" class="btn btn-cyan">👍 Átengedem</button>
+          ${s.pending.claimedCard ? `<button id="r-chal" class="btn btn-red">🚨 Kihívás (Blöff!)</button>` : ''}
+          <button id="r-blk" class="btn btn-gold">🛡️ Blokkolom!</button>`;
+        $('r-pass').onclick = () => socket.emit('respond', { decision: 'PASS' });
+        if ($('r-chal')) $('r-chal').onclick = () => socket.emit('respond', { decision: 'CHALLENGE' });
+        $('r-blk').onclick = () => socket.emit('respond', { decision: 'BLOCK' });
+      } else if (s.phase === 'LOSE_CARD' && s.losePlayerId === s.me?.id) {
+        act.innerHTML = s.me.cards.map((c, i) => `<button class="btn btn-red lose-c" data-i="${i}">💀 Eldobom: ${c}</button>`).join('');
+        act.querySelectorAll('.lose-c').forEach(b => { b.onclick = () => socket.emit('lose_card', { idx: Number(b.dataset.i) }); });
+      }
+    });
+  </script>
+</body>
+</html>
