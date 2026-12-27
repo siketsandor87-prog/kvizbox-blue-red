@@ -261,6 +261,33 @@ registerLazySubServer({
   extraEnv: { TANKS_WEB_ROOT: path.join(__dirname, 'tanks-runtime', 'web') }
 });
 
+registerLazySubServer({
+  name: 'Catan',
+  prefix: '/catan',
+  socketPrefix: '/catan/socket.io',
+  port: Number(process.env.CATAN_INTERNAL_PORT || 3105),
+  entry: path.join(__dirname, 'catan-runtime', 'server', 'index.js'),
+  cwd: path.join(__dirname, 'catan-runtime', 'server')
+});
+
+registerLazySubServer({
+  name: 'SpyFall',
+  prefix: '/spyfall',
+  socketPrefix: '/spyfall/socket.io',
+  port: Number(process.env.SPYFALL_INTERNAL_PORT || 3106),
+  entry: path.join(__dirname, 'spyfall-runtime', 'server.js'),
+  cwd: path.join(__dirname, 'spyfall-runtime')
+});
+
+registerLazySubServer({
+  name: 'Ludo',
+  prefix: '/ludo',
+  socketPrefix: '/ludo/socket.io',
+  port: Number(process.env.LUDO_INTERNAL_PORT || 3107),
+  entry: path.join(__dirname, 'ludo-runtime', 'app', 'server.js'),
+  cwd: path.join(__dirname, 'ludo-runtime', 'app')
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /docs/google*.html
+
+Sitemap: https://spyfall.dannyoppenheimer.com/sitemap.xml

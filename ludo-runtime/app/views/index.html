@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ki nevet a végén? — PartyBox</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Audiowide|Sofia">
+    <link rel="stylesheet" href="/ludo/style/index.css">
+    <link rel="stylesheet" href="/css/partybox-embed.css">
+    <script src="/js/partybox-shell.js" defer></script>
+    <link rel="apple-touch-icon" sizes="180x180" href="../images/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon/favicon-16x16.png">
+    <link rel="manifest" href="../images/favicon/site.webmanifest">
+    <meta name="msapplication-config" content="../images/favicon/browserconfig.xml" />
+    <meta name="msapplication-TileColor" content="000000">
+    <meta name="theme-color" content="000000">
+</head>
+<body>
+    <div class="navBar">
+        <a href="/ludo/">FŐOLDAL</a>
+        <a onclick="register()">JÁTÉK</a>
+    </div>
+
+    <div id="myModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <form autocomplete="off" name="TheForm" style="position: relative; top: 0px;" action="/ludo/" method="POST">
+                <label for="JOIN">CSATLAKOZÁS</label> <input type="radio" name="action_to_do" id="JOIN" value="join" required="required" onclick="ShowHideDiv()">
+                <label for="CREATE">ÚJ SZOBA</label> <input type="radio" name="action_to_do" id="CREATE" value="create" required="required" onclick="ShowHideDiv()">
+                
+            <br>
+            <div id="room_code" style="display: none;">
+                <label for="joinroom">Titkos szobakód</label>
+                <input type="text" name="roomcode" id="roomcodeID" size="6" pattern="[A-Za-z0-9]{6}" title="6 karakteres szobakód">
+            </div>
+            <button type="submit" id="start">INDÍTÁS</button>
+            </form>
+        </div>  
+    </div>
+
+    <div class="card">
+        <div class="heading">
+            <h2>KI NEVET A VÉGÉN? (LUDO)</h2>
+        </div>
+        <div class="content">
+            <p>Klasszikus 2–4 fős családi és baráti társasjáték valós idejű dobókockával és szobakódos meghívással!</p>
+        </div>
+        <div class="playButton">
+            <button type="button" id="start" onclick="register()">JÁTÉK INDÍTÁSA</button>
+        </div>
+    </div>
+    <script src="/ludo/js/index.js"></script>
+</body>
+</html>
