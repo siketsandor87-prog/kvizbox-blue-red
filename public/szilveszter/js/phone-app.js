@@ -1,6 +1,7 @@
 import { GAME_CATALOG } from './catalog.js';
 import { soundEngine } from './SoundEngine.js';
-import { burstConfetti, esc, setupAvatarPad, vibrate } from './fx.js';
+import { burstConfetti, burstSparks, esc, renderPodiumOverlay, setupAvatarPad, vibrate } from './fx.js';
+import { initThemeSwitcher } from './ThemeEngine.js';
 import { tvShowRenderers } from './render-tv-shows.js';
 import { boardCardRenderers } from './render-board-cards.js';
 import { partyGameRenderers } from './render-party-games.js';
@@ -22,6 +23,8 @@ let lastGameOverKey = null;
 let lastCtrlPhaseKey = null;
 
 function emit(ev, data) { socket.emit(ev, data); }
+
+initThemeSwitcher(document.getElementById('ph-theme-btn'), { compact: true });
 
 muteBtn.onclick = () => {
   soundEngine.setMuted(!soundEngine.muted);
@@ -84,6 +87,8 @@ socket.on('kicked', () => {
 socket.on('sound_event', ({ sound, delayMs }) => {
   if ((latestState?.lobby?.effectiveDisplayMode || latestState?.lobby?.displayMode) === 'PHONE_ONLY') {
     soundEngine.play(sound, delayMs || 0);
+    if (sound === 'win' || sound === 'jackpot') burstSparks(0.5, 0.35, '#FBBF24', 36);
+    else if (sound === 'correct') burstSparks(0.5, 0.4, '#22C55E', 20);
   }
 });
 
@@ -189,7 +194,22 @@ function renderCurrentState(state) {
     if (lastGameOverKey !== key) {
       lastGameOverKey = key;
       burstConfetti(80);
+      burstSparks(0.5, 0.32, '#FBBF24', 36);
     }
+    if (isPhoneOnly) {
+      const topEl = mainEl.querySelector('#po-top');
+      if (topEl) {
+        const entries = lb.teams?.length
+          ? lb.teams.map(t => {
+              const firstMember = (t.memberIds || []).map(id => lb.players.find(p => p.id === id)).find(Boolean);
+              return { name: t.name, score: t.score, color: t.color, avatar: firstMember?.avatar || '' };
+            })
+          : lb.players.map(p => ({ name: p.name, score: p.score, color: p.color, avatar: p.avatar }));
+        renderPodiumOverlay(topEl, entries, g.message || 'VÉGEREDMÉNY', me.isGM ? () => emit('gm_action', { type: 'back_to_lobby' }) : null);
+      }
+    }
+  } else {
+    lastGameOverKey = null;
   }
 }
 

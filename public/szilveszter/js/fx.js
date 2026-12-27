@@ -65,6 +65,93 @@ function runFxLoop(canvas) {
   requestAnimationFrame(frame);
 }
 
+export function burstSparks(xRatio = 0.5, yRatio = 0.35, color = '#FBBF24', count = 36) {
+  const canvas = document.getElementById('fx-canvas');
+  if (!canvas) return;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const cx = canvas.width * xRatio;
+  const cy = canvas.height * yRatio;
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.28;
+    const speed = 2.8 + Math.random() * 7.5;
+    particles.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1.5,
+      size: 3.5 + Math.random() * 4.5,
+      color,
+      life: 48 + Math.random() * 26,
+      rot: Math.random() * Math.PI
+    });
+  }
+  if (!animRunning) runFxLoop(canvas);
+}
+
+export function showPhaseBanner(text, tone = 'gold', durationMs = 1500) {
+  document.querySelectorAll('.stage-flash-banner').forEach(el => el.remove());
+  const el = document.createElement('div');
+  el.className = `stage-flash-banner tone-${tone}`;
+  el.textContent = String(text ?? '');
+  document.body.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('is-leaving');
+    setTimeout(() => el.remove(), 260);
+  }, Math.max(400, durationMs));
+}
+
+export function renderPodiumOverlay(stageEl, entries = [], subtitle = 'VÉGEREDMÉNY', onBackToLobby = null) {
+  if (!stageEl) return;
+  stageEl.querySelectorAll('#tv-go-bar, .podium-overlay').forEach(el => el.remove());
+
+  const ranked = [...(entries || [])]
+    .sort((a, b) => Number(b?.score || 0) - Number(a?.score || 0))
+    .slice(0, 3);
+
+  const ordered = ranked.length >= 3
+    ? [{ item: ranked[1], rank: 2 }, { item: ranked[0], rank: 1 }, { item: ranked[2], rank: 3 }]
+    : ranked.length === 2
+      ? [{ item: ranked[1], rank: 2 }, { item: ranked[0], rank: 1 }]
+      : ranked.length === 1
+        ? [{ item: ranked[0], rank: 1 }]
+        : [];
+
+  const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
+  const overlay = document.createElement('div');
+  overlay.className = 'podium-overlay';
+  overlay.innerHTML = `
+    <div class="podium-card glass-panel">
+      <div class="podium-kicker">🏆 VÉGEREDMÉNY</div>
+      <div class="podium-subtitle">${esc(subtitle || 'Gratulálunk a győztesnek!')}</div>
+      ${ordered.length ? `<div class="podium-grid">
+        ${ordered.map(({ item, rank }) => {
+          const accent = item?.color || (rank === 1 ? '#FBBF24' : rank === 2 ? '#CBD5E1' : '#F97316');
+          const avatarHtml = item?.avatar
+            ? `<img class="podium-avatar" src="${esc(item.avatar)}" alt="" style="border-color:${accent};" />`
+            : `<div class="podium-avatar podium-avatar-fallback" style="border-color:${accent};color:${accent};">${medals[rank]}</div>`;
+          return `<div class="podium-col rank-${rank}">
+            <div class="podium-medal">${medals[rank]}</div>
+            ${avatarHtml}
+            <div class="podium-name" style="color:${accent};">${esc(item?.name || 'Játékos')}</div>
+            <div class="podium-score">${Number(item?.score || 0).toLocaleString('hu-HU')} pt</div>
+            <div class="podium-bar rank-${rank}"><span>#${rank}</span></div>
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+      ${typeof onBackToLobby === 'function'
+        ? `<button type="button" class="btn btn-gold btn-lg podium-back-btn">🏆 Vissza a Játékválasztóba</button>`
+        : ''}
+    </div>
+  `;
+
+  const backBtn = overlay.querySelector('.podium-back-btn');
+  if (backBtn && typeof onBackToLobby === 'function') {
+    backBtn.onclick = onBackToLobby;
+  }
+  stageEl.appendChild(overlay);
+}
+
 // ==================== NEON AVATAR PAD (120x120) ====================
 export function setupAvatarPad(canvas, initialColor = '#06B6D4') {
   const ctx = canvas.getContext('2d');

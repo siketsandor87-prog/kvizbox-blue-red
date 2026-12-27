@@ -1,6 +1,7 @@
 import { GAME_CATALOG } from './catalog.js';
 import { soundEngine } from './SoundEngine.js';
-import { burstConfetti, esc } from './fx.js';
+import { burstConfetti, burstSparks, esc, renderPodiumOverlay } from './fx.js';
+import { initThemeSwitcher } from './ThemeEngine.js';
 import { tvShowRenderers } from './render-tv-shows.js';
 import { boardCardRenderers } from './render-board-cards.js';
 import { partyGameRenderers } from './render-party-games.js';
@@ -27,6 +28,7 @@ function updateMuteLabel() {
   muteBtn.textContent = soundEngine.muted ? '🔇 Némítva' : '🔊 Hang';
 }
 updateMuteLabel();
+initThemeSwitcher(document.getElementById('tv-theme-btn'));
 muteBtn.onclick = () => {
   soundEngine.setMuted(!soundEngine.muted);
   updateMuteLabel();
@@ -48,6 +50,8 @@ socket.on('sound_event', ({ sound, delayMs }) => {
   if (sound === 'mute_on') { soundEngine.setMuted(true); updateMuteLabel(); return; }
   if (sound === 'mute_off') { soundEngine.setMuted(false); updateMuteLabel(); return; }
   soundEngine.play(sound, delayMs || 0);
+  if (sound === 'win' || sound === 'jackpot') burstSparks(0.5, 0.35, '#FBBF24', 44);
+  else if (sound === 'correct') burstSparks(0.5, 0.4, '#22C55E', 24);
 });
 
 setInterval(() => {
@@ -116,8 +120,17 @@ socket.on('state_update', (state) => {
         if (lastGameOverKey !== key) {
           lastGameOverKey = key;
           burstConfetti(120);
+          burstSparks(0.5, 0.32, '#FBBF24', 48);
         }
-        addGameOverBanner();
+        const entries = lb.teams?.length
+          ? lb.teams.map(t => {
+              const firstMember = (t.memberIds || []).map(id => lb.players.find(p => p.id === id)).find(Boolean);
+              return { name: t.name, score: t.score, color: t.color, avatar: firstMember?.avatar || '' };
+            })
+          : lb.players.map(p => ({ name: p.name, score: p.score, color: p.color, avatar: p.avatar }));
+        renderPodiumOverlay(stageEl, entries, state.game.message || 'VÉGEREDMÉNY', () => emit('gm_action', { type: 'back_to_lobby' }));
+      } else {
+        lastGameOverKey = null;
       }
     }
   }
@@ -140,7 +153,7 @@ function renderLobby(state) {
 
   stageEl.innerHTML = `
     <div class="lobby-grid" style="grid-template-columns:360px 1fr;">
-      <div class="glass-panel" style="padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;">
+      <div class="glass-panel tv-qr-card" style="padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;">
         <div style="font-size:0.85rem;color:#38BDF8;font-weight:900;letter-spacing:1.5px;">CSATLAKOZÁS TELEFONNAL</div>
         <div style="font-family:Montserrat;font-weight:900;font-size:2.6rem;color:#FBBF24;letter-spacing:6px;">${lb.code}</div>
         ${joinInfo?.qrDataUrl ? `<img src="${joinInfo.qrDataUrl}" style="width:220px;height:220px;border-radius:16px;background:#fff;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,0.6);" />` : ''}

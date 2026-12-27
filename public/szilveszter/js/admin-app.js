@@ -1,5 +1,8 @@
 import { GAME_CATALOG } from './catalog.js';
 import { esc } from './fx.js';
+import { applyTheme, getTheme } from './ThemeEngine.js';
+
+applyTheme(getTheme());
 
 const socket = io('/szilveszter');
 const leftEl = document.getElementById('adm-left');
