@@ -332,11 +332,8 @@ function transitionRoundState(state, phase2, now2, options = {}) {
 }
 
 // packages/game-core/src/types/GameManifest.ts
-function resolveGameMinPlayers(manifest2, settings) {
-  const rule = manifest2.minPlayersBySetting;
-  const rawValue = rule && settings ? settings[rule.settingKey] : void 0;
-  const override = rule && rawValue !== void 0 ? rule.values[String(rawValue)] : void 0;
-  return typeof override === "number" && Number.isFinite(override) ? Math.max(1, Math.round(override)) : manifest2.minPlayers;
+function resolveGameMinPlayers(_manifest, _settings) {
+  return 1;
 }
 function resolveGameMaxPlayers(manifest2, settings) {
   const rule = manifest2.maxPlayersBySetting;
@@ -43904,7 +43901,7 @@ function isPlayerSetupComplete(selectedGame, player) {
 }
 function areRequiredPlayerSetupChoicesSelected(room, selectedGame) {
   const setup2 = selectedGame.playerSetup;
-  if (setup2?.kind === "choice" && setup2.minPlayersPerOption) {
+  if (room.players.size > 1 && setup2?.kind === "choice" && setup2.minPlayersPerOption) {
     const key = getPlayerSetupSelectionKey(setup2);
     if (setup2.options.some((option) => [...room.players.values()].filter((player) => player.setupSelectionsByGameId[selectedGame.id]?.[key] === option.id).length < setup2.minPlayersPerOption))
       return false;
@@ -43965,7 +43962,7 @@ function explainCannotStartRound(room, selectedGame) {
   }
   if (!areRequiredPlayerSetupChoicesSelected(room, selectedGame)) {
     const setup2 = selectedGame.playerSetup;
-    if (setup2?.kind === "choice" && setup2.minPlayersPerOption) {
+    if (room.players.size > 1 && setup2?.kind === "choice" && setup2.minPlayersPerOption) {
       return text3.minTeamPlayers(setup2.minPlayersPerOption);
     }
     const missingChoices = players.filter((player) => !isPlayerSetupComplete(selectedGame, player)).map((player) => player.name).join(", ");
@@ -46107,7 +46104,7 @@ var elevation = {
 };
 
 // packages/ui-kit/src/themes.ts
-var defaultThemeName = "light";
+var defaultThemeName = "dark";
 var lightTheme = {
   color: {
     background: "#f7f1e7",
@@ -46154,40 +46151,40 @@ var lightTheme = {
 };
 var darkTheme = {
   color: {
-    background: "#020617",
-    backgroundDeep: "#010309",
-    surface: "#0f172a",
-    surfaceMuted: "#0b1320",
-    surfaceRaised: "#162033",
-    text: "#f8fafc",
-    textSoft: "#cbd5e1",
-    muted: "#94a3b8",
-    line: "#1e293b",
-    lineStrong: "#334155",
-    accent: "#0ea5e9",
-    accentStrong: "#0284c7",
-    accentSoft: "#082f49",
-    success: "#10b981",
-    successStrong: "#059669",
-    successSoft: "#08362a",
-    warning: "#f59e0b",
-    warningSoft: "#2b1f0a",
-    danger: "#ef4444",
-    dangerSoft: "#3f1414",
-    onAccent: "#082f49"
+    background: "#070B19",
+    backgroundDeep: "#040712",
+    surface: "#0F172A",
+    surfaceMuted: "#131C35",
+    surfaceRaised: "#182342",
+    text: "#F8FAFC",
+    textSoft: "#E2E8F0",
+    muted: "#94A3B8",
+    line: "rgba(255, 255, 255, 0.14)",
+    lineStrong: "rgba(255, 255, 255, 0.28)",
+    accent: "#F59E0B",
+    accentStrong: "#FBBF24",
+    accentSoft: "rgba(245, 158, 11, 0.18)",
+    success: "#22C55E",
+    successStrong: "#16A34A",
+    successSoft: "rgba(34, 197, 94, 0.18)",
+    warning: "#F59E0B",
+    warningSoft: "rgba(245, 158, 11, 0.18)",
+    danger: "#EF4444",
+    dangerSoft: "rgba(239, 68, 68, 0.18)",
+    onAccent: "#070B19"
   },
   font: {
-    display: '"Space Grotesk", sans-serif',
-    body: '"Nunito Sans", sans-serif',
+    display: "Montserrat, Inter, ui-sans-serif, system-ui, sans-serif",
+    body: 'Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     mono: '"IBM Plex Mono", monospace'
   },
   elevation: {
     hairline: "0 1px 2px rgba(2, 6, 23, 0.4)",
-    card: "0 16px 36px rgba(2, 6, 23, 0.24)",
-    panel: "0 22px 50px rgba(2, 6, 23, 0.34)",
-    dock: "0 18px 42px rgba(2, 6, 23, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
-    dockActive: "0 20px 48px rgba(14, 165, 233, 0.34), 0 0 0 5px rgba(14, 165, 233, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.42)",
-    modal: "0 24px 70px rgba(2, 6, 23, 0.5)"
+    card: "0 16px 36px rgba(2, 6, 23, 0.34)",
+    panel: "0 22px 50px rgba(2, 6, 23, 0.46)",
+    dock: "0 18px 42px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+    dockActive: "0 20px 48px rgba(245, 158, 11, 0.32), 0 0 0 5px rgba(245, 158, 11, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.42)",
+    modal: "0 24px 70px rgba(2, 6, 23, 0.6)"
   },
   scrim: {
     surface: "rgba(15, 23, 42, 0.94)",

@@ -1930,7 +1930,8 @@
         .then(cfg => {
           const oplBase = (cfg?.url && cfg.url.trim()) ? cfg.url.trim().replace(/\/$/, '') : '/opl';
           document.querySelectorAll('a[data-opl-game]').forEach(a => {
-            a.href = `${oplBase}/`;
+            const gid = a.dataset.oplGame || '';
+            a.href = gid ? `${oplBase}/?game=${encodeURIComponent(gid)}` : `${oplBase}/`;
           });
         })
         .catch(() => {});
