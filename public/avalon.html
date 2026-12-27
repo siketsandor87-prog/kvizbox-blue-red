@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/partybox-embed.css" />
+  <link rel="stylesheet" href="/css/partybox-start.css" />
   <script src="/js/partybox-shell.js" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -52,10 +53,10 @@
     .hidden { display: none !important; }
   </style>
 </head>
-<body>
+<body class="pb-start-body" style="justify-content:flex-start;">
   <div class="wrap">
-    <h1>🏰 AVALON ONLINE</h1>
-    <div id="entry" class="card" style="display:flex;flex-direction:column;gap:12px;">
+    <h1 class="pb-start-title" style="text-align:center;">🏰 AVALON ONLINE</h1>
+    <div id="entry" class="pb-start-card" style="margin:0 auto;">
       <input id="name-inp" placeholder="Neved..." maxlength="20" />
       <div class="row">
         <button id="btn-create" class="btn btn-gold" style="flex:1;">✨ Új Szoba</button>

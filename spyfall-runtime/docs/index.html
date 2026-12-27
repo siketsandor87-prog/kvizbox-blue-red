@@ -6,81 +6,18 @@
   <title>Kémjátszma (SpyFall) — PartyBox</title>
   <link rel="icon" href="Spy.png" type="image/png" sizes="16x16" />
   <link rel="stylesheet" href="/css/partybox-embed.css" />
+  <link rel="stylesheet" href="/css/partybox-start.css" />
   <script src="/js/partybox-shell.js" defer></script>
   <script src="index.js" defer></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100dvh;
-      background:
-        radial-gradient(ellipse 70% 45% at 15% 8%, rgba(232, 30, 134, 0.22) 0%, transparent 65%),
-        radial-gradient(ellipse 65% 45% at 88% 12%, rgba(37, 99, 235, 0.28) 0%, transparent 65%),
-        #070B19;
-      color: #f8fafc;
-      font-family: 'Inter', system-ui, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 64px 16px 24px;
-    }
-    .pb-card {
-      width: min(440px, 100%);
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 22px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-      text-align: center;
-    }
-    h1 { font-family: 'Montserrat', system-ui, sans-serif; font-size: 1.7rem; color: #fbbf24; }
-    input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: #070B19;
-      color: #fff;
-      font-size: 1rem;
-      font-weight: 700;
-    }
-    button {
-      width: 100%;
-      padding: 12px 16px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      font-weight: 800;
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-    #create_room_button {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #070b19;
-      border-color: #fde68a;
-    }
-    #join_room_button {
-      background: linear-gradient(135deg, #06b6d4, #0284c7);
-      color: #fff;
-      border-color: #7dd3fc;
-    }
-    #button_rules {
-      background: rgba(255, 255, 255, 0.08);
-      color: #e2e8f0;
-    }
-    #error_message { color: #fca5a5; font-size: 0.85rem; font-weight: 700; min-height: 18px; }
-  </style>
 </head>
-<body>
-  <main class="pb-card">
-    <h1>🕵️ KÉMJÁTSZMA</h1>
-    <input type="text" id="name_field" placeholder="Neved..." maxlength="25" />
-    <p id="error_message"></p>
-    <button type="button" id="create_room_button">✨ Új Szoba Létrehozása</button>
-    <button type="button" id="join_room_button">🚪 Belépés Szobakóddal</button>
-    <button id="button_rules" type="button">📜 Játékszabály</button>
+<body class="pb-start-body">
+  <main class="pb-start-card">
+    <h1 class="pb-start-title">🕵️ KÉMJÁTSZMA</h1>
+    <input type="text" id="name_field" class="pb-input" placeholder="Neved..." maxlength="25" />
+    <p id="error_message" style="color:#fca5a5;font-size:0.85rem;font-weight:700;min-height:18px;"></p>
+    <button type="button" id="create_room_button" class="pb-btn pb-btn-gold">✨ Új Szoba Létrehozása</button>
+    <button type="button" id="join_room_button" class="pb-btn pb-btn-cyan">🚪 Belépés Szobakóddal</button>
+    <button id="button_rules" type="button" class="pb-btn pb-btn-ghost">📜 Játékszabály</button>
   </main>
 </body>
 </html>

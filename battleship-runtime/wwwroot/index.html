@@ -1,108 +1,47 @@
 <!DOCTYPE html>
 <html lang="hu">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Torpedó Pro — PartyBox</title>
-  <link rel="stylesheet" href="./css/normalize.min.css">
-  <link rel="stylesheet" href="./css/skeleton.min.css">
-  <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="/css/partybox-embed.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32x32.png" />
+  <link rel="stylesheet" href="/css/partybox-embed.css" />
+  <link rel="stylesheet" href="/css/partybox-start.css" />
   <script src="/js/partybox-shell.js" defer></script>
-  <style>
-    body, .background, .background-overlay { background: #070B19 !important; color: #f8fafc !important; }
-    .panel.main-menu { background: rgba(15, 23, 42, 0.94) !important; border: 1px solid rgba(245, 158, 11, 0.45) !important; border-radius: 20px !important; padding: 20px !important; color: #f8fafc !important; }
-    .button-primary { background: linear-gradient(135deg, #f59e0b, #d97706) !important; border-color: #fde68a !important; color: #070b19 !important; font-weight: 800 !important; }
-    .secondary-btn, .button { background: rgba(255,255,255,0.08) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,0.18) !important; }
-    input, select { background: #070B19 !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.22) !important; }
-  </style>
 </head>
+<body class="pb-start-body">
+  <main class="pb-start-card">
+    <h1 class="pb-start-title">🚢 TORPEDÓ PRO</h1>
 
-<body>
-  <div class="background">
-    <div class="background-overlay">
-      <header class="header" style="padding-top:46px;">
-        <div class="logo">
-          <a href="/battleship/">
-            <img src="./assets/img/battleship.svg" alt="Torpedó">
-            <h1 class="text-center">TORPEDÓ <span style="color: #fbbf24;">PRO</span></h1>
-          </a>
-        </div>
-      </header>
-      <main>
-        <div id="game">
-          <div class="panels">
-            <div class="panel main-menu">
-              <div class="tab" id="main-tab">
-                <h5 class="text-center"><strong>Főmenü</strong></h5>
-                <button class="button-primary tab-trigger" id="create-btn" data-targets="create-tab">✨ Új Szoba Létrehozása</button>
-                <button class="button-primary tab-trigger" id="join-btn" data-targets="join-tab">🚪 Belépés Szobába</button>
-                <button class="button" type="button" onclick="window.open('/battleship/','_blank','width=540,height=780')">📱 2. játékos ablak (1 fős próba)</button>
-                <button class="button tab-trigger" id="show-rules-btn" data-targets="rules-tab">📜 Szabályok</button>
-                <br>
-                <h6 class="text-center"><strong>Beállítások</strong></h6>
-                <button class="button secondary-btn" id="toggle-music-btn">🎵 Zene Be/Ki</button>
-                <button class="button secondary-btn" id="toggle-sound-btn">🔊 Hangeffektek Be/Ki</button>
-                <button class="button secondary-btn" id="toggle-fullscreen-btn">⛶ Teljes képernyő</button>
-              </div>
-              <div class="tab hidden" id="create-tab">
-                <h5 class="text-center"><strong>Új Szoba Létrehozása</strong></h5>
-                <form id="create-form" action="/battleship/games" method="post">
-                  <label for="player-name">Neved:</label>
-                  <input type="text" name="playerName" class="u-full-width player-name" required>
-                  <button type="submit" class="button button-primary">🚀 Szoba Indítása</button>
-                </form>
-                <br>
-                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
-              </div>
-              <div class="tab hidden" id="join-tab">
-                <h5 class="text-center"><strong>Belépés Szobába</strong></h5>
-                <form id="join-form" action="/battleship/games/join" method="get">
-                  <label for="player-name">Neved:</label>
-                  <input type="text" name="playerName" class="u-full-width player-name" required>
-                  <label for="game">Elérhető szobák:</label>
-                  <select name="game" id="games-list" class="u-full-width" required>
-                  </select>
-                  <button type="submit" class="button button-primary">🚀 Csatlakozás</button>
-                  <button class="button secondary-btn" id="refresh-games-btn">↻ Lista frissítése</button>
-                </form>
-                <br>
-                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
-              </div>
-              <div class="tab hidden" id="rules-tab">
-                <h5 class="text-center"><strong>Játékszabály</strong></h5>
-                <p>Helyezd el a hajóidat a táblán, majd felváltva lőjetek egymás mezőire! Aki először elsüllyeszti az ellenfél összes hajóját, az nyer.</p>
-                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
-              </div>
-                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
-              </div>
-              <div class="tab hidden" id="credits-tab">
-                <h5 class="text-center"><strong>Credits</strong></h5>
-                <p>🛳️ <strong>Battleship!</strong> <br>Version 1.0.0</p>
-                <p><span style="text-decoration: underline">Technologies used:</span> HTML5, CSS3, Skeleton CSS, Vanilla
-                  JavaScript,
-                  NodeJS, Express, Socket.io;</p>
-                <p>
-                  <a href="https://unsplash.com/photos/C57lmA3a5zY">Background Image</a> by Thomas Park from Unsplash.
-                  <br>
-                  <a href="https://thenounproject.com/search/?q=battleship&i=2506975">Battleship by Phạm Thanh Lộc</a>
-                  from the Noun Project.
-                </p>
-                <p>
-                  &copy; <span>2020</span>. Created and Designed by <a href="https://www.patrickobermeier.dev">Patrick
-                    Obermeier</a>.</p>
-                <br>
-                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
-  </div>
+    <form id="create-form" action="/battleship/games" method="post" style="display:flex;flex-direction:column;gap:10px;">
+      <input id="bs-player-name" type="text" name="playerName" class="pb-input player-name" placeholder="Neved..." maxlength="20" required />
+      <button type="submit" class="pb-btn pb-btn-gold">✨ Új Szoba Létrehozása</button>
+    </form>
+
+    <div class="pb-divider"></div>
+
+    <form id="join-form" action="/battleship/games/join" method="get" style="display:flex;flex-direction:column;gap:10px;">
+      <input id="bs-join-name" type="hidden" name="playerName" class="player-name" />
+      <div class="pb-row">
+        <select name="game" id="games-list" class="pb-select" required></select>
+        <button type="button" id="refresh-games-btn" class="pb-btn pb-btn-ghost secondary-btn" style="width:auto;padding:12px 14px;" title="Lista frissítése">↻</button>
+      </div>
+      <button type="submit" class="pb-btn pb-btn-cyan">🚪 Belépés Szobába</button>
+    </form>
+
+    <button type="button" class="pb-btn pb-btn-ghost" onclick="window.open('/battleship/','_blank','width=540,height=780')">📱 1 fős próba (2. játékos ablak)</button>
+  </main>
 
   <script src="./js/main.js"></script>
+  <script>
+    (function () {
+      const vis = document.getElementById('bs-player-name');
+      const hid = document.getElementById('bs-join-name');
+      const sync = () => { if (hid && vis) hid.value = vis.value.trim() || 'Játékos'; };
+      vis?.addEventListener('input', sync);
+      document.getElementById('join-form')?.addEventListener('submit', sync);
+      setTimeout(sync, 200);
+    })();
+  </script>
 </body>
-
 </html>

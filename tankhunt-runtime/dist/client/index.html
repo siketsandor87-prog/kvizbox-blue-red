@@ -53,17 +53,37 @@
     <script type="text/javascript" src="scripts/gameUI/HealthBar_CL.js"></script>
     <script type="text/javascript" src="scripts/gameUI/UITeamNotification_CL.js"></script>
 
-    <script type="text/javascript" src="../../shared/Levels.js"></script>
+    <script type="text/javascript" src="/tankhunt/shared/Levels.js"></script>
     
     <script src="scripts/Run_CL.js"></script>
     
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/css/partybox-start.css">
     <style>
-      body { background: #070B19 !important; color: #f8fafc !important; }
-      #menuCont { background: rgba(15, 23, 42, 0.92) !important; border: 1px solid rgba(245, 158, 11, 0.45) !important; border-radius: 18px !important; padding: 20px !important; }
-      #inpName { background: #070B19 !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.22) !important; border-radius: 10px !important; }
-      .gameModeItem { background: rgba(255,255,255,0.06) !important; border: 1px solid rgba(255,255,255,0.14) !important; border-radius: 14px !important; color: #f8fafc !important; }
+      body {
+        background-color: #060917 !important;
+        background-image: radial-gradient(ellipse 70% 45% at 15% 8%, rgba(232, 30, 134, 0.28) 0%, transparent 65%), radial-gradient(ellipse 65% 45% at 88% 12%, rgba(37, 99, 235, 0.34) 0%, transparent 65%) !important;
+        color: #f8fafc !important;
+        padding: 58px 12px 24px !important;
+        overflow-x: hidden !important;
+        font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
+      }
+      #logoCont { text-align: center !important; margin: 0 0 12px !important; }
+      #logoCont img { height: 90px !important; max-width: 90vw !important; object-fit: contain !important; }
+      #menuCont {
+        max-width: 780px !important;
+        width: 96% !important;
+        margin: 0 auto !important;
+        background: linear-gradient(165deg, rgba(16, 22, 48, 0.92), rgba(9, 13, 30, 0.95)) !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        border-radius: 22px !important;
+        padding: 20px !important;
+        box-shadow: 0 24px 60px rgba(0,0,0,0.65) !important;
+      }
+      #inpName { background: rgba(5, 8, 22, 0.9) !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.22) !important; border-radius: 12px !important; padding: 10px 14px !important; width: 100% !important; }
+      #gameModeCont { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important; gap: 12px !important; width: 100% !important; }
+      .gameModeItem { background: rgba(255,255,255,0.06) !important; border: 1px solid rgba(255,255,255,0.14) !important; border-radius: 14px !important; color: #f8fafc !important; width: auto !important; float: none !important; padding: 12px !important; }
     </style>
 </head>
 
@@ -96,11 +116,11 @@
                             <img class="thumb" alt="Duel mode" src="assets/images/thumb_duel.png">
                          
                             <div class="modeDesc">
-                                <h3>Duel</h3>
-                                <p>Challenge other player and try to win specified amount of rounds before him.<br></p>
+                                <h3>Párbaj</h3>
+                                <p>Hívj ki egy másik játékost és nyerd meg az előírt számú kört ellene!<br></p>
                             </div>
             
-                            <div class="strong">Games: <span id="duelGames">0</span></div>
+                            <div class="strong">Meccsek: <span id="duelGames">0</span></div>
             
                     </div>
             
@@ -112,13 +132,13 @@
                             <img class="thumb" alt="Team fight mode" src="assets/images/thumb_team_fight.png">
                             
                             <div class="modeDesc">
-                                <h3>Team fight - 3v3</h3>
-                                <p>Capture all of the enemy flags before opponents capture yours.<br></p>
+                                <h3>Csapatcsata - 3v3</h3>
+                                <p>Szerezd meg az ellenséges zászlókat, mielőtt ők elviszik a tieiteket!<br></p>
                             </div>
             
                             
-                            <div class="strong">Games: <span id="teamGames">0</span></div>
-                            <div class="strong">Queue: <span id="teamQueue">0</span></div>
+                            <div class="strong">Meccsek: <span id="teamGames">0</span></div>
+                            <div class="strong">Várólista: <span id="teamQueue">0</span></div>
                            
                     </div>
             
