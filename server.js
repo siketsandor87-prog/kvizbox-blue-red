@@ -5,6 +5,8 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
+const net = require('net');
+const { spawn } = require('child_process');
 const QRCode = require('qrcode');
 
 const app = express();
@@ -61,6 +63,91 @@ app.get('/szilveszter', (req, res) => res.sendFile(path.join(__dirname, 'public'
 app.get('/szilveszter/tv', (req, res) => res.sendFile(path.join(__dirname, 'public', 'szilveszter-tv.html')));
 app.get('/szilveszter/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'szilveszter-admin.html')));
 
+// ==================== OPEN PARTY LAB (/opl/) INTEGRATED RUNTIME & PROXY ====================
+const OPL_RUNTIME_ENTRY = path.join(__dirname, 'opl-runtime', 'server.mjs');
+const OPL_RUNTIME_WEB = path.join(__dirname, 'opl-runtime', 'web');
+const OPL_INTERNAL_PORT = Number(process.env.OPL_INTERNAL_PORT || 3101);
+let oplProc = null;
+
+function startOplRuntime() {
+  if (!fs.existsSync(OPL_RUNTIME_ENTRY)) return;
+  const publicBase = (process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/$/, '')
+    || `http://${getLanIp()}:${PORT}`;
+  oplProc = spawn(process.execPath, [OPL_RUNTIME_ENTRY], {
+    cwd: path.join(__dirname, 'opl-runtime'),
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      HOST: '127.0.0.1',
+      PORT: String(OPL_INTERNAL_PORT),
+      OPEN_PARTY_LAB_WEB_ROOT: OPL_RUNTIME_WEB,
+      PUBLIC_CONTROLLER_ORIGIN: `${publicBase}/opl/controller`
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  oplProc.stdout?.on('data', d => process.stdout.write(`[OPL] ${d}`));
+  oplProc.stderr?.on('data', d => process.stderr.write(`[OPL:err] ${d}`));
+  oplProc.on('exit', (code) => {
+    oplProc = null;
+    if (!process.exitCode && code !== 0) {
+      setTimeout(startOplRuntime, 3000);
+    }
+  });
+}
+
+if (fs.existsSync(OPL_RUNTIME_ENTRY)) {
+  startOplRuntime();
+  const cleanupOpl = () => { try { oplProc?.kill(); } catch {} };
+  process.on('SIGINT', cleanupOpl);
+  process.on('SIGTERM', cleanupOpl);
+}
+
+app.use('/opl', (req, res) => {
+  if (!fs.existsSync(OPL_RUNTIME_ENTRY)) {
+    return res.status(503).send('Open Party Lab runtime még nincs telepítve.');
+  }
+  const orig = req.originalUrl || req.url || '/opl/';
+  if (orig === '/opl' || orig.startsWith('/opl?')) {
+    return res.redirect(302, orig.replace(/^\/opl/, '/opl/'));
+  }
+  const targetPath = orig.startsWith('/opl/socket.io')
+    ? orig
+    : (orig.replace(/^\/opl/, '') || '/');
+  const headers = { ...req.headers, host: `127.0.0.1:${OPL_INTERNAL_PORT}` };
+  const proxyReq = http.request({
+    hostname: '127.0.0.1',
+    port: OPL_INTERNAL_PORT,
+    path: targetPath,
+    method: req.method,
+    headers
+  }, (proxyRes) => {
+    res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+    proxyRes.pipe(res);
+  });
+  proxyReq.on('error', () => {
+    if (!res.headersSent) res.status(502).send('Open Party Lab éppen indul...');
+  });
+  req.pipe(proxyReq);
+});
+
+server.on('upgrade', (req, socket, head) => {
+  if (!req.url || !req.url.startsWith('/opl/socket.io')) return;
+  const upstream = net.connect(OPL_INTERNAL_PORT, '127.0.0.1', () => {
+    let raw = `${req.method} ${req.url} HTTP/${req.httpVersion}\r\n`;
+    for (let i = 0; i < req.rawHeaders.length; i += 2) {
+      const k = req.rawHeaders[i];
+      const v = k.toLowerCase() === 'host' ? `127.0.0.1:${OPL_INTERNAL_PORT}` : req.rawHeaders[i + 1];
+      raw += `${k}: ${v}\r\n`;
+    }
+    raw += '\r\n';
+    upstream.write(raw);
+    if (head?.length) upstream.write(head);
+    socket.pipe(upstream).pipe(socket);
+  });
+  upstream.on('error', () => socket.destroy());
+  socket.on('error', () => upstream.destroy());
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
@@ -74,7 +161,7 @@ app.get('/api/network-info', (req, res) => {
 });
 
 app.get('/api/opl-config', (req, res) => {
-  res.json({ url: (process.env.OPL_URL || '').trim() });
+  res.json({ url: (process.env.OPL_URL || '/opl').trim() });
 });
 
 app.get('/api/qr', async (req, res) => {
