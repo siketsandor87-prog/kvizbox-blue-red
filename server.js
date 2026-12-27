@@ -73,6 +73,10 @@ app.get('/api/network-info', (req, res) => {
   });
 });
 
+app.get('/api/opl-config', (req, res) => {
+  res.json({ url: (process.env.OPL_URL || '').trim() });
+});
+
 app.get('/api/qr', async (req, res) => {
   try {
     const text = String(req.query.text || '');
