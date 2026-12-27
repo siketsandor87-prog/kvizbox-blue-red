@@ -215,6 +215,15 @@ server.on('upgrade', async (req, socket, head) => {
   socket.on('error', () => upstream.destroy());
 });
 
+const OPL_ASSET_DIRS = [
+  'arena-survivor', 'card-table', 'chaos-kommando', 'drift-racer',
+  'dungeon-guild', 'magic-arena', 'magic-duell', 'minions-td', 'schattenjagd'
+];
+for (const dir of OPL_ASSET_DIRS) {
+  app.use(`/${dir}`, express.static(path.join(__dirname, 'opl-runtime', 'web', 'controller', dir)));
+  app.use(`/${dir}`, express.static(path.join(__dirname, 'opl-runtime', 'web', 'host', dir)));
+}
+
 registerLazySubServer({
   name: 'OPL',
   prefix: '/opl',
