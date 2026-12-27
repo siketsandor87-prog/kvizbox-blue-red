@@ -40,7 +40,10 @@
     <h1>🕵️ FEDŐNEVEK (CODENAMES)</h1>
     <div id="entry" class="card" style="display:flex;flex-direction:column;gap:10px;max-width:480px;margin:0 auto;width:100%;">
       <input id="name-inp" placeholder="Neved..." maxlength="20" />
-      <button id="btn-create" class="btn btn-gold">✨ Új Játék</button>
+      <div class="row">
+        <button id="btn-create" class="btn btn-gold" style="flex:1;">✨ Új Szoba</button>
+        <button id="btn-solo" class="btn btn-cyan" style="flex:1;">🤖 1 fős próba (Kémfőnök)</button>
+      </div>
       <div class="row">
         <input id="code-inp" placeholder="Szobakód" maxlength="6" style="flex:1;text-transform:uppercase;" />
         <button id="btn-join" class="btn btn-cyan">Belépés</button>
@@ -76,6 +79,10 @@
     const socket = io('/codenames');
     const $ = id => document.getElementById(id);
     $('btn-create').onclick = () => socket.emit('create_room', { name: $('name-inp').value || 'Játékos' }, r => { if (!r.ok) $('err').textContent = r.error; });
+    $('btn-solo').onclick = () => socket.emit('create_room', { name: $('name-inp').value || 'Játékos' }, r => {
+      if (!r.ok) { $('err').textContent = r.error; return; }
+      socket.emit('switch_role', { role: 'SPYMASTER' });
+    });
     $('btn-join').onclick = () => socket.emit('join_room', { code: $('code-inp').value, name: $('name-inp').value || 'Vendég' }, r => { if (!r.ok) $('err').textContent = r.error; });
     $('btn-spy').onclick = () => socket.emit('switch_role', { role: 'SPYMASTER' });
     $('btn-op').onclick = () => socket.emit('switch_role', { role: 'OPERATIVE' });

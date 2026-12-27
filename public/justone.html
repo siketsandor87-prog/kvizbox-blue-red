@@ -29,7 +29,10 @@
     <h1>🔤 CSAK EGY (JUST ONE)</h1>
     <div id="entry" class="card" style="display:flex;flex-direction:column;gap:10px;">
       <input id="name-inp" placeholder="Neved..." maxlength="20" />
-      <button id="btn-create" class="btn btn-gold">✨ Új Szoba</button>
+      <div class="row">
+        <button id="btn-create" class="btn btn-gold" style="flex:1;">✨ Új Szoba</button>
+        <button id="btn-solo" class="btn btn-cyan" style="flex:1;">🤖 1 fős játék (Botokkal)</button>
+      </div>
       <div class="row">
         <input id="code-inp" placeholder="Szobakód" maxlength="6" style="text-transform:uppercase;" />
         <button id="btn-join" class="btn btn-cyan">Belépés</button>
@@ -56,6 +59,11 @@
     const socket = io('/justone');
     const $ = id => document.getElementById(id);
     $('btn-create').onclick = () => socket.emit('create_room', { name: $('name-inp').value || 'Játékos' }, r => { if (!r.ok) $('err').textContent = r.error; });
+    $('btn-solo').onclick = () => socket.emit('create_room', { name: $('name-inp').value || 'Játékos' }, r => {
+      if (!r.ok) { $('err').textContent = r.error; return; }
+      socket.emit('fill_bots');
+      setTimeout(() => socket.emit('start_game'), 250);
+    });
     $('btn-join').onclick = () => socket.emit('join_room', { code: $('code-inp').value, name: $('name-inp').value || 'Vendég' }, r => { if (!r.ok) $('err').textContent = r.error; });
 
     socket.on('state', s => {

@@ -92,7 +92,7 @@ function now() {
 
 // packages/game-core/src/i18n/language.ts
 var supportedLanguages = ["de", "en", "es", "fr", "pt-BR"];
-var defaultLanguage = "de";
+var defaultLanguage = "en";
 function isSupportedLanguage(value) {
   return typeof value === "string" && supportedLanguages.includes(value);
 }
@@ -1040,7 +1040,7 @@ var magicArenaManifest = {
 
 // packages/game-core/dist/i18n/language.js
 var supportedLanguages2 = ["de", "en", "es", "fr", "pt-BR"];
-var defaultLanguage2 = "de";
+var defaultLanguage2 = "en";
 function isSupportedLanguage2(value) {
   return typeof value === "string" && supportedLanguages2.includes(value);
 }

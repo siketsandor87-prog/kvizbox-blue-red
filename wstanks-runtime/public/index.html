@@ -12,81 +12,45 @@
 
 <body>
   <div class="popup" id="popup">
-    <div class="popup-content">
-      <h2>Welcome to the <a href="https://github.com/JoshCap20/websocket-multiplayer-tank-game">Tank Game</a></h2>
-      <sub>Created by Josh Caponigro</sub>
-      <br>
-      <img src="favicon.png" width="90" height="90" />
-
-      <p>Select your tank and start playing!</p>
-      <p>Use the arrow keys to move your tank and the space bar to shoot.</p>
+    <div class="popup-content" style="background:rgba(15,23,42,0.96);color:#f8fafc;border:1px solid rgba(245,158,11,0.55);border-radius:20px;">
+      <h2 style="color:#fbbf24;">🎯 WEBSOCKET TANKOK</h2>
+      <p>Válaszd ki a tankodat és indulhat a csata!</p>
+      <p style="font-size:0.85rem;color:#94a3b8;">Mozgás: nyilakkal · Lövés: Szóköz (Space)</p>
       <form id="tankTypeForm">
-        <label for="tankType">Select a tank type:</label>
-        <select name="tankType" id="tankType">
-          <option value="light">Light</option>
-          <option value="medium">Medium</option>
-          <option value="heavy">Heavy</option>
-          <option value="super-heavy">Super Heavy</option>
+        <label for="tankType">Tank típusa:</label>
+        <select name="tankType" id="tankType" style="background:#070B19;color:#fff;border:1px solid rgba(255,255,255,0.22);border-radius:8px;padding:6px 10px;">
+          <option value="light">Könnyű (Gyors)</option>
+          <option value="medium">Közepes (Dupla lövés)</option>
+          <option value="heavy">Nehéz (4 csövű)</option>
+          <option value="super-heavy">Szupernehéz (6 csövű)</option>
         </select>
         <div class="popup" id="popupInfo" style="display: none;">
           <span class="close-icon" onclick="document.getElementById('popupInfo').style.display = 'none';">&times;</span>
-          <div class="popup-content">
-            <h2>Types of Tanks:</h2>
-            <strong>Light Tank:</strong>
-            <pre>A fast and agile tank with a quick-firing single-barrel gun.
-
-Base Speed: 8
-Base Cooldown (time between shots): 250ms
-Base Damage: 5 (each bullet does 5 damage)</pre>
-            <strong>Medium Tank:</strong>
-            <pre>A well-balanced tank with a double-barrel gun.
-
-Base Speed: 4
-Base Cooldown: 500ms
-Base Damage: 10 (each bullet does 5 damage, 2 bullets per shot)</pre>
-
-            <strong>Heavy Tank:</strong>
-            <pre>A slow, heavily-armored tank with a powerful four-barrel gun.
-
-Base Speed: 2
-Base Cooldown: 800ms
-Base Damage: 20 (each bullet does 5 damage, 4 bullets per shot)</pre>
-
-            <strong>Super-Heavy Tank:</strong>
-            <pre>An extremely slow tank with a devastating six-barrel gun.
-
-Base Speed: 0.5
-Base Cooldown: 1200ms
-Base Damage: 30 (each bullet does 5 damage, 6 bullets per shot)</pre>
-
-            <p>
-              As you level up in the game, your tank's capabilities will improve. Leveling up affects the following
-              attributes:
-            </p>
-            <strong>Damage:</strong> Each level increases the damage of each bullet fired by your tank up to 20 damage a bullet (Min(5 + (level - 1) / 2, 20)).
-            <strong>Speed:</strong> Your tank's speed increases with each level, allowing you to move more quickly
-            around the battlefield.
-            <strong>Dual Barallels</strong> At level 3, your tank will gain a second barrel, allowing you to fire double the bullets per shot.
+          <div class="popup-content" style="background:rgba(15,23,42,0.98);color:#f8fafc;border:1px solid rgba(245,158,11,0.55);border-radius:18px;">
+            <h2 style="color:#fbbf24;">Tank Típusok</h2>
+            <strong>Könnyű Tank:</strong>
+            <pre>Gyors és mozgékony, gyors tüzelésű egycsövű ágyúval.</pre>
+            <strong>Közepes Tank:</strong>
+            <pre>Kiegyensúlyozott tank dupla csövű ágyúval.</pre>
+            <strong>Nehéz Tank:</strong>
+            <pre>Erősen páncélozott tank négycsövű ágyúval.</pre>
+            <strong>Szupernehéz Tank:</strong>
+            <pre>Lassú, de pusztító hatcsövű óriástank.</pre>
             <br>
             <button onclick="document.getElementById('popupInfo').style.display = 'none'; " type="button"
-              id="closeInfoButton">Close</button>
+              id="closeInfoButton">Bezárás</button>
           </div>
         </div>
         <br>
-        <button type="submit">Start Game</button>
+        <button type="submit" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#070b19;font-weight:900;border:none;border-radius:10px;padding:10px 18px;cursor:pointer;">🚀 Játék Indítása</button>
         <button onclick="document.getElementById('popupInfo').style.display = 'block'; " type="button"
           id="infoButton">?</button>
       </form>
     </div>
   </div>
   <div class="stats-bar">
-    <a href="https://github.com/JoshCap20/websocket-multiplayer-tank-game" target="_blank" class="stats-item">
-      <div class="stats-value">
-        <img src="https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png" width="24" height="24" />
-      </div>
-    </a>
     <div class="stats-item">
-      <div class="stats-label">Level</div>
+      <div class="stats-label">Szint</div>
       <div id="level" class="stats-value">1</div>
     </div>
     <div class="stats-item">

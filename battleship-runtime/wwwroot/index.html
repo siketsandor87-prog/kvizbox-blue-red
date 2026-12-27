@@ -1,38 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hu">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Battleship!</title>
-  <meta name="description"
-    content="A multiplayer variant of the famous 'Battleship'-game implemented with Node.js, Express & Socket.io">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="./assets/icons/favicon-16x16.png">
-  <link rel="manifest" href="/site.webmanifest">
+  <title>Torpedó Pro — PartyBox</title>
   <link rel="stylesheet" href="./css/normalize.min.css">
   <link rel="stylesheet" href="./css/skeleton.min.css">
   <link rel="stylesheet" href="./css/style.css">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="https://battleship-websockets-game.herokuapp.com/">
-  <meta name="twitter:title" content="🛳️ Battleship! | Play with your friends!">
-  <meta name="twitter:site" content="@Pobermeier87">
-  <meta name="twitter:creator" content="@Pobermeier87">
-  <meta name="twitter:description"
-    content="A multiplayer variant of the famous 'Battleship'-game implemented with Node.js, Express & Socket.io">
-  <meta name="twitter:image"
-    content="https://images.ctfassets.net/2hiw8js7vnar/2rMdCgWAztN2qnvYryGaKp/7bd11d566efa58bf5294f048f10c7d7a/project_personal_battleship.jpg">
+  <link rel="stylesheet" href="/css/partybox-embed.css">
+  <script src="/js/partybox-shell.js" defer></script>
+  <style>
+    body, .background, .background-overlay { background: #070B19 !important; color: #f8fafc !important; }
+    .panel.main-menu { background: rgba(15, 23, 42, 0.94) !important; border: 1px solid rgba(245, 158, 11, 0.45) !important; border-radius: 20px !important; padding: 20px !important; color: #f8fafc !important; }
+    .button-primary { background: linear-gradient(135deg, #f59e0b, #d97706) !important; border-color: #fde68a !important; color: #070b19 !important; font-weight: 800 !important; }
+    .secondary-btn, .button { background: rgba(255,255,255,0.08) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,0.18) !important; }
+    input, select { background: #070B19 !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.22) !important; }
+  </style>
 </head>
 
 <body>
   <div class="background">
     <div class="background-overlay">
-      <header class="header">
+      <header class="header" style="padding-top:46px;">
         <div class="logo">
-          <a href="/">
-            <img src="./assets/img/battleship.svg" alt="Battleship">
-            <h1 class="text-center">Battle<span style="color: antiquewhite;">ship!</span></h1>
+          <a href="/battleship/">
+            <img src="./assets/img/battleship.svg" alt="Torpedó">
+            <h1 class="text-center">TORPEDÓ <span style="color: #fbbf24;">PRO</span></h1>
           </a>
         </div>
       </header>
@@ -41,54 +35,47 @@
           <div class="panels">
             <div class="panel main-menu">
               <div class="tab" id="main-tab">
-                <h5 class="text-center"><strong>Main Menu</strong></h5>
-                <button class="button-primary tab-trigger" id="create-btn" data-targets="create-tab">Create New
-                  Game</button>
-                <button class="button-primary tab-trigger" id="join-btn" data-targets="join-tab">Join Existing
-                  Game</button>
-                <button class="button tab-trigger" id="show-rules-btn" data-targets="rules-tab">Show Rules</button>
-                <button class="button tab-trigger" id="show-credits-btn" data-targets="credits-tab">Show
-                  Credits</button>
+                <h5 class="text-center"><strong>Főmenü</strong></h5>
+                <button class="button-primary tab-trigger" id="create-btn" data-targets="create-tab">✨ Új Szoba Létrehozása</button>
+                <button class="button-primary tab-trigger" id="join-btn" data-targets="join-tab">🚪 Belépés Szobába</button>
+                <button class="button" type="button" onclick="window.open('/battleship/','_blank','width=540,height=780')">📱 2. játékos ablak (1 fős próba)</button>
+                <button class="button tab-trigger" id="show-rules-btn" data-targets="rules-tab">📜 Szabályok</button>
                 <br>
-                <h6 class="text-center"><strong>Options</strong></h6>
-                <button class="button secondary-btn" id="toggle-music-btn">Toggle Music</button>
-                <button class="button secondary-btn" id="toggle-sound-btn">Toggle Sound</button>
-                <button class="button secondary-btn" id="toggle-fullscreen-btn">Toggle Fullscreen</button>
-                <br>
-                <p class="text-center">&copy; <span>2020</span> Created by <a
-                    href="https://www.patrickobermeier.dev">Patrick
-                    Obermeier</a>.</p>
+                <h6 class="text-center"><strong>Beállítások</strong></h6>
+                <button class="button secondary-btn" id="toggle-music-btn">🎵 Zene Be/Ki</button>
+                <button class="button secondary-btn" id="toggle-sound-btn">🔊 Hangeffektek Be/Ki</button>
+                <button class="button secondary-btn" id="toggle-fullscreen-btn">⛶ Teljes képernyő</button>
               </div>
               <div class="tab hidden" id="create-tab">
-                <h5 class="text-center"><strong>Create New Game</strong></h5>
+                <h5 class="text-center"><strong>Új Szoba Létrehozása</strong></h5>
                 <form id="create-form" action="/battleship/games" method="post">
-                  <label for="player-name">Your Player Name:</label>
+                  <label for="player-name">Neved:</label>
                   <input type="text" name="playerName" class="u-full-width player-name" required>
-                  <!-- <label for="password">Game Password (optional):</label>
-                  <input type="password" name="password" id="password" class="u-full-width"> -->
-                  <button type="submit" class="button button-primary">Create Game</button>
+                  <button type="submit" class="button button-primary">🚀 Szoba Indítása</button>
                 </form>
                 <br>
-                <button class="button tab-trigger" data-targets="main-tab">Back to Main Menu</button>
+                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
               </div>
               <div class="tab hidden" id="join-tab">
-                <h5 class="text-center"><strong>Back To Main Menu</strong></h5>
+                <h5 class="text-center"><strong>Belépés Szobába</strong></h5>
                 <form id="join-form" action="/battleship/games/join" method="get">
-                  <label for="player-name">Your Player Name:</label>
+                  <label for="player-name">Neved:</label>
                   <input type="text" name="playerName" class="u-full-width player-name" required>
-                  <label for="game">Currently Available Games:</label>
+                  <label for="game">Elérhető szobák:</label>
                   <select name="game" id="games-list" class="u-full-width" required>
                   </select>
-                  <button type="submit" class="button button-primary">Join Game</button>
-                  <button class="button secondary-btn" id="refresh-games-btn">Refresh Games List</button>
+                  <button type="submit" class="button button-primary">🚀 Csatlakozás</button>
+                  <button class="button secondary-btn" id="refresh-games-btn">↻ Lista frissítése</button>
                 </form>
                 <br>
-                <button class="button tab-trigger" data-targets="main-tab">Back to Main Menu</button>
+                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
               </div>
               <div class="tab hidden" id="rules-tab">
-                <h5 class="text-center"><strong>Rules</strong></h5>
-                <p>TODO: Add Rules</p>
-                <button class="button tab-trigger" data-targets="main-tab">Back to Main Menu</button>
+                <h5 class="text-center"><strong>Játékszabály</strong></h5>
+                <p>Helyezd el a hajóidat a táblán, majd felváltva lőjetek egymás mezőire! Aki először elsüllyeszti az ellenfél összes hajóját, az nyer.</p>
+                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
+              </div>
+                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
               </div>
               <div class="tab hidden" id="credits-tab">
                 <h5 class="text-center"><strong>Credits</strong></h5>
@@ -106,7 +93,7 @@
                   &copy; <span>2020</span>. Created and Designed by <a href="https://www.patrickobermeier.dev">Patrick
                     Obermeier</a>.</p>
                 <br>
-                <button class="button tab-trigger" data-targets="main-tab">Back to Main Menu</button>
+                <button class="button tab-trigger" data-targets="main-tab">← Vissza</button>
               </div>
             </div>
           </div>

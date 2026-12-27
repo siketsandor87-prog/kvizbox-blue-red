@@ -38,6 +38,27 @@
   //  AUTH SCREEN
   // ═══════════════════════════════════════════════════════════════════════════
 
+  // Quick Guest 1-click entry using saved PartyBox player name
+  document.getElementById('pb-quick-guest')?.addEventListener('click', async () => {
+    UIManager.clearError('login-error');
+    const saved = (localStorage.getItem('kvizbox_player_name') || document.getElementById('login-username')?.value || '').trim();
+    const username = (saved || ('Vendeg_' + Math.floor(100 + Math.random() * 900))).slice(0, 20);
+    const password = 'pb_' + username.toLowerCase().replace(/[^a-z0-9]/g, 'x') + '_2026';
+    try {
+      let user;
+      try {
+        user = await API.login(username, password);
+      } catch {
+        user = await API.register(username, password);
+      }
+      GameState.setUser(user);
+      showLobby();
+      SocketClient.connect();
+    } catch (err) {
+      UIManager.showError('login-error', err.message);
+    }
+  });
+
   // Tab switching
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {

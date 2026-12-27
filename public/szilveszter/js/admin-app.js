@@ -1,6 +1,6 @@
 import { GAME_CATALOG } from './catalog.js';
 import { esc } from './fx.js';
-import { applyTheme, getTheme } from './ThemeEngine.js';
+import { applyTheme, getTheme, THEME_PACKS } from './ThemeEngine.js';
 
 applyTheme(getTheme());
 
@@ -360,14 +360,230 @@ function restoreSavedOptions(gameId) {
   });
 }
 
+let activeAdminTab = 'games'; // 'games' | 'leaderboards' | 'system'
+let selectedLbGameId = 'sz_milliomos';
+let lbEntries = [];
+
+const ALL_LB_GAMES = [
+  { id: 'sz_milliomos', name: '💰 Legyen Ön is Milliomos!' },
+  { id: 'sz_honfoglalo', name: '🏰 Honfoglaló' },
+  { id: 'sz_szerencsekerek', name: '🎡 Szerencsekerék' },
+  { id: 'sz_all_az_alku', name: '💼 Áll az alku!' },
+  { id: 'sz_maradj_talpon', name: '⏱️ Maradj talpon!' },
+  { id: 'sz_monopoly', name: '🎩 Monopoly Szilveszter' },
+  { id: 'sz_romi', name: '🃏 Römi (106 lap)' },
+  { id: 'sz_uno', name: '🌈 UNO Káosz' },
+  { id: 'sz_poker', name: "♠️ Texas Hold'em Póker" },
+  { id: 'sz_activity', name: '🎨 Activity Élő Rajzpaddal' },
+  { id: 'sz_kvizbox', name: '⚡ Kvízbox Káosz' },
+  { id: 'kvizbox', name: '🔴🔵 KvízBox Blue-Red' },
+  { id: 'zuma', name: '🐸 Zuma Deluxe' },
+  { id: 'zuma2', name: '⚡ Zuma 2: Modern' },
+  { id: 'opl_arena-survivor', name: '⚔️ Aréna Túlélő' },
+  { id: 'opl_buzzwort', name: '🚫 Tabu (Buzzwort)' },
+  { id: 'opl_chaos-kommando', name: '💣 Káosz-Kommandó' },
+  { id: 'opl_drift-racer', name: '🏎️ Drift Verseny' },
+  { id: 'opl_card-table', name: '🃏 Kártyaasztal' },
+  { id: 'opl_magic-arena', name: '🧙 Magic Aréna 3D' },
+  { id: 'opl_magic-duell', name: '✨ Varázspárbaj' },
+  { id: 'opl_minions-td', name: '🏰 Minions TD' },
+  { id: 'opl_air-hockey', name: '🏒 Léghoki' },
+  { id: 'opl_dungeon-guild', name: '🐉 Dungeon-Gilde 3D' },
+  { id: 'opl_dungeon-party', name: '🗡️ Dungeon Party' },
+  { id: 'opl_imposter', name: '🕵️ Imposztor' },
+  { id: 'opl_light-trails', name: '🏍️ Fénymotorok' },
+  { id: 'opl_pantomime', name: '🎭 Pantomim' },
+  { id: 'opl_schattenjagd', name: '🌑 Árnyékvadászat' },
+  { id: 'opl_studenten-activity', name: '🎲 Activity Plus' },
+  { id: 'avalon', name: '🏰 Avalon Online' },
+  { id: 'coup', name: '👑 Árulás (Coup)' },
+  { id: 'justone', name: '🔤 Csak Egy (Just One)' },
+  { id: 'codenames', name: '🕵️ Fedőnevek (Codenames)' },
+  { id: 'tanks', name: '🪖 3D Tankcsata' },
+  { id: 'tankhunt', name: '🔫 TankHunt 2D' },
+  { id: 'wstanks', name: '🎯 WebSocket Tankok' },
+  { id: 'battleship', name: '🚢 Torpedó Pro' },
+  { id: 'connect4', name: '🔴 Connect 4 Online' },
+  { id: 'catan', name: '🏝️ Catan Telepesei' },
+  { id: 'spyfall', name: '🕵️ Kémjátszma (SpyFall)' },
+  { id: 'ludo', name: '🎲 Ki nevet a végén? (Ludo)' },
+  { id: 'lan', name: '♟️ Klasszikus Társasok' },
+  { id: 'gamenight', name: '🔪 Nappali Buli (GameNight)' }
+];
+
+function renderTabBar() {
+  return `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.12);margin-bottom:4px;">
+      <button type="button" class="btn btn-sm adm-tab-btn ${activeAdminTab === 'games' ? 'btn-gold' : ''}" data-tab="games">🎮 Játékok &amp; Beállítások</button>
+      <button type="button" class="btn btn-sm adm-tab-btn ${activeAdminTab === 'leaderboards' ? 'btn-gold' : ''}" data-tab="leaderboards">🏆 Ranglisták kezelése</button>
+      <button type="button" class="btn btn-sm adm-tab-btn ${activeAdminTab === 'system' ? 'btn-gold' : ''}" data-tab="system">⚙️ Rendszer &amp; Téma</button>
+    </div>`;
+}
+
+function bindTabBar() {
+  rightEl.querySelectorAll('.adm-tab-btn').forEach(b => {
+    b.onclick = () => {
+      activeAdminTab = b.dataset.tab;
+      if (activeAdminTab === 'leaderboards') loadAdminLeaderboard();
+      else renderRight(latestState);
+    };
+  });
+}
+
+async function loadAdminLeaderboard() {
+  try {
+    const r = await fetch(`/api/game-leaderboard/${encodeURIComponent(selectedLbGameId)}`);
+    const d = await r.json();
+    lbEntries = d?.entries || [];
+  } catch {
+    lbEntries = [];
+  }
+  renderRight(latestState);
+}
+
+function renderLeaderboardsTab() {
+  const opts = ALL_LB_GAMES.map(g => `<option value="${g.id}" ${g.id === selectedLbGameId ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
+  rightEl.innerHTML = `
+    ${renderTabBar()}
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <select id="adm-lb-game" style="flex:1;min-width:220px;background:#0F172A;color:#fff;border:1px solid rgba(56,189,248,0.5);border-radius:10px;padding:9px 12px;font-weight:800;">${opts}</select>
+      <button id="adm-lb-refresh" type="button" class="btn btn-sm btn-cyan">↻ Frissítés</button>
+      <button id="adm-lb-clear" type="button" class="btn btn-sm btn-red">🗑️ Teljes lista törlése</button>
+    </div>
+    <div class="glass-panel" style="padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input id="adm-lb-add-name" placeholder="Új játékos neve..." maxlength="22" style="flex:1;min-width:140px;background:#070B19;color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:7px 10px;" />
+      <input id="adm-lb-add-score" type="number" min="0" placeholder="Pontszám" style="width:110px;background:#070B19;color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:7px 10px;" />
+      <button id="adm-lb-add-btn" type="button" class="btn btn-sm btn-gold">➕ Hozzáadás</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${lbEntries.map((e, idx) => `
+        <div class="cfg-row" data-idx="${idx}" style="gap:8px;flex-wrap:wrap;">
+          <input class="adm-lb-n" value="${esc(e.name)}" maxlength="22" style="flex:1;min-width:120px;" />
+          <input class="adm-lb-s" type="number" min="0" value="${e.bestScore || 0}" title="Legjobb pont" style="width:95px;" />
+          <input class="adm-lb-w" type="number" min="0" value="${e.wins || 0}" title="Győzelmek" style="width:65px;" />
+          <input class="adm-lb-p" type="number" min="0" value="${e.plays || 0}" title="Meccsek" style="width:65px;" />
+          <button type="button" class="btn btn-sm btn-green adm-lb-save" data-idx="${idx}">💾 Mentés</button>
+          <button type="button" class="btn btn-sm btn-red adm-lb-del" data-idx="${idx}">🗑️</button>
+        </div>
+      `).join('') || '<div style="text-align:center;color:#94A3B8;padding:24px;">Nincs rögzített eredmény ehhez a játékhoz.</div>'}
+    </div>
+  `;
+  bindTabBar();
+
+  rightEl.querySelector('#adm-lb-game').onchange = (e) => {
+    selectedLbGameId = e.target.value;
+    loadAdminLeaderboard();
+  };
+  rightEl.querySelector('#adm-lb-refresh').onclick = () => loadAdminLeaderboard();
+  rightEl.querySelector('#adm-lb-clear').onclick = async () => {
+    if (!confirm('Biztosan törlöd ennek a játéknak a teljes ranglistáját?')) return;
+    await fetch(`/api/admin/game-leaderboard/${encodeURIComponent(selectedLbGameId)}`, {
+      method: 'DELETE',
+      headers: { 'x-admin-token': adminToken }
+    });
+    showToast('🗑️ Ranglista törölve');
+    loadAdminLeaderboard();
+  };
+  rightEl.querySelector('#adm-lb-add-btn').onclick = async () => {
+    const name = rightEl.querySelector('#adm-lb-add-name').value.trim();
+    const score = Number(rightEl.querySelector('#adm-lb-add-score').value) || 0;
+    if (!name) return;
+    await fetch(`/api/game-leaderboard/${encodeURIComponent(selectedLbGameId)}/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, score, won: true })
+    });
+    showToast('✅ Bejegyzés hozzáadva');
+    loadAdminLeaderboard();
+  };
+  rightEl.querySelectorAll('.adm-lb-save').forEach(btn => {
+    btn.onclick = async () => {
+      const idx = Number(btn.dataset.idx);
+      const entry = lbEntries[idx];
+      const row = rightEl.querySelector(`.cfg-row[data-idx="${idx}"]`);
+      if (!entry || !row) return;
+      const newName = row.querySelector('.adm-lb-n').value.trim();
+      if (!newName) return;
+      await fetch(`/api/admin/game-leaderboard/${encodeURIComponent(selectedLbGameId)}/entry`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({
+          oldName: entry.name,
+          name: newName,
+          bestScore: Number(row.querySelector('.adm-lb-s').value) || 0,
+          wins: Number(row.querySelector('.adm-lb-w').value) || 0,
+          plays: Number(row.querySelector('.adm-lb-p').value) || 0
+        })
+      });
+      showToast('💾 Ranglista frissítve');
+      loadAdminLeaderboard();
+    };
+  });
+  rightEl.querySelectorAll('.adm-lb-del').forEach(btn => {
+    btn.onclick = async () => {
+      const entry = lbEntries[Number(btn.dataset.idx)];
+      if (!entry || !confirm(`Törlöd ${entry.name} eredményét?`)) return;
+      await fetch(`/api/admin/game-leaderboard/${encodeURIComponent(selectedLbGameId)}/entry`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({ name: entry.name })
+      });
+      showToast('🗑️ Bejegyzés törölve');
+      loadAdminLeaderboard();
+    };
+  });
+}
+
+function renderSystemTab() {
+  const curTheme = getTheme();
+  const themes = THEME_PACKS;
+  rightEl.innerHTML = `
+    ${renderTabBar()}
+    <div class="glass-panel" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <h3 style="color:#FBBF24;">🎨 Stúdió &amp; TV Kivetítő Téma</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${themes.map(t => `<button type="button" class="btn btn-sm adm-theme-btn ${t.id === curTheme ? 'btn-gold' : ''}" data-tid="${esc(t.id)}">${esc(t.name || t.id)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="glass-panel" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <h3 style="color:#38BDF8;">🚀 Gyorsindító Központok</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="/opl/" class="btn btn-sm btn-gold" style="text-decoration:none;">🎮 PartyBox Aréna (16 játék)</a>
+        <a href="/avalon.html" class="btn btn-sm" style="text-decoration:none;">🏰 Avalon Online</a>
+        <a href="/coup.html" class="btn btn-sm" style="text-decoration:none;">👑 Árulás (Coup)</a>
+        <a href="/codenames.html" class="btn btn-sm" style="text-decoration:none;">🕵️ Fedőnevek</a>
+        <a href="/catan/" class="btn btn-sm" style="text-decoration:none;">🏝️ Catan Telepesei</a>
+        <a href="/spyfall/" class="btn btn-sm" style="text-decoration:none;">🕵️ Kémjátszma</a>
+      </div>
+    </div>
+  `;
+  bindTabBar();
+  rightEl.querySelectorAll('.adm-theme-btn').forEach(b => {
+    b.onclick = () => {
+      applyTheme(b.dataset.tid);
+      showToast('🎨 Téma alkalmazva');
+      renderSystemTab();
+    };
+  });
+}
+
 function renderRight(state) {
-  const lb = state.lobby;
-  const g = state.game;
-  const sec = state.adminSecrets;
+  if (activeAdminTab === 'leaderboards') {
+    renderLeaderboardsTab();
+    return;
+  }
+  if (activeAdminTab === 'system') {
+    renderSystemTab();
+    return;
+  }
+  const lb = state?.lobby;
+  const g = state?.game;
+  const sec = state?.adminSecrets;
 
   if (g) {
     const cat = GAME_CATALOG.find(x => x.id === g.gameId);
     rightEl.innerHTML = `
+      ${renderTabBar()}
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <h2 style="color:#FBBF24;">🎬 ÉLŐ ADÁS VEZÉRLÉS: ${cat?.icon || ''} ${esc(cat?.title || g.gameId)}</h2>
         <span class="hud-pill ${lb.paused ? 'hud-pill-gold' : 'hud-pill-cyan'}">${lb.paused ? '⏸️ SZÜNETELTETVE' : '🟢 ÉLŐBEN FUT'}</span>
@@ -394,11 +610,13 @@ function renderRight(state) {
     rightEl.querySelector('#adm-next').onclick = () => emit('gm_action', { type: 'force_next' });
     rightEl.querySelector('#adm-skip').onclick = () => emit('gm_action', { type: 'skip_question' });
     rightEl.querySelector('#adm-stop').onclick = () => emit('gm_action', { type: 'back_to_lobby' });
+    bindTabBar();
     return;
   }
 
   const activeCat = GAME_CATALOG.find(x => x.id === selectedGameId) || GAME_CATALOG[0];
   rightEl.innerHTML = `
+    ${renderTabBar()}
     <h2 style="color:#FBBF24;">🎮 1. VÁLASSZ JÁTÉKOT ÉS ÁLLÍTSD BE</h2>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;">
       ${GAME_CATALOG.map(c => `<button type="button" class="game-tile adm-pick-g" data-gid="${c.id}" style="padding:8px 10px;border-left:4px solid ${c.color};${c.id === selectedGameId ? 'border-color:#FBBF24;background:rgba(245,158,11,0.18);' : ''}">
@@ -443,4 +661,5 @@ function renderRight(state) {
     savedOptionsByGame[selectedGameId] = options;
     emit('gm_action', { type: 'select_game', gameId: selectedGameId, options });
   };
+  bindTabBar();
 }

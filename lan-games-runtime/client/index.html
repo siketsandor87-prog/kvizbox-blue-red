@@ -7,6 +7,13 @@
   <link rel="stylesheet" href="/lan/css/main.css">
   <link rel="stylesheet" href="/css/partybox-embed.css">
   <script src="/js/partybox-shell.js" defer></script>
+  <style>
+    body { background: #070B19 !important; color: #f8fafc !important; }
+    .auth-container, .lobby-body > section, .modal-content { background: rgba(15, 23, 42, 0.94) !important; border: 1px solid rgba(255, 255, 255, 0.16) !important; }
+    .auth-title { color: #fbbf24 !important; }
+    .btn-primary { background: linear-gradient(135deg, #f59e0b, #d97706) !important; color: #070b19 !important; font-weight: 900 !important; border: none !important; }
+    input, select { background: #070B19 !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.22) !important; }
+  </style>
 </head>
 <body>
 
@@ -17,6 +24,8 @@
   <div class="auth-container">
     <h1 class="auth-title">🎲 Klasszikus Társasok</h1>
     <p class="auth-subtitle">Monopoly · Rizikó · Torpedó · Kockapóker · Élet Játéka · Dáma</p>
+
+    <button id="pb-quick-guest" type="button" class="btn btn-primary btn-full" style="margin-bottom:12px;">🚀 Gyors Belépés (Vendég névvel)</button>
 
     <div class="tab-bar">
       <button class="tab-btn active" data-tab="login">Belépés</button>

@@ -59,6 +59,7 @@
       <input id="name-inp" placeholder="Neved..." maxlength="20" />
       <div class="row">
         <button id="btn-create" class="btn btn-gold" style="flex:1;">✨ Új Szoba</button>
+        <button id="btn-solo" class="btn btn-cyan" style="flex:1;">🤖 1 fős játék (Botokkal)</button>
       </div>
       <div class="row">
         <input id="code-inp" placeholder="Szobakód (pl. A1B2)" maxlength="6" style="text-transform:uppercase;" />
@@ -98,6 +99,13 @@
     $('btn-create').onclick = () => {
       socket.emit('create_room', { name: $('name-inp').value || 'Játékos' }, res => {
         if (!res.ok) $('err').textContent = res.error;
+      });
+    };
+    $('btn-solo').onclick = () => {
+      socket.emit('create_room', { name: $('name-inp').value || 'Játékos' }, res => {
+        if (!res.ok) { $('err').textContent = res.error; return; }
+        socket.emit('fill_bots');
+        setTimeout(() => socket.emit('start_game'), 250);
       });
     };
     $('btn-join').onclick = () => {

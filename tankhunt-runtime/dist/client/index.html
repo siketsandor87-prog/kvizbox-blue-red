@@ -59,27 +59,32 @@
     
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
     <link rel="stylesheet" href="styles.css">
-    
+    <style>
+      body { background: #070B19 !important; color: #f8fafc !important; }
+      #menuCont { background: rgba(15, 23, 42, 0.92) !important; border: 1px solid rgba(245, 158, 11, 0.45) !important; border-radius: 18px !important; padding: 20px !important; }
+      #inpName { background: #070B19 !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.22) !important; border-radius: 10px !important; }
+      .gameModeItem { background: rgba(255,255,255,0.06) !important; border: 1px solid rgba(255,255,255,0.14) !important; border-radius: 14px !important; color: #f8fafc !important; }
+    </style>
 </head>
 
 <body>
-    <h1 id="logoCont"><img style="height: 18rem" src="assets/images/logo_text.png" alt="Tank Hunt Logo"></h1>
+    <h1 id="logoCont"><img style="height: 18rem" src="assets/images/logo_text.png" alt="TankHunt 2D"></h1>
  
     <div id="menuCont">
-        <input id="inpName" maxlength="12" type="text" placeholder="Type here your nickname">
-        <h2 style="margin-top:2rem; margin-bottom: 1rem; text-align:center">Select game mode:</h2>
+        <input id="inpName" maxlength="12" type="text" placeholder="Neved...">
+        <h2 style="margin-top:2rem; margin-bottom: 1rem; text-align:center; color:#fbbf24;">Válassz játékmódot:</h2>
 
         <div id="gameModeCont">
                 <div class="gameModeItem" id="arenaMode" style="position: relative">
 
-                        <img class="thumb" alt="Arena mode" src="assets/images/thumb_arena.png">
+                        <img class="thumb" alt="Aréna mód" src="assets/images/thumb_arena.png">
                        
                         <div class="modeDesc">
-                            <h3>Arena</h3>
-                            <p>Fight on a big map against everybody. The more kills in a row you score, the stronger you become. <br></p>
+                            <h3>Aréna</h3>
+                            <p>Harcolj mindenki ellen egy nagy labirintusban! Minél több találatot szerzel, annál erősebb leszel.<br></p>
                         </div>
             
-                        <div class="strong">Games: <span id="arenaGames">0</span></div>
+                        <div class="strong">Meccsek: <span id="arenaGames">0</span></div>
             
                     </div>
             
