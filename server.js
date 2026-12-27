@@ -63,80 +63,147 @@ app.get('/szilveszter', (req, res) => res.sendFile(path.join(__dirname, 'public'
 app.get('/szilveszter/tv', (req, res) => res.sendFile(path.join(__dirname, 'public', 'szilveszter-tv.html')));
 app.get('/szilveszter/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'szilveszter-admin.html')));
 
-// ==================== OPEN PARTY LAB (/opl/) INTEGRATED RUNTIME & PROXY ====================
-const OPL_RUNTIME_ENTRY = path.join(__dirname, 'opl-runtime', 'server.mjs');
-const OPL_RUNTIME_WEB = path.join(__dirname, 'opl-runtime', 'web');
-const OPL_INTERNAL_PORT = Number(process.env.OPL_INTERNAL_PORT || 3101);
-let oplProc = null;
+// ==================== LAZY ON-DEMAND SUB-SERVER MANAGER (RAM OPTIMIZED FOR RENDER) ====================
+const lazySubServers = [];
 
-function startOplRuntime() {
-  if (!fs.existsSync(OPL_RUNTIME_ENTRY)) return;
-  const publicBase = (process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/$/, '')
-    || `http://${getLanIp()}:${PORT}`;
-  oplProc = spawn(process.execPath, [OPL_RUNTIME_ENTRY], {
-    cwd: path.join(__dirname, 'opl-runtime'),
-    env: {
-      ...process.env,
-      NODE_ENV: 'production',
-      HOST: '127.0.0.1',
-      PORT: String(OPL_INTERNAL_PORT),
-      OPEN_PARTY_LAB_WEB_ROOT: OPL_RUNTIME_WEB,
-      PUBLIC_CONTROLLER_ORIGIN: `${publicBase}/opl/controller`
-    },
-    stdio: ['ignore', 'pipe', 'pipe']
+function waitForPortReady(port, timeoutMs = 12000) {
+  const deadline = Date.now() + timeoutMs;
+  return new Promise((resolve, reject) => {
+    const attempt = () => {
+      const s = net.connect(port, '127.0.0.1');
+      s.once('connect', () => { s.destroy(); resolve(); });
+      s.once('error', () => {
+        s.destroy();
+        if (Date.now() >= deadline) reject(new Error(`Port ${port} startup timeout`));
+        else setTimeout(attempt, 150);
+      });
+    };
+    attempt();
   });
-  oplProc.stdout?.on('data', d => process.stdout.write(`[OPL] ${d}`));
-  oplProc.stderr?.on('data', d => process.stderr.write(`[OPL:err] ${d}`));
-  oplProc.on('exit', (code) => {
-    oplProc = null;
-    if (!process.exitCode && code !== 0) {
-      setTimeout(startOplRuntime, 3000);
+}
+
+function registerLazySubServer(cfg) {
+  const state = {
+    ...cfg,
+    proc: null,
+    startPromise: null,
+    lastActivityAt: Date.now()
+  };
+
+  function ensureRunning() {
+    state.lastActivityAt = Date.now();
+    if (!fs.existsSync(state.entry)) {
+      return Promise.reject(new Error(`${state.name} runtime hiányzik`));
     }
+    if (state.proc && !state.proc.killed) {
+      return state.startPromise || Promise.resolve();
+    }
+    if (state.startPromise) return state.startPromise;
+
+    const envVars = typeof state.extraEnv === 'function' ? state.extraEnv() : (state.extraEnv || {});
+    const proc = spawn(process.execPath, ['--max-old-space-size=160', state.entry], {
+      cwd: state.cwd,
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        HOST: '127.0.0.1',
+        PORT: String(state.port),
+        ...envVars
+      },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    state.proc = proc;
+    proc.stdout?.on('data', d => process.stdout.write(`[${state.name}] ${d}`));
+    proc.stderr?.on('data', d => process.stderr.write(`[${state.name}:err] ${d}`));
+    proc.on('exit', () => {
+      if (state.proc === proc) state.proc = null;
+      state.startPromise = null;
+    });
+
+    state.startPromise = waitForPortReady(state.port, 12000).catch((err) => {
+      try { proc.kill(); } catch {}
+      state.proc = null;
+      state.startPromise = null;
+      throw err;
+    });
+    return state.startPromise;
+  }
+
+  state.ensureRunning = ensureRunning;
+  lazySubServers.push(state);
+
+  app.use(state.prefix, async (req, res) => {
+    const orig = req.originalUrl || req.url || `${state.prefix}/`;
+    if (orig === state.prefix || orig.startsWith(`${state.prefix}?`)) {
+      return res.redirect(302, orig.replace(state.prefix, `${state.prefix}/`));
+    }
+    try {
+      await ensureRunning();
+    } catch {
+      return res.status(503).send(`${state.name} éppen indul, kérlek frissíts pár másodperc múlva!`);
+    }
+    state.lastActivityAt = Date.now();
+    const targetPath = (state.socketPrefix && orig.startsWith(state.socketPrefix))
+      ? orig
+      : (orig.slice(state.prefix.length) || '/');
+    const headers = { ...req.headers, host: `127.0.0.1:${state.port}` };
+    const proxyReq = http.request({
+      hostname: '127.0.0.1',
+      port: state.port,
+      path: targetPath,
+      method: req.method,
+      headers
+    }, (proxyRes) => {
+      res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+      proxyRes.pipe(res);
+    });
+    proxyReq.on('error', () => {
+      if (!res.headersSent) res.status(502).send(`${state.name} átmenetileg nem elérhető.`);
+    });
+    req.pipe(proxyReq);
   });
 }
 
-if (fs.existsSync(OPL_RUNTIME_ENTRY)) {
-  startOplRuntime();
-  const cleanupOpl = () => { try { oplProc?.kill(); } catch {} };
-  process.on('SIGINT', cleanupOpl);
-  process.on('SIGTERM', cleanupOpl);
-}
-
-app.use('/opl', (req, res) => {
-  if (!fs.existsSync(OPL_RUNTIME_ENTRY)) {
-    return res.status(503).send('Open Party Lab runtime még nincs telepítve.');
+setInterval(() => {
+  const nowMs = Date.now();
+  for (const s of lazySubServers) {
+    if (s.proc && nowMs - s.lastActivityAt > (s.idleMs || 15 * 60 * 1000)) {
+      console.log(`[RAM-Manager] ${s.name} tétlen -> alvó mód (RAM felszabadítva)`);
+      try { s.proc.kill(); } catch {}
+      s.proc = null;
+      s.startPromise = null;
+    }
   }
-  const orig = req.originalUrl || req.url || '/opl/';
-  if (orig === '/opl' || orig.startsWith('/opl?')) {
-    return res.redirect(302, orig.replace(/^\/opl/, '/opl/'));
-  }
-  const targetPath = orig.startsWith('/opl/socket.io')
-    ? orig
-    : (orig.replace(/^\/opl/, '') || '/');
-  const headers = { ...req.headers, host: `127.0.0.1:${OPL_INTERNAL_PORT}` };
-  const proxyReq = http.request({
-    hostname: '127.0.0.1',
-    port: OPL_INTERNAL_PORT,
-    path: targetPath,
-    method: req.method,
-    headers
-  }, (proxyRes) => {
-    res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
-    proxyRes.pipe(res);
-  });
-  proxyReq.on('error', () => {
-    if (!res.headersSent) res.status(502).send('Open Party Lab éppen indul...');
-  });
-  req.pipe(proxyReq);
-});
+}, 60_000).unref();
 
-server.on('upgrade', (req, socket, head) => {
-  if (!req.url || !req.url.startsWith('/opl/socket.io')) return;
-  const upstream = net.connect(OPL_INTERNAL_PORT, '127.0.0.1', () => {
-    let raw = `${req.method} ${req.url} HTTP/${req.httpVersion}\r\n`;
+const cleanupLazyServers = () => {
+  for (const s of lazySubServers) {
+    try { s.proc?.kill(); } catch {}
+  }
+};
+process.on('SIGINT', cleanupLazyServers);
+process.on('SIGTERM', cleanupLazyServers);
+
+server.on('upgrade', async (req, socket, head) => {
+  const url = req.url || '';
+  const match = lazySubServers.find(s =>
+    (s.socketPrefix && url.startsWith(s.socketPrefix)) ||
+    (s.wsPrefix && url.startsWith(s.wsPrefix))
+  );
+  if (!match) return;
+  try {
+    await match.ensureRunning();
+  } catch {
+    socket.destroy();
+    return;
+  }
+  match.lastActivityAt = Date.now();
+  const targetUrl = match.stripWsPrefix ? (url.slice(match.prefix.length) || '/') : url;
+  const upstream = net.connect(match.port, '127.0.0.1', () => {
+    let raw = `${req.method} ${targetUrl} HTTP/${req.httpVersion}\r\n`;
     for (let i = 0; i < req.rawHeaders.length; i += 2) {
       const k = req.rawHeaders[i];
-      const v = k.toLowerCase() === 'host' ? `127.0.0.1:${OPL_INTERNAL_PORT}` : req.rawHeaders[i + 1];
+      const v = k.toLowerCase() === 'host' ? `127.0.0.1:${match.port}` : req.rawHeaders[i + 1];
       raw += `${k}: ${v}\r\n`;
     }
     raw += '\r\n';
@@ -146,6 +213,52 @@ server.on('upgrade', (req, socket, head) => {
   });
   upstream.on('error', () => socket.destroy());
   socket.on('error', () => upstream.destroy());
+});
+
+registerLazySubServer({
+  name: 'OPL',
+  prefix: '/opl',
+  socketPrefix: '/opl/socket.io',
+  port: Number(process.env.OPL_INTERNAL_PORT || 3101),
+  entry: path.join(__dirname, 'opl-runtime', 'server.mjs'),
+  cwd: path.join(__dirname, 'opl-runtime'),
+  extraEnv: () => {
+    const publicBase = (process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/$/, '')
+      || `http://${getLanIp()}:${PORT}`;
+    return {
+      OPEN_PARTY_LAB_WEB_ROOT: path.join(__dirname, 'opl-runtime', 'web'),
+      PUBLIC_CONTROLLER_ORIGIN: `${publicBase}/opl/controller`
+    };
+  }
+});
+
+registerLazySubServer({
+  name: 'GameNight',
+  prefix: '/gamenight',
+  socketPrefix: '/gamenight/socket.io',
+  port: Number(process.env.GAMENIGHT_INTERNAL_PORT || 3102),
+  entry: path.join(__dirname, 'gamenight-runtime', 'server.js'),
+  cwd: path.join(__dirname, 'gamenight-runtime')
+});
+
+registerLazySubServer({
+  name: 'LAN-Games',
+  prefix: '/lan',
+  socketPrefix: '/lan/socket.io',
+  port: Number(process.env.LAN_INTERNAL_PORT || 3103),
+  entry: path.join(__dirname, 'lan-games-runtime', 'server', 'src', 'index.js'),
+  cwd: path.join(__dirname, 'lan-games-runtime', 'server')
+});
+
+registerLazySubServer({
+  name: '3D-Tanks',
+  prefix: '/tanks',
+  wsPrefix: '/tanks/',
+  stripWsPrefix: true,
+  port: Number(process.env.TANKS_INTERNAL_PORT || 3104),
+  entry: path.join(__dirname, 'tanks-runtime', 'server.mjs'),
+  cwd: path.join(__dirname, 'tanks-runtime'),
+  extraEnv: { TANKS_WEB_ROOT: path.join(__dirname, 'tanks-runtime', 'web') }
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
