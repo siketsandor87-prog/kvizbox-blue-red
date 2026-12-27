@@ -59,6 +59,12 @@ body.pb-start-body {
   align-items: center;
 }
 
+@media (max-width: 480px) {
+  body.pb-start-body { padding: 66px 12px 24px; }
+  .pb-start-card { padding: 20px 16px; }
+  .pb-row { flex-wrap: wrap; }
+}
+
 .pb-input,
 .pb-select {
   width: 100%;

@@ -2,9 +2,13 @@
   position: fixed;
   top: 10px;
   left: 10px;
+  max-width: calc(100vw - 20px);
   z-index: 99999;
   display: inline-flex;
   align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   gap: 8px;
   padding: 5px 10px;
   border-radius: 999px;
@@ -15,6 +19,13 @@
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
   font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
   color: #f8fafc;
+}
+.pb-embed-bar::-webkit-scrollbar { display: none; }
+
+@media (max-width: 560px) {
+  .pb-embed-bar { gap: 5px; padding: 4px 8px; }
+  .pb-embed-brand { display: none; }
+  .pb-embed-btn, .pb-embed-pill { font-size: 11px; padding: 4px 8px; white-space: nowrap; }
 }
 
 .pb-embed-btn {
