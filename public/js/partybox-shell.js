@@ -93,16 +93,113 @@
     };
   }
 
+  function isArcadeGame() {
+    const p = location.pathname.toLowerCase();
+    return p.startsWith('/tanks') || p.startsWith('/tankhunt') || p.startsWith('/wstanks');
+  }
+
+  function dispatchGameKey(type, key, code, keyCode) {
+    const init = { key, code, keyCode, which: keyCode, bubbles: true, cancelable: true };
+    try {
+      const ev1 = new KeyboardEvent(type, init);
+      Object.defineProperty(ev1, 'keyCode', { get: () => keyCode });
+      Object.defineProperty(ev1, 'which', { get: () => keyCode });
+      window.dispatchEvent(ev1);
+      const ev2 = new KeyboardEvent(type, init);
+      Object.defineProperty(ev2, 'keyCode', { get: () => keyCode });
+      Object.defineProperty(ev2, 'which', { get: () => keyCode });
+      document.dispatchEvent(ev2);
+    } catch {}
+  }
+
+  function mountTouchPad() {
+    if (document.querySelector('.pb-touch-pad')) return null;
+    const pad = document.createElement('div');
+    pad.className = 'pb-touch-pad';
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    pad.hidden = !isTouch;
+    pad.innerHTML = `
+      <div class="pb-dpad">
+        <div></div>
+        <button type="button" class="pb-tbtn" data-dir="up">▲</button>
+        <div></div>
+        <button type="button" class="pb-tbtn" data-dir="left">◀</button>
+        <div></div>
+        <button type="button" class="pb-tbtn" data-dir="right">▶</button>
+        <div></div>
+        <button type="button" class="pb-tbtn" data-dir="down">▼</button>
+        <div></div>
+      </div>
+      <button type="button" class="pb-fire-btn">🔥 TŰZ</button>
+    `;
+
+    const DIR_KEYS = {
+      up: [['ArrowUp', 'ArrowUp', 38], ['w', 'KeyW', 87]],
+      down: [['ArrowDown', 'ArrowDown', 40], ['s', 'KeyS', 83]],
+      left: [['ArrowLeft', 'ArrowLeft', 37], ['a', 'KeyA', 65]],
+      right: [['ArrowRight', 'ArrowRight', 39], ['d', 'KeyD', 68]]
+    };
+
+    pad.querySelectorAll('.pb-tbtn[data-dir]').forEach(btn => {
+      const keys = DIR_KEYS[btn.dataset.dir];
+      const press = e => {
+        e.preventDefault();
+        btn.classList.add('active');
+        keys.forEach(([k, c, kc]) => dispatchGameKey('keydown', k, c, kc));
+      };
+      const release = e => {
+        e.preventDefault();
+        btn.classList.remove('active');
+        keys.forEach(([k, c, kc]) => dispatchGameKey('keyup', k, c, kc));
+      };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    });
+
+    const fireBtn = pad.querySelector('.pb-fire-btn');
+    const fireDown = e => {
+      e.preventDefault();
+      fireBtn.classList.add('active');
+      dispatchGameKey('keydown', ' ', 'Space', 32);
+      dispatchGameKey('keydown', 's', 'KeyS', 83);
+      const cvs = document.querySelector('canvas');
+      if (cvs) cvs.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    };
+    const fireUp = e => {
+      e.preventDefault();
+      fireBtn.classList.remove('active');
+      dispatchGameKey('keyup', ' ', 'Space', 32);
+      dispatchGameKey('keyup', 's', 'KeyS', 83);
+      const cvs = document.querySelector('canvas');
+      if (cvs) cvs.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+    };
+    fireBtn.addEventListener('pointerdown', fireDown);
+    fireBtn.addEventListener('pointerup', fireUp);
+    fireBtn.addEventListener('pointercancel', fireUp);
+
+    document.body.appendChild(pad);
+    return pad;
+  }
+
   function injectBar() {
     if (document.querySelector('.pb-embed-bar')) return;
+    const arcade = isArcadeGame();
+    const pad = arcade ? mountTouchPad() : null;
     const bar = document.createElement('div');
     bar.className = 'pb-embed-bar';
     bar.innerHTML = `
       <a href="/" class="pb-embed-btn">← Főmenü</a>
       <span class="pb-embed-brand">🥂 PARTYBOX</span>
       <button type="button" class="pb-embed-pill pb-embed-lb" title="Játék ranglistája">🏆 Ranglista</button>
+      ${arcade ? '<button type="button" class="pb-embed-pill pb-embed-pad" title="Érintőgombok">🎮 Gombok</button>' : ''}
       <button type="button" class="pb-embed-pill pb-embed-fs" title="Teljes képernyő">⛶</button>
     `;
+    const padBtn = bar.querySelector('.pb-embed-pad');
+    if (padBtn && pad) {
+      padBtn.onclick = () => { pad.hidden = !pad.hidden; };
+    }
     const lbBtn = bar.querySelector('.pb-embed-lb');
     if (lbBtn) lbBtn.onclick = openLbModal;
     const fsBtn = bar.querySelector('.pb-embed-fs');
