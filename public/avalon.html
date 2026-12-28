@@ -114,6 +114,9 @@
         if (!res.ok) $('err').textContent = res.error;
       });
     };
+    if (new URLSearchParams(location.search).get('mode') === 'solo') {
+      socket.once('connect', () => setTimeout(() => $('btn-solo')?.click(), 120));
+    }
 
     socket.on('state', s => {
       state = s;

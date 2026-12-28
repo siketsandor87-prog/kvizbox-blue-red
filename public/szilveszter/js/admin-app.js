@@ -589,10 +589,10 @@ function renderSystemTab() {
       </div>
     </div>
     <div class="glass-panel" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
-      <h3 style="color:#38BDF8;">🚀 Gyorsindító Központok</h3>
+      <h3 style="color:#38BDF8;">📺 Admin TV + Telefonos Indító Központok</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="/opl/" class="btn btn-sm btn-gold" style="text-decoration:none;">🎮 PartyBox Aréna (16 játék)</a>
-        <a href="/torpedo.html" class="btn btn-sm" style="text-decoration:none;">🚢 Csapat-Torpedó</a>
+        <a href="/opl/" class="btn btn-sm btn-gold" style="text-decoration:none;">🎮 PartyBox Aréna TV (16 játék)</a>
+        <a href="/torpedo.html?mode=tv" class="btn btn-sm btn-cyan" style="text-decoration:none;">🚢 Csapat-Torpedó TV (2–20 fő)</a>
         <a href="/avalon.html" class="btn btn-sm" style="text-decoration:none;">🏰 Avalon Online</a>
         <a href="/coup.html" class="btn btn-sm" style="text-decoration:none;">👑 Árulás (Coup)</a>
         <a href="/codenames.html" class="btn btn-sm" style="text-decoration:none;">🕵️ Fedőnevek</a>

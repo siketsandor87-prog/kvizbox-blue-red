@@ -168,10 +168,14 @@
   el('tp-join-blue').addEventListener('click', () => socket.emit('torpedo:switch_team', { team: 'blue' }));
   el('tp-join-red').addEventListener('click', () => socket.emit('torpedo:switch_team', { team: 'red' }));
   el('tp-add-bots').addEventListener('click', () => socket.emit('torpedo:add_bots', { count: 4 }));
+  el('tp-shuffle-teams')?.addEventListener('click', () => socket.emit('torpedo:shuffle_teams'));
   el('tp-start-btn').addEventListener('click', () => socket.emit('torpedo:start', null, (res) => {
     if (!res?.ok && res?.error) alert(res.error);
   }));
   backLobbyBtn.addEventListener('click', () => socket.emit('torpedo:restart'));
+
+  const urlMode = new URLSearchParams(window.location.search).get('mode');
+  let urlModeHandled = false;
 
   [setAimEl, setShipsEl, setGridEl].forEach(sel => {
     sel.addEventListener('change', () => {
@@ -186,6 +190,17 @@
         setAimEl.value = String(res.settings.aimSeconds || 10);
         setShipsEl.value = String(res.settings.minShips || 5);
         setGridEl.value = String(res.settings.gridSize || 'auto');
+      }
+      if (!urlModeHandled && (urlMode === 'solo' || urlMode === 'tv')) {
+        urlModeHandled = true;
+        if (urlMode === 'solo') {
+          socket.emit('torpedo:create', { name: nameInput.value.trim() || 'Parancsnok', settings: readSettings(), isTv: false }, (cRes) => {
+            if (!cRes?.ok) return;
+            socket.emit('torpedo:add_bots', { count: 9 }, () => socket.emit('torpedo:start'));
+          });
+        } else if (urlMode === 'tv') {
+          socket.emit('torpedo:create', { name: 'TV Főképernyő', settings: readSettings(), isTv: true });
+        }
       }
     });
   });

@@ -44539,6 +44539,9 @@ var RoundTimerService = class {
         roomCount += 1;
         let roomChanged = this.playerManager.expireDisconnectedPlayers(room);
         let restartedReadyRound = false;
+        if (this.botTickCounter % 4 === 0 && room.currentRound?.phase === "playing") {
+          this.tickFastBots(room);
+        }
         if (this.botTickCounter % 25 === 0 && room.currentRound?.phase === "playing") {
           this.tickBots(room);
         }
@@ -44597,6 +44600,116 @@ var RoundTimerService = class {
     clearInterval(this.intervalHandle);
     this.intervalHandle = null;
   }
+  tickFastBots(room) {
+    const round = room.currentRound;
+    if (!round || round.phase !== "playing")
+      return;
+    const bots = [...room.players.values()].filter((p) => p.isBot);
+    if (bots.length === 0)
+      return;
+    const st = round.state;
+    if (!st)
+      return;
+    for (let i = 0; i < bots.length; i++) {
+      const bot = bots[i];
+      try {
+        if (round.gameId === "air-hockey" && st.paddles?.[bot.id]) {
+          const pad = st.paddles[bot.id];
+          const w = Number(st.arenaWidth || 1e3);
+          const isLeft = st.leftPlayerId === bot.id;
+          const homeX = isLeft ? w * 0.16 : w * 0.84;
+          const puckOnMyHalf = isLeft ? st.puckX < w * 0.52 : st.puckX > w * 0.48;
+          const targetX = puckOnMyHalf ? st.puckX + (isLeft ? -26 : 26) : homeX;
+          const targetY = st.puckY;
+          const dx = targetX - pad.x;
+          const dy = targetY - pad.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          this.gameRuntime.handleInput(room, {
+            playerId: bot.id,
+            input: { type: "move", moveX: Math.max(-1, Math.min(1, dx / Math.max(25, dist))), moveY: Math.max(-1, Math.min(1, dy / Math.max(25, dist))) }
+          });
+        } else if (round.gameId === "light-trails" && st.players?.[bot.id]) {
+          const drv = st.players[bot.id];
+          if (!drv.alive)
+            continue;
+          const inset = Number(st.inset || 0);
+          const w = Number(st.arenaWidth || 1200);
+          const h = Number(st.arenaHeight || 720);
+          const look = 95;
+          const fx = drv.x + Math.cos(drv.angleRad) * look;
+          const fy = drv.y + Math.sin(drv.angleRad) * look;
+          const margin = 48 + inset;
+          const nearWall = fx < margin || fx > w - margin || fy < margin || fy > h - margin;
+          if (nearWall) {
+            const leftX = drv.x + Math.cos(drv.angleRad - 0.7) * look;
+            const leftY = drv.y + Math.sin(drv.angleRad - 0.7) * look;
+            const leftSafe = leftX >= margin && leftX <= w - margin && leftY >= margin && leftY <= h - margin;
+            this.gameRuntime.handleInput(room, {
+              playerId: bot.id,
+              input: { type: "turn", direction: leftSafe ? "left" : "right", active: true }
+            });
+          } else {
+            const wander = Math.sin(Date.now() / 900 + i * 2.1);
+            this.gameRuntime.handleInput(room, {
+              playerId: bot.id,
+              input: { type: "turn", direction: wander > 0 ? "left" : "right", active: Math.abs(wander) > 0.78 }
+            });
+          }
+        } else if (round.gameId === "arena-survivor" && Array.isArray(st.players)) {
+          const me = st.players.find((p) => p.playerId === bot.id);
+          if (!me || !me.alive)
+            continue;
+          let nearestEnemy = null;
+          let minEnemyDist = Infinity;
+          for (const e of st.enemies || []) {
+            if (!e.alive)
+              continue;
+            const d = Math.hypot(e.x - me.x, e.y - me.y);
+            if (d < minEnemyDist) {
+              minEnemyDist = d;
+              nearestEnemy = e;
+            }
+          }
+          if (nearestEnemy && minEnemyDist < 105) {
+            const dx = me.x - nearestEnemy.x;
+            const dy = me.y - nearestEnemy.y;
+            const d = Math.hypot(dx, dy) || 1;
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "move", moveX: dx / d, moveY: dy / d } });
+            if ((me.dashCooldownRemainingMs ?? 0) <= 0 && minEnemyDist < 75) {
+              this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "dash" } });
+            }
+          } else {
+            let target = null;
+            let bestDist = Infinity;
+            for (const pu of st.pickups || []) {
+              const d = Math.hypot(pu.x - me.x, pu.y - me.y);
+              const bonus = pu.kind === "material" || pu.kind === "health" ? 1 : 0.4;
+              if (d * bonus < bestDist) {
+                bestDist = d * bonus;
+                target = pu;
+              }
+            }
+            if (target) {
+              const dx = target.x - me.x;
+              const dy = target.y - me.y;
+              const d = Math.hypot(dx, dy) || 1;
+              this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "move", moveX: dx / d, moveY: dy / d } });
+            } else {
+              const ang = Date.now() / 1200 + i * 1.7;
+              this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "move", moveX: Math.cos(ang) * 0.7, moveY: Math.sin(ang) * 0.7 } });
+            }
+          }
+        } else if (round.gameId === "drift-racer") {
+          const steer = Math.sin(Date.now() / 1100 + i * 1.4) * 0.45;
+          this.gameRuntime.handleInput(room, {
+            playerId: bot.id,
+            input: { type: "drive", steering: steer, throttle: true, brake: false, drift: Math.abs(steer) > 0.35, boost: this.botTickCounter % 40 === 0, fire: this.botTickCounter % 60 === 0 }
+          });
+        }
+      } catch {
+      }
+    }
+  }
   tickBots(room) {
     const round = room.currentRound;
     if (!round || round.phase !== "playing")
@@ -44604,18 +44717,48 @@ var RoundTimerService = class {
     const bots = [...room.players.values()].filter((p) => p.isBot);
     if (bots.length === 0)
       return;
-    const phase2 = Math.sin(Date.now() / 650);
+    const st = round.state;
+    if (!st)
+      return;
     for (let i = 0; i < bots.length; i++) {
       const bot = bots[i];
       try {
-        const s = Math.sin(Date.now() / 600 + i * 1.7);
-        const c = Math.cos(Date.now() / 700 + i * 1.3);
-        if (round.gameId === "air-hockey") {
-          this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "move", moveX: s * 0.7, moveY: c * 0.4 } });
-        } else if (round.gameId === "light-trails") {
-          this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "turn", direction: phase2 > 0.3 ? "left" : phase2 < -0.3 ? "right" : "straight", active: Math.abs(phase2) > 0.3 } });
-        } else if (round.gameId === "arena-survivor") {
-          this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "move", moveX: s * 0.5, moveY: c * 0.5 } });
+        if (round.gameId === "imposter") {
+          if (st.stage === "avatar" && !st.avatars?.[bot.id]) {
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "imposter:skip_avatar", roundId: st.roundId } });
+          } else if (st.stage === "clues" && st.clueOrder?.[st.currentTurnIndex] === bot.id) {
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "submit_clue", roundId: st.roundId, turnIndex: st.currentTurnIndex } });
+          } else if (st.stage === "voting" && !st.votes?.[bot.id]) {
+            const others = [...room.players.values()].filter((p) => p.id !== bot.id);
+            if (others.length > 0) {
+              const pick = others[Math.floor(Math.random() * others.length)];
+              this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "vote_player", roundId: st.roundId, suspectPlayerId: pick.id } });
+            }
+          }
+        } else if (round.gameId === "pantomime") {
+          if (st.actorPlayerId === bot.id && st.stage === "ready") {
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "pantomime:reveal", roundId: st.roundId, turnNumber: st.turnNumber, wordToken: st.wordToken } });
+          } else if (st.actorPlayerId === bot.id && st.stage === "review") {
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "pantomime:continue", roundId: st.roundId, turnNumber: st.turnNumber, wordToken: st.wordToken } });
+          }
+        } else if (round.gameId === "studenten-activity") {
+          if (st.actorId === bot.id && st.stage === "ready") {
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "activity:reveal", roundId: st.roundId, turn: st.turn, token: st.token } });
+          } else if (st.actorId === bot.id && st.stage === "review") {
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "activity:continue", roundId: st.roundId, turn: st.turn, token: st.token } });
+          }
+        } else if (round.gameId === "chaos-kommando" && st.activePlayerId === bot.id && st.turnPhase === "aiming") {
+          const me = (st.players || []).find((p) => p.playerId === bot.id)?.units?.find((u) => u.id === st.activeUnitId);
+          const enemies = (st.players || []).filter((p) => p.playerId !== bot.id).flatMap((p) => p.units || []).filter((u) => u.alive);
+          if (me && enemies.length > 0) {
+            const target = enemies[0];
+            const dx = target.x - me.x;
+            const dy = target.y - me.y - 80;
+            const len = Math.hypot(dx, dy) || 1;
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "aim", aimX: dx / len, aimY: dy / len } });
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "fire:start" } });
+            this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "fire:release", power: 0.72 } });
+          }
         }
       } catch {
       }
@@ -45878,6 +46021,29 @@ function registerSocketHandlers({ io, roomManager, playerManager, reconnectServi
       roomManager.touch(room);
       stateBroadcaster.broadcastRoomState(room);
       stateBroadcaster.broadcastScoreboard(room);
+      ack?.({ ok: true, data: { room: stateBroadcaster.createRoomSnapshot(room) } });
+    });
+    on("room:shuffle-teams", (payload, ack) => {
+      const room = roomManager.getRoom(payload.roomCode);
+      if (!room) {
+        ack?.(ackError("Raum nicht gefunden."));
+        return;
+      }
+      const players = [...room.players.values()];
+      for (let i = players.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [players[i], players[j]] = [players[j], players[i]];
+      }
+      const gameId = room.selectedGameId ?? "buzzwort";
+      players.forEach((p, idx) => {
+        const team = idx % 2 === 0 ? "team1" : "team2";
+        p.setupSelectionsByGameId[gameId] = {
+          ...p.setupSelectionsByGameId[gameId],
+          team
+        };
+      });
+      roomManager.touch(room);
+      stateBroadcaster.broadcastRoomState(room);
       ack?.({ ok: true, data: { room: stateBroadcaster.createRoomSnapshot(room) } });
     });
     on("player:ready", (payload) => {

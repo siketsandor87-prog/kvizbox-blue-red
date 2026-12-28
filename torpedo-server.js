@@ -526,6 +526,20 @@ function attachTorpedoServer(app, io, { verifyAdminReq, submitLeaderboardScore }
       cb?.({ ok: true });
     });
 
+    socket.on('torpedo:shuffle_teams', (_, cb) => {
+      const room = rooms.get(socket.data.roomCode);
+      if (!room || room.phase !== 'lobby') return cb?.({ ok: false });
+      for (let i = room.players.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [room.players[i], room.players[j]] = [room.players[j], room.players[i]];
+      }
+      room.players.forEach((p, idx) => {
+        p.team = idx % 2 === 0 ? 'blue' : 'red';
+      });
+      broadcastRoom(room);
+      cb?.({ ok: true });
+    });
+
     socket.on('torpedo:update_settings', (patch = {}, cb) => {
       const room = rooms.get(socket.data.roomCode);
       if (!room || room.phase !== 'lobby') return cb?.({ ok: false });
