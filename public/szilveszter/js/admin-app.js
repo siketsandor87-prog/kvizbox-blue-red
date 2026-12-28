@@ -469,6 +469,29 @@ function renderLeaderboardsTab() {
     </div>
   `;
   bindTabBar();
+  fetch('/api/torpedo/settings').then(r => r.json()).then(d => {
+    if (d?.ok && d.settings) {
+      const aimEl = rightEl.querySelector('#adm-tp-aim');
+      const shipsEl = rightEl.querySelector('#adm-tp-ships');
+      const gridEl = rightEl.querySelector('#adm-tp-grid');
+      if (aimEl) aimEl.value = String(d.settings.aimSeconds ?? 10);
+      if (shipsEl) shipsEl.value = String(d.settings.minShips ?? 5);
+      if (gridEl) gridEl.value = String(d.settings.gridSize ?? 'auto');
+    }
+  }).catch(() => {});
+  rightEl.querySelector('#adm-tp-save')?.addEventListener('click', async () => {
+    const aimSeconds = Number(rightEl.querySelector('#adm-tp-aim')?.value) || 10;
+    const minShips = Number(rightEl.querySelector('#adm-tp-ships')?.value) || 5;
+    const gridSize = rightEl.querySelector('#adm-tp-grid')?.value || 'auto';
+    const r = await fetch('/api/torpedo/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+      body: JSON.stringify({ aimSeconds, minShips, gridSize })
+    });
+    const d = await r.json().catch(() => null);
+    if (d?.ok) showToast('🚢 Csapat-Torpedó beállítások mentve!');
+    else showToast(d?.error || 'Mentési hiba!');
+  });
 
   rightEl.querySelector('#adm-lb-game').onchange = (e) => {
     selectedLbGameId = e.target.value;
@@ -546,9 +569,30 @@ function renderSystemTab() {
       </div>
     </div>
     <div class="glass-panel" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <h3 style="color:#38BDF8;">🚢 Csapat-Torpedó Alapbeállítások (2–20 fő)</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <label style="font-size:0.85rem;">Célzási idő (mp):
+          <input id="adm-tp-aim" type="number" min="5" max="30" value="10" style="width:70px;padding:6px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;" />
+        </label>
+        <label style="font-size:0.85rem;">Min. hajó/csapat:
+          <input id="adm-tp-ships" type="number" min="5" max="12" value="5" style="width:70px;padding:6px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;" />
+        </label>
+        <label style="font-size:0.85rem;">Rácsméret:
+          <select id="adm-tp-grid" style="padding:6px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;">
+            <option value="auto">Automatikus</option>
+            <option value="10">10×10</option>
+            <option value="12">12×12</option>
+            <option value="14">14×14</option>
+          </select>
+        </label>
+        <button id="adm-tp-save" type="button" class="btn btn-sm btn-gold">💾 Mentés</button>
+      </div>
+    </div>
+    <div class="glass-panel" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
       <h3 style="color:#38BDF8;">🚀 Gyorsindító Központok</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <a href="/opl/" class="btn btn-sm btn-gold" style="text-decoration:none;">🎮 PartyBox Aréna (16 játék)</a>
+        <a href="/torpedo.html" class="btn btn-sm" style="text-decoration:none;">🚢 Csapat-Torpedó</a>
         <a href="/avalon.html" class="btn btn-sm" style="text-decoration:none;">🏰 Avalon Online</a>
         <a href="/coup.html" class="btn btn-sm" style="text-decoration:none;">👑 Árulás (Coup)</a>
         <a href="/codenames.html" class="btn btn-sm" style="text-decoration:none;">🕵️ Fedőnevek</a>
@@ -558,6 +602,29 @@ function renderSystemTab() {
     </div>
   `;
   bindTabBar();
+  fetch('/api/torpedo/settings').then(r => r.json()).then(d => {
+    if (d?.ok && d.settings) {
+      const aimEl = rightEl.querySelector('#adm-tp-aim');
+      const shipsEl = rightEl.querySelector('#adm-tp-ships');
+      const gridEl = rightEl.querySelector('#adm-tp-grid');
+      if (aimEl) aimEl.value = String(d.settings.aimSeconds ?? 10);
+      if (shipsEl) shipsEl.value = String(d.settings.minShips ?? 5);
+      if (gridEl) gridEl.value = String(d.settings.gridSize ?? 'auto');
+    }
+  }).catch(() => {});
+  rightEl.querySelector('#adm-tp-save')?.addEventListener('click', async () => {
+    const aimSeconds = Number(rightEl.querySelector('#adm-tp-aim')?.value) || 10;
+    const minShips = Number(rightEl.querySelector('#adm-tp-ships')?.value) || 5;
+    const gridSize = rightEl.querySelector('#adm-tp-grid')?.value || 'auto';
+    const r = await fetch('/api/torpedo/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+      body: JSON.stringify({ aimSeconds, minShips, gridSize })
+    });
+    const d = await r.json().catch(() => null);
+    if (d?.ok) showToast('🚢 Csapat-Torpedó beállítások mentve!');
+    else showToast(d?.error || 'Mentési hiba!');
+  });
   rightEl.querySelectorAll('.adm-theme-btn').forEach(b => {
     b.onclick = () => {
       applyTheme(b.dataset.tid);
@@ -611,6 +678,29 @@ function renderRight(state) {
     rightEl.querySelector('#adm-skip').onclick = () => emit('gm_action', { type: 'skip_question' });
     rightEl.querySelector('#adm-stop').onclick = () => emit('gm_action', { type: 'back_to_lobby' });
     bindTabBar();
+  fetch('/api/torpedo/settings').then(r => r.json()).then(d => {
+    if (d?.ok && d.settings) {
+      const aimEl = rightEl.querySelector('#adm-tp-aim');
+      const shipsEl = rightEl.querySelector('#adm-tp-ships');
+      const gridEl = rightEl.querySelector('#adm-tp-grid');
+      if (aimEl) aimEl.value = String(d.settings.aimSeconds ?? 10);
+      if (shipsEl) shipsEl.value = String(d.settings.minShips ?? 5);
+      if (gridEl) gridEl.value = String(d.settings.gridSize ?? 'auto');
+    }
+  }).catch(() => {});
+  rightEl.querySelector('#adm-tp-save')?.addEventListener('click', async () => {
+    const aimSeconds = Number(rightEl.querySelector('#adm-tp-aim')?.value) || 10;
+    const minShips = Number(rightEl.querySelector('#adm-tp-ships')?.value) || 5;
+    const gridSize = rightEl.querySelector('#adm-tp-grid')?.value || 'auto';
+    const r = await fetch('/api/torpedo/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+      body: JSON.stringify({ aimSeconds, minShips, gridSize })
+    });
+    const d = await r.json().catch(() => null);
+    if (d?.ok) showToast('🚢 Csapat-Torpedó beállítások mentve!');
+    else showToast(d?.error || 'Mentési hiba!');
+  });
     return;
   }
 
@@ -662,4 +752,27 @@ function renderRight(state) {
     emit('gm_action', { type: 'select_game', gameId: selectedGameId, options });
   };
   bindTabBar();
+  fetch('/api/torpedo/settings').then(r => r.json()).then(d => {
+    if (d?.ok && d.settings) {
+      const aimEl = rightEl.querySelector('#adm-tp-aim');
+      const shipsEl = rightEl.querySelector('#adm-tp-ships');
+      const gridEl = rightEl.querySelector('#adm-tp-grid');
+      if (aimEl) aimEl.value = String(d.settings.aimSeconds ?? 10);
+      if (shipsEl) shipsEl.value = String(d.settings.minShips ?? 5);
+      if (gridEl) gridEl.value = String(d.settings.gridSize ?? 'auto');
+    }
+  }).catch(() => {});
+  rightEl.querySelector('#adm-tp-save')?.addEventListener('click', async () => {
+    const aimSeconds = Number(rightEl.querySelector('#adm-tp-aim')?.value) || 10;
+    const minShips = Number(rightEl.querySelector('#adm-tp-ships')?.value) || 5;
+    const gridSize = rightEl.querySelector('#adm-tp-grid')?.value || 'auto';
+    const r = await fetch('/api/torpedo/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+      body: JSON.stringify({ aimSeconds, minShips, gridSize })
+    });
+    const d = await r.json().catch(() => null);
+    if (d?.ok) showToast('🚢 Csapat-Torpedó beállítások mentve!');
+    else showToast(d?.error || 'Mentési hiba!');
+  });
 }

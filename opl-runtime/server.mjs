@@ -7131,9 +7131,115 @@ function mayGuess(state, id) {
   const player = state.players.find((p) => p.id === id);
   return Boolean(player && id !== state.actorPlayerId && (state.mode === "solo" || player.teamId === state.actorTeamId));
 }
+var hungarianPantomimeStandard = [
+  "Rep\xFCl\u0151g\xE9p",
+  "Fogmos\xE1s",
+  "Kaktusz",
+  "Egyszarv\xFA",
+  "K\xE1v\xE9f\u0151z\xE9s",
+  "B\xFAv\xE1r",
+  "Lovag",
+  "Hull\xE1mvas\xFAt",
+  "Szak\xE1cs",
+  "Git\xE1roz\xE1s",
+  "H\xF3ember",
+  "Szellem",
+  "Kutya",
+  "Macska",
+  "Elef\xE1nt",
+  "Zsir\xE1f",
+  "Pingvin",
+  "Kenguru",
+  "B\xE9ka",
+  "K\xEDgy\xF3",
+  "Csirke",
+  "Majom",
+  "Pillang\xF3",
+  "R\xE1k",
+  "Krokodil",
+  "L\xF3",
+  "Csiga",
+  "M\xE9h",
+  "C\xE1pa",
+  "Flaming\xF3",
+  "Pizzafut\xE1r",
+  "Balett-t\xE1ncos",
+  "T\u0171zolt\xF3",
+  "Fogorvos",
+  "Fot\xF3s",
+  "Pinc\xE9r",
+  "Fodr\xE1sz",
+  "Karmester",
+  "Kert\xE9sz",
+  "P\xE9k",
+  "Kos\xE1rlabda",
+  "Tenisz",
+  "S\xEDel\xE9s",
+  "\xDAsz\xE1s",
+  "Boksz",
+  "G\xF6rdeszka",
+  "\xCDj\xE1szat",
+  "S\xFAlyemel\xE9s",
+  "Kajakoz\xE1s",
+  "J\xF3ga",
+  "B\u0171v\xE9sz",
+  "Boh\xF3c",
+  "Kal\xF3z",
+  "\u0170rhaj\xF3s",
+  "Detekt\xEDv",
+  "Ninja",
+  "Robot",
+  "Szuperh\u0151s",
+  "V\xE1mp\xEDr",
+  "Zombi",
+  "Eserny\u0151 kinyit\xE1sa",
+  "Palacsinta feldob\xE1sa",
+  "F\xE9nyk\xE9pez\xE9s",
+  "Horg\xE1sz\xE1s",
+  "K\xF6t\xE9lugr\xE1s",
+  "Alv\xE1s",
+  "T\xFCsszent\xE9s",
+  "\xC1s\xEDt\xE1s",
+  "T\xE1ncol\xE1s",
+  "Fut\xE1s"
+];
+var hungarianPantomimeAdult = [
+  "Kokt\xE9lkever\xE9s",
+  "Tequila feles",
+  "Pezsg\u0151bont\xE1s",
+  "S\xF6rpong",
+  "Magassark\xFAban j\xE1r\xE1s",
+  "R\xE9szeg karaoke",
+  "Taxi leint\xE9se",
+  "Titkos cs\xF3k",
+  "Vakrandi",
+  "Sztript\xEDz",
+  "R\xFAdt\xE1nc",
+  "Bilincs",
+  "B\xE9rleti szerz\u0151d\xE9s",
+  "Fizet\xE9semel\xE9s k\xE9r\xE9se",
+  "Gyorshajt\xE1si b\xEDrs\xE1g",
+  "H\xE1zass\xE1gi aj\xE1nlat",
+  "Any\xF3s l\xE1togat\xE1sa",
+  "M\xE1snaposs\xE1g",
+  "Tetov\xE1l\xE1s",
+  "Felf\xFAjt lufi kipukkad\xE1sa"
+];
 function draw(state, context) {
   const language2 = context.language;
-  const pool = terms.filter((term2) => (state.category === "all" || term2.category === state.category) && (language2 === "de" || language2 === "en" || Boolean(translatedTerms[term2.id]?.[language2])));
+  if (language2 === "en") {
+    const huList = state.category === "adult" ? hungarianPantomimeAdult : state.category === "all" ? [...hungarianPantomimeStandard, ...hungarianPantomimeAdult] : hungarianPantomimeStandard;
+    const pool2 = huList.map((label, idx) => ({ id: `hu-${state.category}-${idx}`, label }));
+    let used2 = state.usedTermIds ?? [];
+    let available2 = pool2.filter((item) => !used2.includes(item.id));
+    if (!available2.length) {
+      used2 = [];
+      available2 = [...pool2];
+    }
+    const picked = available2[Math.floor(Math.random() * available2.length)];
+    return { ...state, wordToken: state.wordToken + 1, secretTerm: picked.label, usedTermIds: [...used2, picked.id] };
+  }
+  const pool = terms.filter((term2) => (state.category === "all" || term2.category === state.category) && (language2 === "de" || Boolean(translatedTerms[term2.id]?.[language2])));
   let used = state.usedTermIds ?? [];
   let available = pool.filter((term2) => !used.includes(term2.id));
   if (!available.length) {
@@ -7908,11 +8014,11 @@ var buzzwortText = {
     }
   },
   "en": {
-    "displayName": "Buzzword",
-    "description": "Explain terms against the clock without saying the forbidden words - a watcher is listening.",
-    lobbySetup: setup("Game mode", "Free-for-all", "Teams", "Watcher", "On", "Off", "Time per turn"),
+    "displayName": "Tabu",
+    "description": "Magyar\xE1zd el a sz\xF3t az \xF3ra ellen\xE9ben a tiltott szavak kimond\xE1sa n\xE9lk\xFCl \u2014 egy figyel\u0151 r\xE9sen van!",
+    lobbySetup: setup("J\xE1t\xE9km\xF3d", "Mindenki mindenki ellen", "Csapatok", "Figyel\u0151", "Be", "Ki", "Id\u0151 k\xF6r\xF6nk\xE9nt"),
     "visual": {
-      "eyebrow": "Words"
+      "eyebrow": "Szavak"
     }
   },
   es: {
@@ -8131,110 +8237,106 @@ var buzzwortCardsDe = [
   { id: "de-120", term: "Zwillinge", forbidden: ["zwei", "gleich", "Geschwister", "geboren", "verwechseln"], category: "abstrakt", difficulty: 2 }
 ];
 var buzzwortCardsEn = [
-  { id: "en-001", term: "Pineapple", forbidden: ["fruit", "pizza", "Hawaii", "spiky", "tropical"], category: "essen", difficulty: 1 },
-  { id: "en-002", term: "Traffic light", forbidden: ["red", "green", "street", "car", "stop"], category: "alltag", difficulty: 1 },
-  { id: "en-003", term: "Pharmacy", forbidden: ["medicine", "prescription", "doctor", "sick", "pills"], category: "orte", difficulty: 1 },
-  { id: "en-004", term: "Astronaut", forbidden: ["space", "rocket", "moon", "NASA", "gravity"], category: "beruf", difficulty: 1 },
-  { id: "en-005", term: "Oven", forbidden: ["kitchen", "bake", "cake", "hot", "degrees"], category: "alltag", difficulty: 1 },
-  { id: "en-006", term: "Bathtub", forbidden: ["water", "bath", "soap", "shower", "wash"], category: "alltag", difficulty: 1 },
-  { id: "en-007", term: "Balloon", forbidden: ["air", "blow", "pop", "birthday", "colourful"], category: "alltag", difficulty: 1 },
-  { id: "en-008", term: "Battery", forbidden: ["power", "empty", "charge", "AA", "remote"], category: "technik", difficulty: 2 },
-  { id: "en-009", term: "Library", forbidden: ["book", "quiet", "borrow", "shelf", "read"], category: "orte", difficulty: 1 },
-  { id: "en-010", term: "Beehive", forbidden: ["bee", "honey", "beekeeper", "buzz", "wax"], category: "natur", difficulty: 2 },
-  { id: "en-011", term: "Lightning", forbidden: ["storm", "thunder", "sky", "rain", "flash"], category: "natur", difficulty: 1 },
-  { id: "en-012", term: "Glasses", forbidden: ["see", "eyes", "nose", "lens", "optician"], category: "alltag", difficulty: 1 },
-  { id: "en-013", term: "Paper clip", forbidden: ["paper", "metal", "together", "desk", "bend"], category: "alltag", difficulty: 2 },
-  { id: "en-014", term: "Campsite", forbidden: ["tent", "holiday", "caravan", "campfire", "sleep"], category: "orte", difficulty: 2 },
-  { id: "en-015", term: "Clown", forbidden: ["circus", "funny", "nose", "makeup", "kids"], category: "kultur", difficulty: 1 },
-  { id: "en-016", term: "Attic", forbidden: ["house", "top", "junk", "stairs", "dust"], category: "orte", difficulty: 2 },
-  { id: "en-017", term: "Dolphin", forbidden: ["sea", "water", "swim", "smart", "fin"], category: "tiere", difficulty: 1 },
-  { id: "en-018", term: "Diamond", forbidden: ["expensive", "ring", "hard", "stone", "sparkle"], category: "alltag", difficulty: 2 },
-  { id: "en-019", term: "Dinosaur", forbidden: ["extinct", "T-Rex", "prehistoric", "museum", "bones"], category: "tiere", difficulty: 1 },
-  { id: "en-020", term: "Squirrel", forbidden: ["tree", "nut", "tail", "forest", "collect"], category: "tiere", difficulty: 1 },
-  { id: "en-021", term: "Iceberg", forbidden: ["Titanic", "water", "cold", "melt", "tip"], category: "natur", difficulty: 2 },
-  { id: "en-022", term: "Elevator", forbidden: ["floor", "button", "up", "building", "stairs"], category: "alltag", difficulty: 1 },
-  { id: "en-023", term: "Fire brigade", forbidden: ["fire", "extinguish", "hose", "emergency", "red"], category: "beruf", difficulty: 1 },
-  { id: "en-024", term: "Flea market", forbidden: ["used", "sell", "stall", "haggle", "cheap"], category: "orte", difficulty: 2 },
-  { id: "en-025", term: "Guitar", forbidden: ["strings", "music", "play", "band", "strum"], category: "kultur", difficulty: 1 },
-  { id: "en-026", term: "Glacier", forbidden: ["ice", "mountain", "melt", "Alps", "cold"], category: "natur", difficulty: 2 },
-  { id: "en-027", term: "Glove", forbidden: ["hand", "finger", "winter", "warm", "wear"], category: "alltag", difficulty: 1 },
-  { id: "en-028", term: "Hammock", forbidden: ["lie", "tree", "swing", "garden", "relax"], category: "alltag", difficulty: 2 },
-  { id: "en-029", term: "Wedding", forbidden: ["marry", "bride", "ring", "church", "dress"], category: "kultur", difficulty: 1 },
-  { id: "en-030", term: "Horseshoe", forbidden: ["horse", "luck", "metal", "blacksmith", "hoof"], category: "kultur", difficulty: 2 },
-  { id: "en-031", term: "Hedgehog", forbidden: ["spines", "garden", "curl", "hibernate", "small"], category: "tiere", difficulty: 1 },
-  { id: "en-032", term: "Juggling", forbidden: ["balls", "circus", "throw", "catch", "hands"], category: "sport", difficulty: 2 },
-  { id: "en-033", term: "Coffee machine", forbidden: ["coffee", "beans", "morning", "kitchen", "brew"], category: "technik", difficulty: 1 },
-  { id: "en-034", term: "Cactus", forbidden: ["desert", "spines", "plant", "water", "pot"], category: "natur", difficulty: 1 },
-  { id: "en-035", term: "Fireplace", forbidden: ["fire", "wood", "warm", "chimney", "living room"], category: "alltag", difficulty: 2 },
-  { id: "en-036", term: "Carousel", forbidden: ["spin", "fair", "horses", "children", "ride"], category: "orte", difficulty: 2 },
-  { id: "en-037", term: "Chewing gum", forbidden: ["chew", "mouth", "stick", "mint", "bubble"], category: "essen", difficulty: 1 },
-  { id: "en-038", term: "Compass", forbidden: ["north", "needle", "direction", "hike", "map"], category: "technik", difficulty: 2 },
-  { id: "en-039", term: "Headphones", forbidden: ["music", "ears", "listen", "cable", "loud"], category: "technik", difficulty: 1 },
-  { id: "en-040", term: "Ambulance", forbidden: ["siren", "paramedic", "accident", "hospital", "emergency"], category: "beruf", difficulty: 1 },
-  { id: "en-041", term: "Fridge", forbidden: ["cold", "kitchen", "food", "door", "milk"], category: "alltag", difficulty: 1 },
-  { id: "en-042", term: "Maze", forbidden: ["path", "lost", "hedge", "exit", "puzzle"], category: "abstrakt", difficulty: 2 },
-  { id: "en-043", term: "Campfire", forbidden: ["wood", "burn", "camping", "marshmallow", "sparks"], category: "natur", difficulty: 2 },
-  { id: "en-044", term: "Avalanche", forbidden: ["snow", "mountain", "danger", "slide", "ski"], category: "natur", difficulty: 2 },
-  { id: "en-045", term: "Lighthouse", forbidden: ["sea", "light", "ship", "coast", "tower"], category: "orte", difficulty: 2 },
-  { id: "en-046", term: "Jam", forbidden: ["bread", "sweet", "jar", "strawberry", "breakfast"], category: "essen", difficulty: 1 },
-  { id: "en-047", term: "Microwave", forbidden: ["reheat", "kitchen", "food", "beep", "spin"], category: "technik", difficulty: 1 },
-  { id: "en-048", term: "Rhinoceros", forbidden: ["horn", "Africa", "thick", "grey", "safari"], category: "tiere", difficulty: 1 },
-  { id: "en-049", term: "Rolling pin", forbidden: ["dough", "roll", "kitchen", "bake", "wood"], category: "alltag", difficulty: 2 },
-  { id: "en-050", term: "Earworm", forbidden: ["song", "head", "melody", "stuck", "music"], category: "abstrakt", difficulty: 3 },
-  { id: "en-051", term: "Origami", forbidden: ["paper", "fold", "Japan", "crane", "art"], category: "kultur", difficulty: 3 },
-  { id: "en-052", term: "Slipper", forbidden: ["foot", "house shoe", "warm", "wear", "home"], category: "alltag", difficulty: 2 },
-  { id: "en-053", term: "Parrot", forbidden: ["bird", "talk", "colourful", "feather", "pirate"], category: "tiere", difficulty: 1 },
-  { id: "en-054", term: "Picnic", forbidden: ["blanket", "meadow", "basket", "eat", "outside"], category: "kultur", difficulty: 1 },
-  { id: "en-055", term: "Penguin", forbidden: ["Antarctica", "black and white", "waddle", "ice", "bird"], category: "tiere", difficulty: 1 },
-  { id: "en-056", term: "Jigsaw puzzle", forbidden: ["pieces", "lay", "picture", "box", "assemble"], category: "kultur", difficulty: 1 },
-  { id: "en-057", term: "Rainbow", forbidden: ["colours", "rain", "sun", "sky", "arc"], category: "natur", difficulty: 1 },
-  { id: "en-058", term: "Zipper", forbidden: ["jacket", "close", "trousers", "teeth", "stuck"], category: "alltag", difficulty: 2 },
-  { id: "en-059", term: "Escalator", forbidden: ["steps", "ride", "mall", "up", "stairs"], category: "technik", difficulty: 2 },
-  { id: "en-060", term: "Backpack", forbidden: ["back", "carry", "school", "strap", "pack"], category: "alltag", difficulty: 1 },
-  { id: "en-061", term: "Sandcastle", forbidden: ["beach", "build", "bucket", "sea", "spade"], category: "orte", difficulty: 2 },
-  { id: "en-062", term: "Swing", forbidden: ["playground", "back and forth", "chain", "sit", "children"], category: "alltag", difficulty: 1 },
-  { id: "en-063", term: "Snowman", forbidden: ["snow", "carrot", "winter", "roll", "ball"], category: "natur", difficulty: 1 },
-  { id: "en-064", term: "Snorkel", forbidden: ["dive", "water", "breathe", "mask", "sea"], category: "sport", difficulty: 2 },
-  { id: "en-065", term: "Soap bubble", forbidden: ["blow", "pop", "round", "children", "float"], category: "alltag", difficulty: 2 },
-  { id: "en-066", term: "Skateboard", forbidden: ["wheels", "ride", "board", "trick", "ramp"], category: "sport", difficulty: 1 },
-  { id: "en-067", term: "Sunburn", forbidden: ["sun", "red", "skin", "cream", "holiday"], category: "natur", difficulty: 2 },
-  { id: "en-068", term: "Mirror", forbidden: ["see", "glass", "bathroom", "reflection", "face"], category: "alltag", difficulty: 1 },
-  { id: "en-069", term: "Vacuum cleaner", forbidden: ["suck", "carpet", "clean", "cable", "loud"], category: "technik", difficulty: 1 },
-  { id: "en-070", term: "Power cut", forbidden: ["light", "dark", "candle", "electricity", "fuse"], category: "abstrakt", difficulty: 3 },
-  { id: "en-071", term: "Torch", forbidden: ["light", "dark", "battery", "shine", "hand"], category: "technik", difficulty: 1 },
-  { id: "en-072", term: "Tattoo", forbidden: ["skin", "needle", "ink", "design", "studio"], category: "kultur", difficulty: 2 },
-  { id: "en-073", term: "Goalkeeper", forbidden: ["football", "goal", "save", "gloves", "ball"], category: "sport", difficulty: 1 },
-  { id: "en-074", term: "Trampoline", forbidden: ["jump", "bounce", "garden", "net", "spring"], category: "sport", difficulty: 1 },
-  { id: "en-075", term: "Safe", forbidden: ["money", "bank", "code", "secure", "heavy"], category: "alltag", difficulty: 2 },
-  { id: "en-076", term: "Submarine", forbidden: ["water", "dive", "sea", "periscope", "ship"], category: "technik", difficulty: 2 },
-  { id: "en-077", term: "Scarecrow", forbidden: ["field", "bird", "straw", "scare", "hat"], category: "natur", difficulty: 3 },
-  { id: "en-078", term: "Waterfall", forbidden: ["water", "fall", "river", "roar", "high"], category: "natur", difficulty: 1 },
-  { id: "en-079", term: "Alarm clock", forbidden: ["time", "ring", "get up", "morning", "bed"], category: "alltag", difficulty: 1 },
-  { id: "en-080", term: "Windmill", forbidden: ["wind", "turn", "Holland", "blades", "flour"], category: "orte", difficulty: 2 },
-  { id: "en-081", term: "Dentist", forbidden: ["teeth", "drill", "practice", "cavity", "mouth"], category: "beruf", difficulty: 1 },
-  { id: "en-082", term: "Rubik's cube", forbidden: ["turn", "colours", "solve", "sides", "puzzle"], category: "kultur", difficulty: 3 },
-  { id: "en-083", term: "Zebra crossing", forbidden: ["street", "cross", "white", "pedestrian", "zebra"], category: "orte", difficulty: 2 },
-  { id: "en-084", term: "Time zone", forbidden: ["clock", "country", "hour", "travel", "difference"], category: "abstrakt", difficulty: 3 },
-  { id: "en-085", term: "Candy floss", forbidden: ["sweet", "fair", "pink", "stick", "sticky"], category: "essen", difficulty: 2 },
-  { id: "en-086", term: "Remote control", forbidden: ["television", "button", "channel", "sofa", "press"], category: "technik", difficulty: 1 },
-  { id: "en-087", term: "Umbrella", forbidden: ["rain", "open", "wet", "handle", "weather"], category: "alltag", difficulty: 1 },
-  { id: "en-088", term: "Fireworks", forbidden: ["New Year", "rocket", "bang", "sky", "colourful"], category: "kultur", difficulty: 1 },
-  { id: "en-089", term: "Rollercoaster", forbidden: ["theme park", "loop", "scream", "rails", "ride"], category: "orte", difficulty: 1 },
-  { id: "en-090", term: "Boomerang", forbidden: ["throw", "return", "Australia", "wood", "curve"], category: "sport", difficulty: 2 },
-  { id: "en-091", term: "Chameleon", forbidden: ["colour", "change", "tongue", "lizard", "camouflage"], category: "tiere", difficulty: 2 },
-  { id: "en-092", term: "Conductor", forbidden: ["orchestra", "baton", "music", "stage", "lead"], category: "beruf", difficulty: 2 },
-  { id: "en-093", term: "Espresso", forbidden: ["coffee", "Italy", "small", "cup", "strong"], category: "essen", difficulty: 2 },
-  { id: "en-094", term: "Fingerprint", forbidden: ["hand", "police", "unique", "pattern", "phone"], category: "abstrakt", difficulty: 3 },
-  { id: "en-095", term: "Goosebumps", forbidden: ["skin", "cold", "fear", "arm", "music"], category: "abstrakt", difficulty: 3 },
-  { id: "en-096", term: "Hot air balloon", forbidden: ["fly", "basket", "air", "colourful", "burner"], category: "technik", difficulty: 2 },
-  { id: "en-097", term: "Ladybird", forbidden: ["dots", "red", "beetle", "luck", "crawl"], category: "tiere", difficulty: 1 },
-  { id: "en-098", term: "Neighbour", forbidden: ["house", "live", "next door", "wall", "greet"], category: "abstrakt", difficulty: 2 },
-  { id: "en-099", term: "Pancake", forbidden: ["batter", "pan", "flip", "sweet", "sugar"], category: "essen", difficulty: 1 },
-  { id: "en-100", term: "Treasure map", forbidden: ["pirate", "cross", "gold", "search", "island"], category: "abstrakt", difficulty: 2 },
-  { id: "en-101", term: "Table tennis", forbidden: ["ball", "bat", "table", "net", "ping pong"], category: "sport", difficulty: 1 },
-  { id: "en-102", term: "Washing line", forbidden: ["laundry", "dry", "peg", "garden", "hang"], category: "alltag", difficulty: 2 },
-  { id: "en-103", term: "Tooth fairy", forbidden: ["tooth", "child", "money", "pillow", "night"], category: "kultur", difficulty: 2 },
-  { id: "en-104", term: "Twins", forbidden: ["two", "same", "siblings", "born", "confuse"], category: "abstrakt", difficulty: 2 }
+  { id: "hu-001", term: "Anan\xE1sz", forbidden: ["gy\xFCm\xF6lcs", "pizza", "Hawaii", "sz\xFAr\xF3s", "tr\xF3pusi"], category: "essen", difficulty: 1 },
+  { id: "hu-002", term: "K\xF6zleked\xE9si l\xE1mpa", forbidden: ["piros", "z\xF6ld", "utca", "aut\xF3", "keresztez\u0151d\xE9s"], category: "alltag", difficulty: 1 },
+  { id: "hu-003", term: "Gy\xF3gyszert\xE1r", forbidden: ["gy\xF3gyszer", "recept", "orvos", "beteg", "tabletta"], category: "orte", difficulty: 1 },
+  { id: "hu-004", term: "\u0170rhaj\xF3s", forbidden: ["\u0171r", "rak\xE9ta", "Hold", "NASA", "s\xFAlytalans\xE1g"], category: "beruf", difficulty: 1 },
+  { id: "hu-005", term: "S\xFCt\u0151", forbidden: ["konyha", "s\xFCt", "torta", "forr\xF3", "fok"], category: "alltag", difficulty: 1 },
+  { id: "hu-006", term: "F\xFCrd\u0151k\xE1d", forbidden: ["v\xEDz", "f\xFCrd\xE9s", "szappan", "zuhany", "hab"], category: "alltag", difficulty: 1 },
+  { id: "hu-007", term: "Lufi", forbidden: ["leveg\u0151", "f\xFAj", "kipukkad", "sz\xFClet\xE9snap", "sz\xEDnes"], category: "alltag", difficulty: 1 },
+  { id: "hu-008", term: "Elem", forbidden: ["\xE1ram", "lemer\xFClt", "t\xF6lt", "t\xE1vir\xE1ny\xEDt\xF3", "energia"], category: "technik", difficulty: 2 },
+  { id: "hu-009", term: "K\xF6nyvt\xE1r", forbidden: ["k\xF6nyv", "csend", "k\xF6lcs\xF6n\xF6z", "polc", "olvas"], category: "orte", difficulty: 1 },
+  { id: "hu-010", term: "M\xE9hkas", forbidden: ["m\xE9h", "m\xE9z", "m\xE9h\xE9sz", "z\xFCmm\xF6g", "l\xE9p"], category: "natur", difficulty: 2 },
+  { id: "hu-011", term: "Vill\xE1m", forbidden: ["vihar", "mennyd\xF6rg\xE9s", "\xE9gbolt", "es\u0151", "f\xE9ny"], category: "natur", difficulty: 1 },
+  { id: "hu-012", term: "Szem\xFCveg", forbidden: ["l\xE1t", "szem", "orr", "lencse", "optikus"], category: "alltag", difficulty: 1 },
+  { id: "hu-013", term: "G\xE9mkapocs", forbidden: ["pap\xEDr", "f\xE9m", "\xF6sszefog", "\xEDr\xF3asztal", "hajl\xEDt"], category: "alltag", difficulty: 2 },
+  { id: "hu-014", term: "Kemping", forbidden: ["s\xE1tor", "nyaral\xE1s", "lak\xF3kocsi", "t\xE1bort\u0171z", "alszik"], category: "orte", difficulty: 2 },
+  { id: "hu-015", term: "Boh\xF3c", forbidden: ["cirkusz", "vicces", "orr", "smink", "gyerekek"], category: "kultur", difficulty: 1 },
+  { id: "hu-016", term: "Padl\xE1s", forbidden: ["h\xE1z", "tet\u0151", "lom", "l\xE9pcs\u0151", "por"], category: "orte", difficulty: 2 },
+  { id: "hu-017", term: "Delfin", forbidden: ["tenger", "v\xEDz", "\xFAszik", "okos", "uszony"], category: "tiere", difficulty: 1 },
+  { id: "hu-018", term: "Gy\xE9m\xE1nt", forbidden: ["dr\xE1ga", "gy\u0171r\u0171", "kem\xE9ny", "k\u0151", "csillog"], category: "alltag", difficulty: 2 },
+  { id: "hu-019", term: "Dinoszaurusz", forbidden: ["kihalt", "T-Rex", "\u0151skor", "m\xFAzeum", "csontok"], category: "tiere", difficulty: 1 },
+  { id: "hu-020", term: "M\xF3kus", forbidden: ["fa", "di\xF3", "farok", "erd\u0151", "gy\u0171jt"], category: "tiere", difficulty: 1 },
+  { id: "hu-021", term: "J\xE9ghegy", forbidden: ["Titanic", "v\xEDz", "hideg", "olvad", "cs\xFAcs"], category: "natur", difficulty: 2 },
+  { id: "hu-022", term: "Lift", forbidden: ["emelet", "gomb", "fel", "\xE9p\xFClet", "l\xE9pcs\u0151"], category: "alltag", difficulty: 1 },
+  { id: "hu-023", term: "T\u0171zolt\xF3s\xE1g", forbidden: ["t\u0171z", "olt", "t\xF6ml\u0151", "szir\xE9na", "piros"], category: "beruf", difficulty: 1 },
+  { id: "hu-024", term: "Bolhapiac", forbidden: ["haszn\xE1lt", "elad", "stand", "alkudozik", "olcs\xF3"], category: "orte", difficulty: 2 },
+  { id: "hu-025", term: "Git\xE1r", forbidden: ["h\xFAr", "zene", "j\xE1tszik", "zenekar", "penget"], category: "kultur", difficulty: 1 },
+  { id: "hu-026", term: "Gleccser", forbidden: ["j\xE9g", "hegy", "olvad", "Alpok", "hideg"], category: "natur", difficulty: 2 },
+  { id: "hu-027", term: "Keszty\u0171", forbidden: ["k\xE9z", "ujj", "t\xE9l", "meleg", "h\xFAz"], category: "alltag", difficulty: 1 },
+  { id: "hu-028", term: "F\xFCgg\u0151\xE1gy", forbidden: ["fekszik", "fa", "hint\xE1zik", "kert", "pihen"], category: "alltag", difficulty: 2 },
+  { id: "hu-029", term: "Esk\xFCv\u0151", forbidden: ["h\xE1zass\xE1g", "menyasszony", "gy\u0171r\u0171", "templom", "ruha"], category: "kultur", difficulty: 1 },
+  { id: "hu-030", term: "Patk\xF3", forbidden: ["l\xF3", "szerencse", "f\xE9m", "kov\xE1cs", "pata"], category: "kultur", difficulty: 2 },
+  { id: "hu-031", term: "S\xFCn", forbidden: ["t\xFCske", "kert", "\xF6sszeg\xF6mb\xF6ly\xF6dik", "t\xE9li \xE1lom", "kicsi"], category: "tiere", difficulty: 1 },
+  { id: "hu-032", term: "Zsongl\u0151rk\xF6d\xE9s", forbidden: ["labda", "cirkusz", "dob", "elkap", "k\xE9z"], category: "sport", difficulty: 2 },
+  { id: "hu-033", term: "K\xE1v\xE9f\u0151z\u0151", forbidden: ["k\xE1v\xE9", "bab", "reggel", "konyha", "f\u0151z"], category: "technik", difficulty: 1 },
+  { id: "hu-034", term: "Kaktusz", forbidden: ["sivatag", "t\xFCske", "n\xF6v\xE9ny", "v\xEDz", "cser\xE9p"], category: "natur", difficulty: 1 },
+  { id: "hu-035", term: "Kandall\xF3", forbidden: ["t\u0171z", "fa", "meleg", "k\xE9m\xE9ny", "nappali"], category: "alltag", difficulty: 2 },
+  { id: "hu-036", term: "K\xF6rhinta", forbidden: ["forog", "vid\xE1mpark", "lovak", "gyerekek", "\xFCl"], category: "orte", difficulty: 2 },
+  { id: "hu-037", term: "R\xE1g\xF3gumi", forbidden: ["r\xE1g", "sz\xE1j", "ragad", "menta", "bubor\xE9k"], category: "essen", difficulty: 1 },
+  { id: "hu-038", term: "Ir\xE1nyt\u0171", forbidden: ["\xE9szak", "t\u0171", "ir\xE1ny", "t\xFAra", "t\xE9rk\xE9p"], category: "technik", difficulty: 2 },
+  { id: "hu-039", term: "Fejhallgat\xF3", forbidden: ["zene", "f\xFCl", "hallgat", "k\xE1bel", "hangos"], category: "technik", difficulty: 1 },
+  { id: "hu-040", term: "Ment\u0151aut\xF3", forbidden: ["szir\xE9na", "orvos", "baleset", "k\xF3rh\xE1z", "v\xE9szhelyzet"], category: "beruf", difficulty: 1 },
+  { id: "hu-041", term: "H\u0171t\u0151szekr\xE9ny", forbidden: ["hideg", "konyha", "\xE9tel", "ajt\xF3", "tej"], category: "alltag", difficulty: 1 },
+  { id: "hu-042", term: "Labirintus", forbidden: ["\xFAt", "elt\xE9ved", "s\xF6v\xE9ny", "kij\xE1rat", "\xFAtveszt\u0151"], category: "abstrakt", difficulty: 2 },
+  { id: "hu-043", term: "T\xE1bort\u0171z", forbidden: ["fa", "\xE9g", "kemping", "szalonna", "szikra"], category: "natur", difficulty: 2 },
+  { id: "hu-044", term: "Lavina", forbidden: ["h\xF3", "hegy", "vesz\xE9ly", "cs\xFAszik", "s\xEDel\xE9s"], category: "natur", difficulty: 2 },
+  { id: "hu-045", term: "Vil\xE1g\xEDt\xF3torony", forbidden: ["tenger", "f\xE9ny", "haj\xF3", "part", "torony"], category: "orte", difficulty: 2 },
+  { id: "hu-046", term: "Lekv\xE1r", forbidden: ["keny\xE9r", "\xE9des", "\xFCveg", "eper", "reggeli"], category: "essen", difficulty: 1 },
+  { id: "hu-047", term: "Mikrohull\xE1m\xFA s\xFCt\u0151", forbidden: ["meleg\xEDt", "konyha", "\xE9tel", "s\xEDpol", "forog"], category: "technik", difficulty: 1 },
+  { id: "hu-048", term: "Orrszarv\xFA", forbidden: ["szarv", "Afrika", "vastag", "sz\xFCrke", "szafari"], category: "tiere", difficulty: 1 },
+  { id: "hu-049", term: "Sodr\xF3fa", forbidden: ["t\xE9szta", "ny\xFAjt", "konyha", "s\xFCt", "fa"], category: "alltag", difficulty: 2 },
+  { id: "hu-050", term: "F\xFClbem\xE1sz\xF3 dallam", forbidden: ["dal", "fej", "dallam", "ragad", "zene"], category: "abstrakt", difficulty: 3 },
+  { id: "hu-051", term: "Origami", forbidden: ["pap\xEDr", "hajtogat", "Jap\xE1n", "daru", "m\u0171v\xE9szet"], category: "kultur", difficulty: 3 },
+  { id: "hu-052", term: "Papucs", forbidden: ["l\xE1b", "otthon", "meleg", "h\xFAz", "cip\u0151"], category: "alltag", difficulty: 2 },
+  { id: "hu-053", term: "Papag\xE1j", forbidden: ["mad\xE1r", "besz\xE9l", "sz\xEDnes", "toll", "kal\xF3z"], category: "tiere", difficulty: 1 },
+  { id: "hu-054", term: "Piknik", forbidden: ["pl\xE9d", "r\xE9t", "kos\xE1r", "eszik", "szabadban"], category: "kultur", difficulty: 1 },
+  { id: "hu-055", term: "Pingvin", forbidden: ["Antarktisz", "fekete-feh\xE9r", "tojog", "j\xE9g", "mad\xE1r"], category: "tiere", difficulty: 1 },
+  { id: "hu-056", term: "Kirak\xF3s", forbidden: ["darabok", "k\xE9p", "doboz", "\xF6sszerak", "puzzle"], category: "kultur", difficulty: 1 },
+  { id: "hu-057", term: "Sziv\xE1rv\xE1ny", forbidden: ["sz\xEDnek", "es\u0151", "nap", "\xE9g", "\xEDv"], category: "natur", difficulty: 1 },
+  { id: "hu-058", term: "Cipz\xE1r", forbidden: ["kab\xE1t", "beh\xFAz", "nadr\xE1g", "fogak", "beakad"], category: "alltag", difficulty: 2 },
+  { id: "hu-059", term: "Mozg\xF3l\xE9pcs\u0151", forbidden: ["l\xE9pcs\u0151", "utazik", "pl\xE1za", "fel", "l\xE9p"], category: "technik", difficulty: 2 },
+  { id: "hu-060", term: "H\xE1tizs\xE1k", forbidden: ["h\xE1t", "visz", "iskola", "p\xE1nt", "pakol"], category: "alltag", difficulty: 1 },
+  { id: "hu-061", term: "Homokv\xE1r", forbidden: ["strand", "\xE9p\xEDt", "v\xF6d\xF6r", "tenger", "lap\xE1t"], category: "orte", difficulty: 2 },
+  { id: "hu-062", term: "Hinta", forbidden: ["j\xE1tsz\xF3t\xE9r", "el\u0151re-h\xE1tra", "l\xE1nc", "\xFCl", "gyerekek"], category: "alltag", difficulty: 1 },
+  { id: "hu-063", term: "H\xF3ember", forbidden: ["h\xF3", "r\xE9pa", "t\xE9l", "gur\xEDt", "g\xF6mb"], category: "natur", difficulty: 1 },
+  { id: "hu-064", term: "B\xFAv\xE1rpipa", forbidden: ["mer\xFCl", "v\xEDz", "l\xE9legzik", "maszk", "tenger"], category: "sport", difficulty: 2 },
+  { id: "hu-065", term: "Szappanbubor\xE9k", forbidden: ["f\xFAj", "kipukkad", "kerek", "gyerekek", "lebeg"], category: "alltag", difficulty: 2 },
+  { id: "hu-066", term: "G\xF6rdeszka", forbidden: ["ker\xE9k", "gurul", "deszka", "tr\xFCkk", "r\xE1mpa"], category: "sport", difficulty: 1 },
+  { id: "hu-067", term: "Le\xE9g\xE9s", forbidden: ["nap", "piros", "b\u0151r", "kr\xE9m", "nyaral\xE1s"], category: "natur", difficulty: 2 },
+  { id: "hu-068", term: "T\xFCk\xF6r", forbidden: ["l\xE1t", "\xFCveg", "f\xFCrd\u0151szoba", "t\xFCk\xF6rk\xE9p", "arc"], category: "alltag", difficulty: 1 },
+  { id: "hu-069", term: "Porsz\xEDv\xF3", forbidden: ["sz\xEDv", "sz\u0151nyeg", "takar\xEDt", "k\xE1bel", "hangos"], category: "technik", difficulty: 1 },
+  { id: "hu-070", term: "\xC1ramsz\xFCnet", forbidden: ["f\xE9ny", "s\xF6t\xE9t", "gyertya", "\xE1ram", "biztos\xEDt\xE9k"], category: "abstrakt", difficulty: 3 },
+  { id: "hu-071", term: "Zsebl\xE1mpa", forbidden: ["f\xE9ny", "s\xF6t\xE9t", "elem", "vil\xE1g\xEDt", "k\xE9z"], category: "technik", difficulty: 1 },
+  { id: "hu-072", term: "Tetov\xE1l\xE1s", forbidden: ["b\u0151r", "t\u0171", "tinta", "minta", "szalon"], category: "kultur", difficulty: 2 },
+  { id: "hu-073", term: "Kapus", forbidden: ["foci", "g\xF3l", "v\xE9d", "keszty\u0171", "labda"], category: "sport", difficulty: 1 },
+  { id: "hu-074", term: "Trambulin", forbidden: ["ugrik", "pattan", "kert", "h\xE1l\xF3", "rug\xF3"], category: "sport", difficulty: 1 },
+  { id: "hu-075", term: "Sz\xE9f", forbidden: ["p\xE9nz", "bank", "k\xF3d", "biztons\xE1g", "neh\xE9z"], category: "alltag", difficulty: 2 },
+  { id: "hu-076", term: "Tengeralattj\xE1r\xF3", forbidden: ["v\xEDz", "mer\xFCl", "tenger", "periszk\xF3p", "haj\xF3"], category: "technik", difficulty: 2 },
+  { id: "hu-077", term: "Mad\xE1rijeszt\u0151", forbidden: ["mez\u0151", "mad\xE1r", "szalma", "ijeszt", "kalap"], category: "natur", difficulty: 3 },
+  { id: "hu-078", term: "V\xEDzes\xE9s", forbidden: ["v\xEDz", "zuhan", "foly\xF3", "moraj", "magas"], category: "natur", difficulty: 1 },
+  { id: "hu-079", term: "\xC9breszt\u0151\xF3ra", forbidden: ["id\u0151", "cs\xF6r\xF6g", "felkel", "reggel", "\xE1gy"], category: "alltag", difficulty: 1 },
+  { id: "hu-080", term: "Sz\xE9lmalom", forbidden: ["sz\xE9l", "forog", "Hollandia", "lap\xE1t", "liszt"], category: "orte", difficulty: 2 },
+  { id: "hu-081", term: "Fogorvos", forbidden: ["fog", "f\xFAr", "rendel\u0151", "lyuk", "sz\xE1j"], category: "beruf", difficulty: 1 },
+  { id: "hu-082", term: "Rubik-kocka", forbidden: ["teker", "sz\xEDnek", "kirak", "oldal", "logika"], category: "kultur", difficulty: 3 },
+  { id: "hu-083", term: "Zebra", forbidden: ["utca", "\xE1tkel", "feh\xE9r", "gyalogos", "cs\xEDkos"], category: "orte", difficulty: 2 },
+  { id: "hu-084", term: "Id\u0151z\xF3na", forbidden: ["\xF3ra", "orsz\xE1g", "utaz\xE1s", "elt\xE9r\xE9s", "\xE1t\xE1ll\xEDt"], category: "abstrakt", difficulty: 3 },
+  { id: "hu-085", term: "Vattacukor", forbidden: ["\xE9des", "b\xFAcs\xFA", "r\xF3zsasz\xEDn", "p\xE1lcika", "ragacsos"], category: "essen", difficulty: 2 },
+  { id: "hu-086", term: "T\xE1vir\xE1ny\xEDt\xF3", forbidden: ["t\xE9v\xE9", "gomb", "csatorna", "kanap\xE9", "nyom"], category: "technik", difficulty: 1 },
+  { id: "hu-087", term: "Eserny\u0151", forbidden: ["es\u0151", "kinyit", "vizes", "ny\xE9l", "id\u0151j\xE1r\xE1s"], category: "alltag", difficulty: 1 },
+  { id: "hu-088", term: "T\u0171zij\xE1t\xE9k", forbidden: ["szilveszter", "rak\xE9ta", "durran", "\xE9g", "sz\xEDnes"], category: "kultur", difficulty: 1 },
+  { id: "hu-089", term: "Hull\xE1mvas\xFAt", forbidden: ["vid\xE1mpark", "hurok", "sikolt", "s\xEDn", "kocsi"], category: "orte", difficulty: 1 },
+  { id: "hu-090", term: "Bumer\xE1ng", forbidden: ["eldob", "visszat\xE9r", "Ausztr\xE1lia", "fa", "\xEDv"], category: "sport", difficulty: 2 },
+  { id: "hu-091", term: "Kam\xE9leon", forbidden: ["sz\xEDn", "v\xE1ltoztat", "nyelv", "gy\xEDk", "rejt\u0151zik"], category: "tiere", difficulty: 2 },
+  { id: "hu-092", term: "Karmester", forbidden: ["zenekar", "p\xE1lca", "zene", "sz\xEDnpad", "vez\xE9nyel"], category: "beruf", difficulty: 2 },
+  { id: "hu-093", term: "Eszpressz\xF3", forbidden: ["k\xE1v\xE9", "Olaszorsz\xE1g", "kicsi", "cs\xE9sze", "er\u0151s"], category: "essen", difficulty: 2 },
+  { id: "hu-094", term: "Ujjlenyomat", forbidden: ["k\xE9z", "rend\u0151rs\xE9g", "egyedi", "minta", "telefon"], category: "abstrakt", difficulty: 3 },
+  { id: "hu-095", term: "Libab\u0151r", forbidden: ["b\u0151r", "hideg", "f\xE9lelem", "kar", "zene"], category: "abstrakt", difficulty: 3 },
+  { id: "hu-096", term: "H\u0151l\xE9gballon", forbidden: ["rep\xFCl", "kos\xE1r", "leveg\u0151", "sz\xEDnes", "\xE9g\u0151"], category: "technik", difficulty: 2 },
+  { id: "hu-097", term: "Katicabog\xE1r", forbidden: ["p\xF6tty\xF6s", "piros", "bog\xE1r", "szerencse", "m\xE1szik"], category: "tiere", difficulty: 1 },
+  { id: "hu-098", term: "Szomsz\xE9d", forbidden: ["h\xE1z", "lakik", "mellette", "fal", "k\xF6sz\xF6n"], category: "abstrakt", difficulty: 2 },
+  { id: "hu-099", term: "Palacsinta", forbidden: ["t\xE9szta", "serpeny\u0151", "feldob", "\xE9des", "lekv\xE1r"], category: "essen", difficulty: 1 },
+  { id: "hu-100", term: "Kincses t\xE9rk\xE9p", forbidden: ["kal\xF3z", "kereszt", "arany", "keres", "sziget"], category: "abstrakt", difficulty: 2 }
 ];
 var buzzwortCardsEs = [
   { id: "de-001", term: "Pi\xF1a", forbidden: ["fruta", "pizza", "Haw\xE1i", "espinosa", "lata"], category: "essen", difficulty: 1 },
@@ -8330,26 +8432,26 @@ var de = {
   finalDuel: (name, points2) => name ? `${name} f\xFChrt mit ${points2} Punkten.` : "Runde vorbei."
 };
 var en = {
-  modeDuel: "Free-for-all",
-  modeTeam: "Team mode",
-  roleExplainer: "Explainer",
-  roleWatcher: "Watcher",
-  roleGuesser: "Guesser",
-  roleBench: "Spectator",
-  team1: "Team 1",
-  team2: "Team 2",
-  unknownPlayer: "Unknown",
-  preparing: "Preparing Buzzword.",
-  getReady: (name) => `${name} is getting ready \u2026`,
-  turnStart: (name, team) => team ? `${team}: ${name} is explaining!` : `${name} is explaining!`,
-  turnStartWithWatcher: (name, watcher, team) => team ? `${team}: ${name} explains, ${watcher} watches the card.` : `${name} explains, ${watcher} watches the card.`,
-  solved: (term, name) => `"${term}" \u2014 ${name} got it!`,
-  skipped: (term) => `"${term}" skipped.`,
-  violation: (term, watcher) => `BUZZ! ${watcher} caught it \u2014 "${term}" is gone.`,
-  turnSummary: (name, solved, violations) => violations > 0 ? `${name}: ${solved} terms, ${violations} forbidden calls.` : `${name}: ${solved} terms solved.`,
-  noCards: "No Buzzword cards available.",
-  finalTeam: (winner, a, b) => winner ? `${winner} wins ${Math.max(a, b)}:${Math.min(a, b)}!` : `Draw ${a}:${b}!`,
-  finalDuel: (name, points2) => name ? `${name} leads with ${points2} points.` : "Round over."
+  modeDuel: "Mindenki mindenki ellen",
+  modeTeam: "Csapatm\xF3d",
+  roleExplainer: "Magyar\xE1z\xF3",
+  roleWatcher: "Figyel\u0151",
+  roleGuesser: "Tal\xE1lgat\xF3",
+  roleBench: "N\xE9z\u0151",
+  team1: "1. Csapat",
+  team2: "2. Csapat",
+  unknownPlayer: "Ismeretlen",
+  preparing: "Tabu el\u0151k\xE9sz\xEDt\xE9se\u2026",
+  getReady: (name) => `${name} k\xE9sz\xFCl\u0151dik\u2026`,
+  turnStart: (name, team) => team ? `${team}: ${name} magyar\xE1z!` : `${name} magyar\xE1z!`,
+  turnStartWithWatcher: (name, watcher, team) => team ? `${team}: ${name} magyar\xE1z, ${watcher} figyeli a k\xE1rty\xE1t.` : `${name} magyar\xE1z, ${watcher} figyeli a k\xE1rty\xE1t.`,
+  solved: (term, name) => `\u201E${term}\u201D \u2014 ${name} eltal\xE1lta!`,
+  skipped: (term) => `\u201E${term}\u201D \xE1tugorva.`,
+  violation: (term, watcher) => `TABU! ${watcher} elkapta \u2014 \u201E${term}\u201D kiesett.`,
+  turnSummary: (name, solved, violations) => violations > 0 ? `${name}: ${solved} sz\xF3, ${violations} tiltott sz\xF3.` : `${name}: ${solved} sz\xF3 kital\xE1lva.`,
+  noCards: "Nincs el\xE9rhet\u0151 Tabu k\xE1rtya.",
+  finalTeam: (winner, a, b) => winner ? `${winner} nyert ${Math.max(a, b)}:${Math.min(a, b)} ar\xE1nyban!` : `D\xF6ntetlen ${a}:${b}!`,
+  finalDuel: (name, points2) => name ? `${name} vezet ${points2} ponttal.` : "K\xF6r v\xE9ge."
 };
 var es = {
   modeDuel: "Todos contra todos",
@@ -10500,21 +10602,21 @@ var newWords = [
   ["Schimpfw\xF6rter", true, "Arschloch/Asshole|Wichser/Wanker|Hurensohn/Son of a bitch|Schlampe/Slut|Mistkerl/Bastard|Drecksack/Dirtbag|Vollidiot/Complete idiot|Trottel/Fool|Depp/Dummy|Bl\xF6dmann/Moron|Kotzbrocken/Jerk|Schwein/Pig|Sackgesicht/Dickhead|Arschgeige/Asshat|Pissnelke/Pisshead|Schei\xDFe/Shit|Verdammt/Damn|Verfickt/Fucking|Leck mich/Kiss my ass|Fick dich/Fuck you|Halt die Fresse/Shut the fuck up|Verpiss dich/Piss off|Bullshit/Bullshit|Klugschei\xDFer/Smartass|Labertasche/Blabbermouth|Schleimschei\xDFer/Sycophant|Arschkriecher/Ass-kisser|Dummschw\xE4tzer/Bullshitter|Maulheld/Blowhard|Flachwichser/Tosser"]
 ];
 var englishCategories = {
-  "Essen": "Food",
-  "Objekt": "Objects",
-  "Ort": "Places",
-  "Tier": "Animals",
-  "Alltag": "Everyday life",
+  "Essen": "\xC9telek",
+  "Objekt": "T\xE1rgyak",
+  "Ort": "Helyek",
+  "Tier": "\xC1llatok",
+  "Alltag": "Mindennapok",
   "Sport": "Sport",
-  "Beruf": "Jobs",
-  "Technik": "Technology",
-  "Natur": "Nature",
-  "Kultur": "Culture",
-  "Nachtleben": "Nightlife",
-  "Beziehungen": "Relationships",
-  "Erwachsenenleben": "Adult life",
-  "Sexualit\xE4t": "Sexuality",
-  "Schimpfw\xF6rter": "Strong language"
+  "Beruf": "Foglalkoz\xE1sok",
+  "Technik": "Technika",
+  "Natur": "Term\xE9szet",
+  "Kultur": "Kult\xFAra",
+  "Nachtleben": "\xC9jszakai \xE9let",
+  "Beziehungen": "Kapcsolatok",
+  "Erwachsenenleben": "Feln\u0151tt \xE9let",
+  "Sexualit\xE4t": "Szexualit\xE1s",
+  "Schimpfw\xF6rter": "Cs\xFAnya szavak"
 };
 var extraCategories = {
   es: { Essen: "Comida", Objekt: "Objeto", Ort: "Lugar", Tier: "Animal", Alltag: "Vida diaria", Sport: "Deporte", Beruf: "Profesi\xF3n", Technik: "Tecnolog\xEDa", Natur: "Naturaleza", Kultur: "Cultura", Nachtleben: "Vida nocturna", Beziehungen: "Relaciones", Erwachsenenleben: "Vida adulta", Sexualit\u00E4t: "Sexualidad", Schimpfw\u00F6rter: "Insultos" },
@@ -10523,10 +10625,28 @@ var extraCategories = {
 };
 var categoryLabel = (category, language2) => language2 === "en" ? englishCategories[category] ?? category : language2 === "de" ? category : extraCategories[language2][category] ?? category;
 var normalize3 = (value) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+var hungarianLegacy = `Hamburger|Szusi|T\xE9szta|Sal\xE1ta|Lasagne|Taco|Rizott\xF3|F\xE1nk|Palacsinta|Croissant|S\xFClt kolb\xE1sz|T\xF6kkr\xE9mleves|Rakott krumpli|M\xFCzli|Sajttorta|Perec|Szendvics|Fagylalt|Omlett|Guacamole|Kulcs|H\xE1tizs\xE1k|Kulacs|Sz\xE9k|L\xE1mpa|P\xE1rna|T\xE1vir\xE1ny\xEDt\xF3|Villanyborotva|B\u0151r\xF6nd|Szem\xFCveg|Termosz|Jegyzetf\xFCzet|Kalap\xE1cs|Csavarh\xFAz\xF3|Te\xE1skanna|Sepr\u0171|Mikrofon|F\xE9nyk\xE9pez\u0151g\xE9p|Sakkt\xE1bla|Sz\xE1mol\xF3g\xE9p|K\xF6nyvt\xE1r|K\xF3rh\xE1z|Iskola|Egyetem|Vas\xFAt\xE1llom\xE1s|Szupermarket|P\xE9ks\xE9g|M\xFAzeum|Stadion|Kemping|Vil\xE1g\xEDt\xF3torony|Kast\xE9ly|\xC1llatkert|Akv\xE1rium|Mozi|Sz\xEDnh\xE1z|Uszoda|V\xE1rosh\xE1za|Piac|Parkol\xF3h\xE1z|Zsir\xE1f|Krokodil|Delfin|Bagoly|R\xF3ka|M\xF3kus|Kenguru|Lajh\xE1r|Pillang\xF3|H\xF3d|Nyest|S\xFCn|Csik\xF3hal|Polip|Rozm\xE1r|L\xE1ma|P\xE1va|Vidra|Kam\xE9leon|Koala|\xC9breszt\u0151\xF3ra|Zuhany|Reggeli|Ing\xE1z\xE1s|H\xE9tv\xE9ge|Bev\xE1s\xE1rl\xF3lista|H\xE1zimunka|K\xE1v\xE9sz\xFCnet|V\xEDzforral\xF3|Vacsora|Szennyeskos\xE1r|Mosogat\xF3g\xE9p|Ablaktiszt\xEDt\xE1s|Szelekt\xEDv hullad\xE9k|Teend\u0151lista|Napt\xE1r|\xD6ntapad\xF3s jegyzet|Eb\xE9dsz\xFCnet|Utaz\xE1si id\u0151|Alv\xE1si rutin|Kos\xE1rlabda|Tenisz|R\xF6plabda|K\xE9zilabda|Ker\xE9kp\xE1roz\xE1s|\xDAsz\xE1s|Fal m\xE1sz\xE1s|G\xF6rdeszka|Sz\xF6rf\xF6z\xE9s|Snowboard|Golf|Dzsudo|Boksz|J\xE9gkorong|Tollaslabda|\xCDj\xE1szat|Triatlon|Sprint|J\xF3ga|Pilates|Tan\xE1r|Pil\xF3ta|Orvos|\xC9p\xEDt\xE9sz|\xDCgyv\xE9d|\xDAjs\xE1g\xEDr\xF3|Programoz\xF3|Tervez\u0151|S\xE9f|Rend\u0151r|Ment\u0151s|Szerel\u0151|Villanyszerel\u0151|Fodr\xE1sz|Fot\xF3s|Gazda|Pszichol\xF3gus|Gy\xF3gyszer\xE9sz|K\xF6nyvel\u0151|Ford\xEDt\xF3|Laptop|Tablet|Router|Dr\xF3n|Bluetooth hangsz\xF3r\xF3|Okos\xF3ra|3D nyomtat\xF3|Konzol|Joystick|Fejhallgat\xF3|Projektor|Pendrive|Powerbank|E-k\xF6nyv olvas\xF3|Szkenner|Eg\xE9r|Billenty\u0171zet|Mikrochip|Napelem|VR szem\xFCveg|V\xEDzes\xE9s|Vulk\xE1n|Gleccser|Sziv\xE1rv\xE1ny|Zivatar|Homokd\u0171ne|Korallz\xE1tony|Lombkorona|Moha|Levendula|Napkelte|Sarki f\xE9ny|Cseppk\u0151barlang|Sziklaszirt|\xC1rap\xE1ly|Homokos part|Ny\xEDrfaerd\u0151|Tengeri f\u0171|K\u0151sz\xE1li kecske|Juharlev\xE9l|Opera|Balett|Reg\xE9ny|K\xF6lt\xE9szet|Graffiti|Szobor|Jazz|Hip-hop|Folkl\xF3r|Fesztiv\xE1l|Jelmez|D\xEDszlet|Film|Fot\xF3z\xE1s|Fazekass\xE1g|Akvarell|Mozaik|Szimf\xF3nia|Mitol\xF3gia|K\xF6z\xE9pkori v\xE1s\xE1r|Pizza|Eserny\u0151|Rep\xFCl\u0151t\xE9r|Pingvin|Fogkefe|Foci|T\u0171zolt\xF3s\xE1g|Okostelefon`.split("|");
+var hungarianNewWords = {
+  Essen: ["Popcorn", "Gofri", "Falafel", "M\xE9z", "Avok\xE1d\xF3", "Gumicukor", "Anan\xE1sz", "Csokol\xE1d\xE9"],
+  Objekt: ["Ir\xE1nyt\u0171", "F\xFCgg\u0151\xE1gy", "Nagy\xEDt\xF3", "Homok\xF3ra", "Szappanbubor\xE9k", "Locsol\xF3kanna", "T\xE1vcs\u0151", "Ugr\xF3k\xF6t\xE9l"],
+  Ort: ["\u0170r\xE1llom\xE1s", "Lombh\xE1z", "Vid\xE1mpark", "Planet\xE1rium", "Hegyi mened\xE9kh\xE1z", "Fagyiz\xF3", "J\xE1tsz\xF3t\xE9r", "Kik\xF6t\u0151"],
+  Tier: ["Axolotl", "Szurik\xE1ta", "Flaming\xF3", "Mos\xF3medve", "Denev\xE9r", "Polip", "Orrszarv\xFA", "Szitak\xF6t\u0151"],
+  Alltag: ["Sz\xFClet\xE9snap", "Zsebp\xE9nz", "Fogmos\xE1s", "Piknik", "B\xFAj\xF3cska", "Meglepet\xE9s", "H\xF3goly\xF3csata", "P\xE1rnacsata"],
+  Sport: ["Trambulin", "V\xEDv\xE1s", "Minigolf", "Evez\xE9s", "Hullahopp", "V\xE1lt\xF3fut\xE1s", "Asztalitenisz", "V\xEDzis\xED"],
+  Beruf: ["\u0170rhaj\xF3s", "\xC1llatgondoz\xF3", "Nyomoz\xF3", "Karmester", "P\xE9k", "Kert\xE9sz", "Sz\xEDn\xE9sz", "Buszsof\u0151r"],
+  Technik: ["Robot", "M\u0171hold", "Mozg\xF3l\xE9pcs\u0151", "T\xE1vcs\u0151", "Vide\xF3j\xE1t\xE9k", "Stopper\xF3ra", "Walkie-talkie", "Robotporsz\xEDv\xF3"],
+  Natur: ["Hull\xF3csillag", "Napraforg\xF3", "J\xE9ghegy", "Fossz\xEDlia", "Kaktusz", "Torn\xE1d\xF3", "K\xF6d", "Kagyl\xF3"],
+  Kultur: ["B\u0171v\xE9sztr\xFCkk", "Cirkusz", "K\xE9preg\xE9ny", "Marionett", "Origami", "\xC1rny\xE9ksz\xEDnh\xE1z", "Karaoke", "Kincses t\xE9rk\xE9p"],
+  Nachtleben: ["Kokt\xE9l", "M\xE1snaposs\xE1g", "Tequila", "Happy Hour", "Kidob\xF3", "Leg\xE9nyb\xFAcs\xFA", "Sztript\xEDzb\xE1r", "S\xF6rpong", "Feles", "Bork\xF3stol\xF3", "Afterparty", "Diszk\xF3", "Iv\xF3s j\xE1t\xE9k", "Pezsg\u0151", "Longdrink", "S\xF6rcsap", "Kocsmat\xFAra", "Ladies Night", "Z\xE1r\xF3ra", "Whisky"],
+  Beziehungen: ["Vakrandi", "Egy\xE9jszak\xE1s kaland", "F\xE9lrel\xE9p\xE9s", "T\xE1rskeres\u0151 app", "Fl\xF6rt", "Szerelmi b\xE1nat", "Ghosting", "\xD3vszer", "N\xE1sz\xE9jszaka", "Bar\xE1ts\xE1g extr\xE1kkal", "F\xE9lt\xE9kenys\xE9g", "Vill\xE1mrandi", "Szak\xEDt\xE1s", "L\xE1nyk\xE9r\xE9s", "Sz\xEDv\xE1snyom", "Expartner", "T\xE1vkapcsolat", "Nyitott kapcsolat", "Cs\xE1b\xEDt\xE1s", "Sexting"],
+  Erwachsenenleben: ["Ad\xF3bevall\xE1s", "B\xE9rleti szerz\u0151d\xE9s", "B\xE9rt\xE1rgyal\xE1s", "Kapuz\xE1r\xE1si p\xE1nik", "V\xE1l\xE1s", "Any\xF3s\xE9k", "T\xFAl\xF3ra", "Hitel", "Ki\xE9g\xE9s", "Biztos\xEDt\xE1s", "Sz\xFCl\u0151i \xE9rtekezlet", "Nyugd\xEDj", "Felmond\xE1s", "Lak\xE1skeres\xE9s", "Szomsz\xE9dvita", "\xDCzleti \xFAt", "H\xE1zass\xE1gi szerz\u0151d\xE9s", "Foly\xF3sz\xE1mlahitel", "Behajt\xE1s", "\xD6r\xF6ks\xE9g"],
+  Sexualit\u00E4t: ["Orgazmus", "Erekci\xF3", "Maszturb\xE1ci\xF3", "Vibr\xE1tor", "Dild\xF3", "S\xEDkos\xEDt\xF3", "An\xE1lis szex", "Or\xE1lis szex", "Fantasztikus \xE9jszaka", "Szerepj\xE1t\xE9k", "H\xE1rmas", "Csoportos szex", "Swinger klub", "F\xE9tis", "BDSM", "K\xF6t\xF6z\xE9s", "Bilincs", "Ostor", "B\u0151r \xE9s latex", "Feh\xE9rnem\u0171", "Csipke", "J\xE1t\xE9kok", "T\xFCk\xF6r a plafonon", "Pezsg\u0151f\xFCrd\u0151", "Massz\xE1zs", "Els\u0151 alkalom", "Gyertyaf\xE9ny", "V\xE1gy", "Szenved\xE9ly", "Cs\xF3k", "Nyelvcs\xF3k", "El\u0151j\xE1t\xE9k", "Ut\xF3j\xE1t\xE9k", "Suttog\xE1s", "Sztript\xEDz", "R\xFAdt\xE1nc", "Feln\u0151tt film", "Erotika", "\xC1gy", "Zuhany alatt", "Kocsi h\xE1ts\xF3 \xFCl\xE9se", "Tengerpart \xE9jjel", "Titkos viszony", "V\xE1gykelt\u0151", "Libid\xF3", "Potencia", "Gyors menet", "Reggeli hanc\xFAr", "F\xE9lhom\xE1ly", "Selyemleped\u0151", "Bek\xF6t\xF6tt szem", "J\xE9gkocka", "Tejsz\xEDnhab", "Eper", "Pezsg\u0151", "Hotel szoba", "Jakuzzi", "Szauna", "V\xE1ratlan cs\xF3k", "\xC9rint\xE9s", "Pillant\xE1s", "B\xF3k", "Lass\xFA t\xE1nc", "\xC9jszakai f\xFCrd\xE9s", "H\xE1l\xF3szoba", "P\xE1rn\xE1k k\xF6zt", "Reggeli \xE1gyban", "Titkos \xFCzenet", "F\xFClbe s\xFAg\xE1s", "\xD6lel\xE9s"],
+  Schimpfw\u00F6rter: ["Idi\xF3ta", "Bunk\xF3", "H\xFClye", "Barom", "Rohad\xE9k", "Szem\xE9tl\xE1da", "Fafej", "Balf\xE9k", "L\xFAzer", "T\xF6kfej", "Mocsok", "Diszn\xF3", "Kret\xE9n", "Ostoba", "B\xE9na", "\xC1tkozott", "Francba", "Fen\xE9be", "Nyikhaj", "Naplop\xF3", "Okostoj\xE1s", "Sz\xE1jh\u0151s", "Nyalig\xE1tor", "Haszonles\u0151", "K\xE9pmutat\xF3", "P\xF6khendi", "Hitetlen", "K\xF3kler", "Kont\xE1r", "Gazember"]
+};
 function getWords(language2, pool) {
   const entries = legacyWords.flatMap((entry, i) => {
     const english2 = englishLegacy[i];
-    const word = language2 === "de" ? entry.word === "Toothbrush" ? "Zahnb\xFCrste" : entry.word : language2 === "en" ? english2 : translatedImposterWord(english2, language2);
+    const word = language2 === "de" ? entry.word === "Toothbrush" ? "Zahnb\xFCrste" : entry.word : language2 === "en" ? hungarianLegacy[i] ?? english2 : translatedImposterWord(english2, language2);
     return word ? [{
       id: normalize3(entry.word),
       category: categoryLabel(entry.category, language2),
@@ -10536,12 +10656,13 @@ function getWords(language2, pool) {
     }] : [];
   });
   for (const [category, adult, pairs] of newWords) {
-    for (const pair of pairs.split("|")) {
+    const huList = hungarianNewWords[category] ?? [];
+    pairs.split("|").forEach((pair, idx) => {
       const [german2, english2] = pair.split("/");
-      const word = language2 === "de" ? german2 : language2 === "en" ? english2 : translatedImposterWord(english2, language2);
+      const word = language2 === "de" ? german2 : language2 === "en" ? huList[idx] ?? english2 : translatedImposterWord(english2, language2);
       if (word)
         entries.push({ id: normalize3(german2), category: categoryLabel(category, language2), word, hints: getWordHints(normalize3(german2), language2), adult });
-    }
+    });
   }
   return entries.filter((entry) => pool === "all" || entry.adult === (pool === "adult"));
 }
@@ -10893,31 +11014,31 @@ var lightTrailsCopy = {
     waiting: "Bereit machen"
   },
   en: {
-    name: "Light Trails",
-    description: "Dodge light trails and survive across three arenas.",
-    arenaLabel: "Arena",
+    name: "F\xE9nycs\xF3va",
+    description: "Ker\xFCld ki a f\xE9nycs\xF3v\xE1kat \xE9s maradj \xE9letben h\xE1rom ar\xE9n\xE1ban!",
+    arenaLabel: "Ar\xE9na",
     arenas: {
-      reactor: ["Reactor", "Two barriers plus phase and boost pickups."],
-      classic: ["Classic", "Open floor with gaps in the trails."],
-      collapse: ["Collapse", "The field shrinks three times. Watch for the new boundary."]
+      reactor: ["Reaktor", "K\xE9t akad\xE1ly, valamint f\xE1zis \xE9s turb\xF3 b\xF3nuszok."],
+      classic: ["Klasszikus", "Ny\xEDlt p\xE1lya r\xE9sekkel a cs\xF3v\xE1kban."],
+      collapse: ["\xD6sszeoml\xE1s", "A p\xE1lya h\xE1romszor zsugorodik! Figyelj az \xFAj hat\xE1rra."]
     },
-    intro: "Hold left or right",
-    steer: "Hold to steer",
-    left: "Left",
-    right: "Right",
-    phase: "Phase \xB7 Cross trails",
-    boost: "Boost \xB7 More speed",
-    alive: "Racing",
-    victory: "Victory",
-    won: (name) => `${name} wins`,
-    solo: "You survived!",
-    draw: "Draw",
-    out: "Eliminated",
-    time: "Time is up \xB7 Draw",
-    crash: { wall: "Hit the boundary", trail: "Hit a trail", head_clash: "Head-on crash", timeout: "Time is up", reactor: "Hit a barrier", collapse: "Outside the arena" },
-    next: "Next round",
-    ready: (count) => `${count} ready`,
-    waiting: "Get ready"
+    intro: "Tartsd a Balra vagy Jobbra gombot",
+    steer: "Tartsd nyomva a korm\xE1nyz\xE1shoz",
+    left: "Balra",
+    right: "Jobbra",
+    phase: "F\xE1zis \xB7 \xC1thalad\xE1s a cs\xF3v\xE1n",
+    boost: "Turb\xF3 \xB7 Gyorsabb halad\xE1s",
+    alive: "Versenyben",
+    victory: "Gy\u0151zelem",
+    won: (name) => `${name} nyert!`,
+    solo: "T\xFAl\xE9lted!",
+    draw: "D\xF6ntetlen",
+    out: "Kiesett",
+    time: "Lej\xE1rt az id\u0151 \xB7 D\xF6ntetlen",
+    crash: { wall: "Falnak \xFCtk\xF6z\xF6tt", trail: "Cs\xF3v\xE1nak \xFCtk\xF6z\xF6tt", head_clash: "Front\xE1lis \xFCtk\xF6z\xE9s", timeout: "Lej\xE1rt az id\u0151", reactor: "Akad\xE1lynak \xFCtk\xF6z\xF6tt", collapse: "P\xE1ly\xE1n k\xEDv\xFCl" },
+    next: "K\xF6vetkez\u0151 k\xF6r",
+    ready: (count) => `${count} k\xE9sz`,
+    waiting: "K\xE9sz\xFClj!"
   },
   es: {
     name: "Estelas de luz",
@@ -11694,27 +11815,27 @@ var driftRacerText = {
     }
   },
   en: {
-    displayName: "Drift Racer",
-    description: "3D splitscreen kart racing with 3-tier drift boosts, jumps, coins and chaotic power-up items.",
+    displayName: "Drift Verseny",
+    description: "3D osztott k\xE9perny\u0151s gokart verseny 3-szint\u0171 drift turb\xF3val, ugrat\xF3kkal, \xE9rm\xE9kkel \xE9s kaotikus t\xE1rgyakkal.",
     lobbySetup: {
-      title: "Kart Race Setup",
-      description: "Pick the circuit, engine class, lap count, item chaos and AI rivals.",
+      title: "Verseny be\xE1ll\xEDt\xE1sok",
+      description: "V\xE1lassz p\xE1ly\xE1t, g\xE9poszt\xE1lyt, k\xF6rsz\xE1mot \xE9s AI ellenfeleket.",
       fields: {
         track: {
-          label: "Circuit",
-          description: "Which 3D circuit to race on.",
+          label: "P\xE1lya",
+          description: "Melyik 3D p\xE1ly\xE1n induljon a futam.",
           options: {
             rotate: {
-              label: "Grand Prix (Rotate)",
-              description: "Automatically rotates to the next circuit each race."
+              label: "Nagyd\xEDj (V\xE1ltakoz\xF3)",
+              description: "Minden futam ut\xE1n automatikusan \xFAj p\xE1lya j\xF6n."
             },
             "sunny-circuit": {
-              label: "Sunny Circuit",
-              description: "Coastal track with beach shortcuts, palms and jump ramps."
+              label: "Napos Part",
+              description: "Tengerparti p\xE1lya p\xE1lmaf\xE1kkal \xE9s ugrat\xF3kkal."
             },
             "lava-foundry": {
-              label: "Lava Foundry",
-              description: "Basalt fortress suspended above molten magma and tight hairpins."
+              label: "L\xE1va \xD6nt\xF6de",
+              description: "Bazalt er\u0151d izz\xF3 l\xE1va felett, \xE9les hajt\u0171kanyarokkal."
             },
             "frostbite-summit": {
               label: "Frostbite Summit",
@@ -19740,7 +19861,12 @@ function createArenaSurvivorPlayer(player, spawnPoint, now2, carry, loadout = ca
     runStats: createEmptyRunStats(),
     runSummary: cloneRunSummary(carry?.runSummary ?? createEmptyRunSummary()),
     moveInputX: 0,
-    moveInputY: 0
+    moveInputY: 0,
+    dashCooldownRemainingMs: 0,
+    dashActiveUntilMs: 0,
+    comboCount: 0,
+    feverMeter: 0,
+    feverActiveUntilMs: 0
   };
 }
 
@@ -19748,11 +19874,19 @@ function createArenaSurvivorPlayer(player, spawnPoint, now2, carry, loadout = ca
 function collectDamageEvents(state) {
   return (state.damageEvents ?? []).filter((event) => event.atMs <= state.elapsedMs && state.elapsedMs - event.atMs < 800);
 }
-function recordDamageEvent(events, atMs, enemy, damage) {
-  if (damage <= 0)
+function recordDamageEvent(events, atMs, enemy, damage, options) {
+  if (damage <= 0 && !options?.kind)
     return;
   const serial = Number(events.at(-1)?.id.split(":").at(-1) ?? -1) + 1;
-  events.push({ id: `${atMs}:${enemy.id}:${serial}`, atMs, x: enemy.x, y: enemy.y - enemy.radius, damage });
+  events.push({
+    id: `${atMs}:${enemy.id ?? enemy.playerId ?? "e"}:${serial}`,
+    atMs,
+    x: enemy.x,
+    y: enemy.y - enemy.radius,
+    damage,
+    ...options?.crit ? { crit: true } : {},
+    ...options?.kind ? { kind: options.kind } : {}
+  });
   if (events.length > 256)
     events.splice(0, events.length - 256);
 }
@@ -20105,7 +20239,8 @@ function applyAutoFireSystem(state, deltaMs, now2) {
       const categoryMultiplier = definition.category === "magic" ? nextPlayer.stats.magicPowerMultiplier : definition.category === "melee" ? nextPlayer.stats.meleePowerMultiplier : nextPlayer.stats.rangedPowerMultiplier;
       const elementalMultiplier = definition.tags.includes("elemental") ? nextPlayer.stats.elementalPowerMultiplier : 1;
       const weaponScalingMultiplier = resolveStatScalingMultiplier(levelDefinition.damageScaling, nextPlayer.stats, categoryMultiplier * elementalMultiplier);
-      const baseDamage = Math.max(1, levelDefinition.damage * nextPlayer.stats.damageMultiplier * weaponScalingMultiplier);
+      const isFever = state.elapsedMs < (nextPlayer.feverActiveUntilMs ?? 0);
+      const baseDamage = Math.max(1, levelDefinition.damage * nextPlayer.stats.damageMultiplier * weaponScalingMultiplier * (isFever ? 1.35 : 1));
       const critChance = Math.min(1, Math.max(0, (nextPlayer.stats.critChancePct + (levelDefinition.critChancePct ?? 0)) / 100));
       const critScale = resolveCriticalMultiplier(levelDefinition.critScale, nextPlayer.stats.critDamageMultiplier);
       if (orbiting || definition.attackPattern === "melee_arc" && weaponState.meleeAttackResolvesAtMs !== null && weaponState.meleeAttackResolvesAtMs !== void 0) {
@@ -20126,7 +20261,7 @@ function applyAutoFireSystem(state, deltaMs, now2) {
             const crit = critRoll.value <= critChance;
             const damage = crit ? baseDamage * critScale : baseDamage;
             const appliedDamage = Math.min(enemy.hp, damage);
-            recordDamageEvent(damageEvents, state.elapsedMs, enemy, appliedDamage);
+            recordDamageEvent(damageEvents, state.elapsedMs, enemy, appliedDamage, { crit });
             const nextEnemyHp = enemy.hp - appliedDamage;
             nextEnemies[targetIndex] = { ...enemy, hp: nextEnemyHp, alive: nextEnemyHp > 0 };
             const healing = applyLifeSteal(nextPlayer, state.elapsedMs, nextSeed);
@@ -20138,6 +20273,20 @@ function applyAutoFireSystem(state, deltaMs, now2) {
               nextKills += 1;
               killsThisTick += 1;
               nextPlayer = awardArenaSurvivorEnemyExperience(nextPlayer, enemy);
+              const nextCombo = (nextPlayer.comboCount ?? 0) + 1;
+              const inFever = state.elapsedMs < (nextPlayer.feverActiveUntilMs ?? 0);
+              const nextFever = inFever ? 0 : Math.min(100, (nextPlayer.feverMeter ?? 0) + 10);
+              const triggerFever = !inFever && nextFever >= 100;
+              if (triggerFever) {
+                recordDamageEvent(damageEvents, state.elapsedMs, nextPlayer, 0, { kind: "fever" });
+              }
+              nextPlayer = {
+                ...nextPlayer,
+                comboCount: nextCombo,
+                lastKillAtMs: state.elapsedMs,
+                feverMeter: triggerFever ? 0 : nextFever,
+                feverActiveUntilMs: triggerFever ? state.elapsedMs + 7e3 : nextPlayer.feverActiveUntilMs
+              };
               const drops = createArenaSurvivorEnemyDrops({
                 enemy,
                 materialValue: difficulty.pickupValue,
@@ -20201,7 +20350,8 @@ function applyAutoFireSystem(state, deltaMs, now2) {
         continue;
       }
       const baseAngle = Math.atan2(targetEnemy.y - originY, targetEnemy.x - originX);
-      const cooldownMs = resolveWeaponCooldown(levelDefinition.cooldownMs, nextPlayer.stats.autoFireRateMultiplier, definition.category === "melee");
+      const effectiveFireRate = nextPlayer.stats.autoFireRateMultiplier * (isFever ? 1.75 : 1);
+      const cooldownMs = resolveWeaponCooldown(levelDefinition.cooldownMs, effectiveFireRate, definition.category === "melee");
       if (definition.attackPattern === "melee_arc") {
         const rapidHitCount = Math.max(1, (levelDefinition.projectileCount ?? 1) + nextPlayer.stats.projectileCountBonus);
         const targetDistance = Math.hypot(targetEnemy.x - originX, targetEnemy.y - originY);
@@ -20370,7 +20520,7 @@ function applyDamageSystem(state, report, now2) {
       continue;
     }
     const appliedDamage = Math.min(enemy.hp, projectile.damage);
-    recordDamageEvent(damageEvents, state.elapsedMs, enemy, appliedDamage);
+    recordDamageEvent(damageEvents, state.elapsedMs, enemy, appliedDamage, { crit: projectile.crit });
     const nextEnemyHp = enemy.hp - appliedDamage;
     const owner = playersById.get(projectile.ownerId);
     if (owner) {
@@ -20419,8 +20569,19 @@ function applyDamageSystem(state, report, now2) {
         const updatedOwner = playersById.get(owner.playerId);
         if (updatedOwner) {
           const rewardedOwner = awardArenaSurvivorEnemyExperience(updatedOwner, enemy);
+          const nextCombo = (rewardedOwner.comboCount ?? 0) + 1;
+          const inFever = state.elapsedMs < (rewardedOwner.feverActiveUntilMs ?? 0);
+          const nextFever = inFever ? 0 : Math.min(100, (rewardedOwner.feverMeter ?? 0) + 10);
+          const triggerFever = !inFever && nextFever >= 100;
+          if (triggerFever) {
+            recordDamageEvent(damageEvents, state.elapsedMs, rewardedOwner, 0, { kind: "fever" });
+          }
           playersById.set(owner.playerId, {
             ...rewardedOwner,
+            comboCount: nextCombo,
+            lastKillAtMs: state.elapsedMs,
+            feverMeter: triggerFever ? 0 : nextFever,
+            feverActiveUntilMs: triggerFever ? state.elapsedMs + 7e3 : rewardedOwner.feverActiveUntilMs,
             runStats: {
               ...rewardedOwner.runStats,
               kills: rewardedOwner.runStats.kills + 1
@@ -20674,6 +20835,12 @@ function applyEnemyAiSystem(state, deltaMs) {
   }
   if (deltaMs <= 0)
     return state;
+  if ((state.freezeUntilMs ?? 0) > state.elapsedMs) {
+    return {
+      ...state,
+      enemies: state.enemies.map((enemy) => ({ ...enemy, vx: 0, vy: 0 }))
+    };
+  }
   const deltaSeconds = deltaMs / 1e3;
   const separation2 = createEnemySeparation(state.enemies);
   const nextProjectiles = [...state.projectiles];
@@ -20764,9 +20931,12 @@ function applyMovementSystem(state, deltaMs) {
       if (!player.alive) {
         return player;
       }
-      const moveVector = clampVectorMagnitude(player.moveInputX, player.moveInputY);
-      const nextVx = moveVector.x * player.moveSpeed;
-      const nextVy = moveVector.y * player.moveSpeed;
+      const isDashing = state.elapsedMs < (player.dashActiveUntilMs ?? 0);
+      const isFever = state.elapsedMs < (player.feverActiveUntilMs ?? 0);
+      const moveVector = isDashing ? clampVectorMagnitude(player.dashDirX ?? Math.cos(player.facingAngleRad), player.dashDirY ?? Math.sin(player.facingAngleRad)) : clampVectorMagnitude(player.moveInputX, player.moveInputY);
+      const speedMult = (isDashing ? 2.9 : 1) * (isFever ? 1.2 : 1);
+      const nextVx = moveVector.x * player.moveSpeed * speedMult;
+      const nextVy = moveVector.y * player.moveSpeed * speedMult;
       let nextX = clamp3(player.x + nextVx * deltaSeconds, player.radius, state.arenaWidth - player.radius);
       let nextY = clamp3(player.y + nextVy * deltaSeconds, player.radius, state.arenaHeight - player.radius);
       if (state.survival) {
@@ -20803,16 +20973,18 @@ function applyMovementSystem(state, deltaMs) {
 }
 
 // local-games/arena-survivor/dist/server/systems/pickupSystem.js
-function awardPickupToPlayer(players, playerIndex, pickup) {
+function awardPickupToPlayer(players, playerIndex, pickup, elapsedMs) {
   const player = players[playerIndex];
   if (pickup.kind === "material") {
+    const mult = elapsedMs < (player.feverActiveUntilMs ?? 0) ? 2 : 1;
+    const gained = pickup.value * mult;
     players.forEach((teamPlayer, index) => {
       players[index] = {
         ...teamPlayer,
-        materials: teamPlayer.materials + pickup.value,
+        materials: teamPlayer.materials + gained,
         runStats: {
           ...teamPlayer.runStats,
-          materialsCollected: teamPlayer.runStats.materialsCollected + pickup.value
+          materialsCollected: teamPlayer.runStats.materialsCollected + gained
         }
       };
     });
@@ -20880,6 +21052,14 @@ function applyPickupSystem(state, deltaMs) {
   const deltaSeconds = Math.max(1e-3, deltaMs / 1e3);
   const nextPlayers = [...state.players];
   const nextPickups = [];
+  let nextEnemies = state.enemies;
+  let nextKills = state.kills;
+  let nextSeed = state.seed;
+  let nextFreezeUntilMs = state.freezeUntilMs;
+  let nextBanner = state.banner;
+  let magnetTargetId = null;
+  const damageEvents = collectDamageEvents(state);
+  const difficulty = resolveArenaSurvivorDifficulty(state.waveNumber, state.players.length, state.difficultyTier);
   for (const pickup of state.pickups) {
     const nextAgeMs = pickup.ageMs + deltaMs;
     if (nextAgeMs >= pickup.lifetimeMs) {
@@ -20889,10 +21069,64 @@ function applyPickupSystem(state, deltaMs) {
       ...pickup,
       ageMs: nextAgeMs
     };
+    if (pickup.kind === "magnet" || pickup.kind === "bomb" || pickup.kind === "freeze" || pickup.kind === "frenzy") {
+      const collectorIndex = nextPlayers.findIndex((player) => {
+        if (!player.alive)
+          return false;
+        const hitDistance = player.radius + agedPickup.radius + 10;
+        return distanceSquared(player.x, player.y, agedPickup.x, agedPickup.y) <= hitDistance * hitDistance;
+      });
+      if (collectorIndex >= 0) {
+        const collector = nextPlayers[collectorIndex];
+        if (pickup.kind === "magnet") {
+          magnetTargetId = collector.playerId;
+          nextBanner = { id: `magnet:${state.elapsedMs}`, text: "\u{1F9F2} M\xC1GNES AKT\xCDV!", color: "#38bdf8", atMs: state.elapsedMs };
+        } else if (pickup.kind === "freeze") {
+          nextFreezeUntilMs = state.elapsedMs + 5e3;
+          recordDamageEvent(damageEvents, state.elapsedMs, collector, 0, { kind: "freeze" });
+          nextBanner = { id: `freeze:${state.elapsedMs}`, text: "\u2744\uFE0F FAGYASZT\xC1S (5 mp)!", color: "#7dd3fc", atMs: state.elapsedMs };
+        } else if (pickup.kind === "frenzy") {
+          nextPlayers[collectorIndex] = { ...collector, feverMeter: 0, feverActiveUntilMs: state.elapsedMs + 7e3 };
+          recordDamageEvent(damageEvents, state.elapsedMs, collector, 0, { kind: "fever" });
+          nextBanner = { id: `frenzy:${state.elapsedMs}`, text: "\u26A1 \u0150R\xDCLET M\xD3D!", color: "#facc15", atMs: state.elapsedMs };
+        } else if (pickup.kind === "bomb") {
+          const bombDamage = 260 + state.waveNumber * 40;
+          const radiusSq = 360 * 360;
+          const updatedEnemies = [];
+          for (const enemy of nextEnemies) {
+            if (!enemy.alive || distanceSquared(collector.x, collector.y, enemy.x, enemy.y) > radiusSq) {
+              updatedEnemies.push(enemy);
+              continue;
+            }
+            const applied = Math.min(enemy.hp, bombDamage);
+            recordDamageEvent(damageEvents, state.elapsedMs, enemy, applied, { crit: true, kind: "bomb" });
+            const remHp = enemy.hp - applied;
+            if (remHp <= 0) {
+              nextKills += 1;
+              nextPlayers[collectorIndex] = {
+                ...awardArenaSurvivorEnemyExperience(nextPlayers[collectorIndex], enemy),
+                runStats: { ...nextPlayers[collectorIndex].runStats, kills: nextPlayers[collectorIndex].runStats.kills + 1, damageDealt: nextPlayers[collectorIndex].runStats.damageDealt + applied }
+              };
+              const drops = createArenaSurvivorEnemyDrops({ enemy, materialValue: difficulty.pickupValue, now: state.elapsedMs, seed: nextSeed, luck: collector.stats.luck });
+              nextSeed = drops.seed;
+              nextPickups.push(...drops.pickups);
+            } else {
+              updatedEnemies.push({ ...enemy, hp: remHp });
+            }
+          }
+          nextEnemies = updatedEnemies;
+          recordDamageEvent(damageEvents, state.elapsedMs, collector, 0, { kind: "bomb" });
+          nextBanner = { id: `bomb:${state.elapsedMs}`, text: "\u{1F4A3} SOKK-BOMBA!", color: "#f97316", atMs: state.elapsedMs };
+        }
+        continue;
+      }
+      nextPickups.push({ ...agedPickup, targetPlayerId: null });
+      continue;
+    }
     if (pickup.kind === "health") {
       const collectorIndex = findHealthPickupCollector(nextPlayers, agedPickup);
       if (collectorIndex >= 0) {
-        awardPickupToPlayer(nextPlayers, collectorIndex, agedPickup);
+        awardPickupToPlayer(nextPlayers, collectorIndex, agedPickup, state.elapsedMs);
         continue;
       }
       nextPickups.push({
@@ -20916,20 +21150,27 @@ function applyPickupSystem(state, deltaMs) {
     const collectDistance = targetPlayer.radius + agedPickup.radius;
     const collectDistanceSquared = collectDistance * collectDistance;
     if (distanceSquared(targetPlayer.x, targetPlayer.y, agedPickup.x, agedPickup.y) <= collectDistanceSquared) {
-      awardPickupToPlayer(nextPlayers, targetPlayerIndex, agedPickup);
+      awardPickupToPlayer(nextPlayers, targetPlayerIndex, agedPickup, state.elapsedMs);
       continue;
     }
     const movedPickup = moveMaterialPickupTowardPlayer(agedPickup, targetPlayer, deltaSeconds);
     if (distanceSquared(targetPlayer.x, targetPlayer.y, movedPickup.x, movedPickup.y) <= collectDistanceSquared) {
-      awardPickupToPlayer(nextPlayers, targetPlayerIndex, movedPickup);
+      awardPickupToPlayer(nextPlayers, targetPlayerIndex, movedPickup, state.elapsedMs);
       continue;
     }
     nextPickups.push(movedPickup);
   }
+  const finalPickups = magnetTargetId ? nextPickups.map((p) => p.kind === "material" ? { ...p, targetPlayerId: magnetTargetId } : p) : nextPickups;
   return {
     ...state,
+    seed: nextSeed,
+    kills: nextKills,
+    enemies: nextEnemies,
+    damageEvents,
+    freezeUntilMs: nextFreezeUntilMs,
+    banner: nextBanner,
     players: nextPlayers,
-    pickups: nextPickups
+    pickups: finalPickups
   };
 }
 
@@ -21087,14 +21328,14 @@ function createArenaSurvivorEnemy(definitionId, spawnPoint, targetPoint, now2, o
 
 // local-games/arena-survivor/dist/server/directors/arenaSurvivorBossDirector.js
 var arenaSurvivorBossWaves = [
-  {
-    waveNumber: 10,
-    definitionId: "scrap-goliath"
-  },
-  {
-    waveNumber: 20,
-    definitionId: "crimson-overlord"
-  }
+  { waveNumber: 3, definitionId: "iron-mauler" },
+  { waveNumber: 6, definitionId: "scrap-goliath" },
+  { waveNumber: 9, definitionId: "iron-mauler" },
+  { waveNumber: 10, definitionId: "scrap-goliath" },
+  { waveNumber: 12, definitionId: "crimson-overlord" },
+  { waveNumber: 15, definitionId: "scrap-goliath" },
+  { waveNumber: 18, definitionId: "iron-mauler" },
+  { waveNumber: 20, definitionId: "crimson-overlord" }
 ];
 function resolveArenaSurvivorBossWave(waveNumber) {
   return arenaSurvivorBossWaves.find((entry) => entry.waveNumber === waveNumber) ?? null;
@@ -21766,7 +22007,7 @@ function toPublicSpawnIndicator(indicator) {
   return publicIndicator;
 }
 function toPublicPlayer2(player, language2) {
-  const { moveInputX: _moveInputX, moveInputY: _moveInputY, nextLifeStealAtMs: _nextLifeStealAtMs, ...publicPlayer } = player;
+  const { moveInputX: _moveInputX, moveInputY: _moveInputY, nextLifeStealAtMs: _nextLifeStealAtMs, dashDirX: _dashDirX, dashDirY: _dashDirY, lastKillAtMs: _lastKillAtMs, ...publicPlayer } = player;
   return localizeArenaSurvivorPlayer(publicPlayer, language2);
 }
 function toPublicEnemy(enemy) {
@@ -22061,7 +22302,7 @@ var arenaSurvivorServerGame = {
     if (state.survival && state.phase === "playing") {
       if (state.survival.pause)
         return handleSurvivalInput(state, input, context.now);
-      if (input.type !== "move")
+      if (input.type !== "move" && input.type !== "dash")
         return state;
     }
     if (input.type === "shop:buy" || input.type === "shop:reroll" || input.type === "shop:sell" || input.type === "shop:combine") {
@@ -22077,6 +22318,32 @@ var arenaSurvivorServerGame = {
     }
     if (state.phase !== "countdown" && state.phase !== "playing") {
       return state;
+    }
+    if (input.type === "dash") {
+      const player2 = state.players[playerIndex];
+      if (!player2.alive || (player2.dashCooldownRemainingMs ?? 0) > 0) {
+        return state;
+      }
+      const combatNow = state.survival ? state.elapsedMs : context.now;
+      const moveMag = Math.hypot(player2.moveInputX, player2.moveInputY);
+      const dir = moveMag > 0.05 ? normalizeVector(player2.moveInputX, player2.moveInputY) : { x: Math.cos(player2.facingAngleRad), y: Math.sin(player2.facingAngleRad) };
+      const nextPlayers2 = [...state.players];
+      nextPlayers2[playerIndex] = {
+        ...player2,
+        dashCooldownRemainingMs: 2200,
+        dashActiveUntilMs: state.elapsedMs + 200,
+        invulnerableUntilMs: Math.max(player2.invulnerableUntilMs, combatNow + 260),
+        dashDirX: dir.x,
+        dashDirY: dir.y
+      };
+      const damageEvents = collectDamageEvents(state);
+      recordDamageEvent(damageEvents, state.elapsedMs, player2, 0, { kind: "dash" });
+      return {
+        ...state,
+        damageEvents,
+        players: nextPlayers2,
+        updatedAt: context.now
+      };
     }
     if (input.type !== "move") {
       return state;
@@ -22110,6 +22377,8 @@ var arenaSurvivorServerGame = {
       remainingMs: Math.max(0, state.remainingMs - deltaMs),
       players: state.players.map((player) => ({
         ...player,
+        dashCooldownRemainingMs: Math.max(0, (player.dashCooldownRemainingMs ?? 0) - deltaMs),
+        comboCount: player.lastKillAtMs !== void 0 && state.elapsedMs - player.lastKillAtMs > 3800 ? 0 : player.comboCount,
         hp: player.alive ? Math.min(player.maxHp, player.hp + player.stats.hpRegen * (deltaMs / 1e3)) : player.hp,
         runStats: {
           ...player.runStats,
@@ -22117,6 +22386,98 @@ var arenaSurvivorServerGame = {
         }
       }))
     };
+    const nextPowerUpAt = nextState.nextPowerUpAtMs ?? 1e4;
+    const activePowerUps = nextState.pickups.filter((p) => p.kind === "magnet" || p.kind === "bomb" || p.kind === "freeze" || p.kind === "frenzy").length;
+    if (nextState.elapsedMs >= nextPowerUpAt && activePowerUps < 2) {
+      const r1 = createSeededRandom(nextState.seed);
+      const r2 = createSeededRandom(r1.seed);
+      const r3 = createSeededRandom(r2.seed);
+      const kinds = ["magnet", "bomb", "freeze", "frenzy"];
+      const kind = kinds[Math.floor(r3.value * kinds.length) % kinds.length];
+      const px = 140 + r1.value * Math.max(200, nextState.arenaWidth - 280);
+      const py = 140 + r2.value * Math.max(200, nextState.arenaHeight - 280);
+      nextState = {
+        ...nextState,
+        seed: r3.seed,
+        nextPowerUpAtMs: nextState.elapsedMs + 13e3,
+        pickups: [
+          ...nextState.pickups,
+          {
+            id: createId("pu"),
+            definitionId: `powerup-${kind}`,
+            kind,
+            x: px,
+            y: py,
+            radius: 18,
+            value: 1,
+            ageMs: 0,
+            lifetimeMs: 22e3,
+            spawnedAtMs: nextState.elapsedMs,
+            targetPlayerId: null
+          }
+        ]
+      };
+    }
+    const hasBoss = nextState.enemies.some((e) => e.alive && (e.definitionId === "scrap-goliath" || e.definitionId === "crimson-overlord" || e.definitionId === "iron-mauler"));
+    let activeHazards = [...nextState.hazards ?? []];
+    if ((nextState.waveNumber >= 2 || hasBoss) && nextState.elapsedMs >= (nextState.nextHazardAtMs ?? 7500)) {
+      const alivePlayers = nextState.players.filter((p) => p.alive);
+      if (alivePlayers.length > 0 && activeHazards.length < 3) {
+        const r1 = createSeededRandom(nextState.seed);
+        const r2 = createSeededRandom(r1.seed);
+        const target = alivePlayers[Math.floor(r1.value * alivePlayers.length) % alivePlayers.length];
+        const angle = r2.value * Math.PI * 2;
+        const dist = 40 + r1.value * 110;
+        const hx = Math.max(90, Math.min(nextState.arenaWidth - 90, target.x + Math.cos(angle) * dist));
+        const hy = Math.max(90, Math.min(nextState.arenaHeight - 90, target.y + Math.sin(angle) * dist));
+        activeHazards.push({
+          id: createId("haz"),
+          kind: hasBoss ? "boss_slam" : "meteor",
+          x: hx,
+          y: hy,
+          radius: 78,
+          createdAtMs: nextState.elapsedMs,
+          impactAtMs: nextState.elapsedMs + 1500
+        });
+        nextState = { ...nextState, seed: r2.seed, nextHazardAtMs: nextState.elapsedMs + 7500 };
+      }
+    }
+    const dueHazards = activeHazards.filter((h) => nextState.elapsedMs >= h.impactAtMs);
+    if (dueHazards.length > 0) {
+      const combatNowHaz = nextState.survival ? nextState.elapsedMs : context.now;
+      const hazEvents = collectDamageEvents(nextState);
+      let hazEnemies = [...nextState.enemies];
+      let hazPlayers = [...nextState.players];
+      let hazKills = nextState.kills;
+      for (const h of dueHazards) {
+        const rSq = h.radius * h.radius;
+        recordDamageEvent(hazEvents, nextState.elapsedMs, { id: h.id, x: h.x, y: h.y, radius: 10 }, 0, { kind: "bomb" });
+        hazPlayers = hazPlayers.map((p) => {
+          if (!p.alive || combatNowHaz < p.invulnerableUntilMs || distanceSquared(p.x, p.y, h.x, h.y) > rSq)
+            return p;
+          const dmg = Math.max(6, Math.round(12 + nextState.waveNumber * 1.5));
+          const hp = p.hp - dmg;
+          return { ...p, hp, alive: hp > 0, invulnerableUntilMs: combatNowHaz + 500 };
+        });
+        const meteorDmg = 180 + nextState.waveNumber * 25;
+        hazEnemies = hazEnemies.filter((e) => {
+          if (!e.alive || distanceSquared(e.x, e.y, h.x, h.y) > rSq)
+            return true;
+          const applied = Math.min(e.hp, meteorDmg);
+          recordDamageEvent(hazEvents, nextState.elapsedMs, e, applied, { crit: true });
+          e.hp -= applied;
+          if (e.hp <= 0) {
+            hazKills += 1;
+            e.alive = false;
+            return false;
+          }
+          return true;
+        });
+      }
+      activeHazards = activeHazards.filter((h) => nextState.elapsedMs < h.impactAtMs);
+      nextState = { ...nextState, damageEvents: hazEvents, enemies: hazEnemies, players: hazPlayers, kills: hazKills };
+    }
+    nextState = { ...nextState, hazards: activeHazards };
     if (nextState.survival) {
       nextState.waveNumber = 1 + Math.floor(nextState.elapsedMs / 6e4);
       nextState.remainingMs = Math.max(0, survivalDurationMs - nextState.elapsedMs);
@@ -22166,6 +22527,9 @@ var arenaSurvivorServerGame = {
       kills: state.kills,
       players: state.players.map((player) => toPublicPlayer2(player, state.language)),
       difficultyTier: state.difficultyTier,
+      freezeUntilMs: state.freezeUntilMs,
+      hazards: state.hazards ?? [],
+      banner: state.banner,
       damageEvents: state.damageEvents ?? [],
       enemies: state.enemies.map(toPublicEnemy),
       projectiles: state.projectiles.map(toPublicProjectile2),
@@ -24469,40 +24833,40 @@ var craterBrigadeText = {
     }
   },
   en: {
-    displayName: "Chaos Squad",
-    description: "Turn-based Worms-style artillery with bouncy soft-body marshmallows (plus selectable steampunk critters), 16 weapons, grappling hooks, crates, mines, gravestones, and destructible islands.",
+    displayName: "K\xE1osz Kommand\xF3",
+    description: "K\xF6r\xF6kre osztott Worms-st\xEDlus\xFA t\xFCz\xE9rs\xE9gi csata pattog\xF3 h\u0151s\xF6kkel, 16 fegyverrel, m\xE1sz\xF3k\xF6t\xE9llel, l\xE1d\xE1kkal, akn\xE1kkal \xE9s rombolhat\xF3 szigetekkel.",
     visual: {
-      eyebrow: "Artillery"
+      eyebrow: "T\xFCz\xE9rs\xE9g"
     },
     lobbySetup: {
-      title: "Battlefield Settings",
-      description: "Choose island biome, squad size, turn timer, and rising tide.",
+      title: "Csatat\xE9r be\xE1ll\xEDt\xE1sok",
+      description: "V\xE1lassz szigetet, osztagm\xE9retet \xE9s k\xF6rid\u0151t.",
       fields: {
         arena: {
-          label: "Island Biome",
-          description: "Each biome carves distinct cliffs, arches, caves, and mood.",
+          label: "Sziget t\xEDpusa",
+          description: "Minden sziget m\xE1s szikl\xE1kkal, barlangokkal \xE9s hangulattal v\xE1r.",
           options: {
-            random: { label: "Random Biome", description: "A fresh island biome every match." },
-            emerald_isles: { label: "Emerald Isles", description: "Sunlit grassy cliffs and turquoise sea." },
-            amber_canyon: { label: "Amber Canyon", description: "Golden sunset mesas and canyon bridges." },
-            frost_fjord: { label: "Frost Fjord", description: "Aurora night sky, snowy peaks, arctic sea." }
+            random: { label: "V\xE9letlenszer\u0171", description: "Minden meccsen \xFAj sziget." },
+            emerald_isles: { label: "Smaragd-szigetek", description: "Napos f\xFCves szikl\xE1k \xE9s t\xFCrkiz tenger." },
+            amber_canyon: { label: "Borosty\xE1n-kanyon", description: "Aranyl\xF3 naplement\xE9s szurdokok." },
+            frost_fjord: { label: "Fagyos Fjord", description: "Sarki f\xE9ny, havas cs\xFAcsok \xE9s jeges tenger." }
           }
         },
         characterStyle: {
-          label: "Character Style",
-          description: "Soft-body marshmallows (toast as HP drops!) or steampunk critters.",
+          label: "Karakter st\xEDlus",
+          description: "Pattog\xF3 m\xE1lyvacukrok vagy steampunk l\xE9nyek.",
           options: {
-            marshmallows: { label: "Marshmallows", description: "Squishy volumetric marshmallows with dynamic toasting." },
-            critters: { label: "Steampunk Critters", description: "Fox, Bear, Frog, Raccoon, Owl & Badger." }
+            marshmallows: { label: "M\xE1lyvacukrok", description: "Puha, pattog\xF3 m\xE1lyvacukor harcosok." },
+            critters: { label: "Steampunk l\xE9nyek", description: "R\xF3ka, medve, b\xE9ka, mos\xF3medve, bagoly \xE9s borz." }
           }
         },
         squadSize: {
-          label: "Squad Size",
-          description: "Critters per player."
+          label: "Osztagm\xE9ret",
+          description: "Harcosok sz\xE1ma j\xE1t\xE9kosonk\xE9nt."
         },
         turnSeconds: {
-          label: "Turn Time (sec)",
-          description: "Seconds per turn to walk, swing, and fire."
+          label: "K\xF6rid\u0151 (mp)",
+          description: "M\xE1sodperc k\xF6r\xF6nk\xE9nt a mozg\xE1sra \xE9s l\xF6v\xE9sre."
         },
         suddenDeath: {
           label: "Rising Tide",
@@ -38758,16 +39122,16 @@ var dungeonGuildText = {
     description: "\xD6ffnet T\xFCren, sammelt Ausr\xFCstung und schlie\xDFt wacklige B\xFCndnisse. Wer zuerst Stufe 10 erreicht, gewinnt."
   },
   en: {
-    displayName: "Dungeon Guild",
-    description: "Open doors, collect equipment and form uneasy alliances. The first player to reach level 10 wins.",
+    displayName: "Kazamata C\xE9h",
+    description: "Nyiss ajt\xF3kat, gy\u0171jts felszerel\xE9st \xE9s k\xF6ss t\xF6r\xE9keny sz\xF6vets\xE9geket! Aki el\u0151sz\xF6r el\xE9ri a 10. szintet, nyer.",
     lobbySetup: {
-      title: "Game variants",
+      title: "J\xE1t\xE9kvari\xE1nsok",
       fields: {
-        winningHelp: { label: "Allow help while already winning", description: "Allow an actual helper even if the party is already stronger. Off: ask for help only while not winning." },
-        fastPlay: { label: "Faster play", description: "Draw an extra hidden Door at turn start. Loot the Room draws a Treasure instead of a Door." }
+        winningHelp: { label: "Seg\xEDts\xE9g nyer\u0151 helyzetben is", description: "Enged\xE9lyezi a seg\xEDts\xE9get akkor is, ha a csapat m\xE1r er\u0151sebb." },
+        fastPlay: { label: "Gyorsabb j\xE1t\xE9k", description: "Extra rejtett ajt\xF3 h\xFAz\xE1sa k\xF6r elej\xE9n." }
       }
     },
-    visual: { eyebrow: "Dungeon & loot" }
+    visual: { eyebrow: "Kazamata \xE9s zs\xE1km\xE1ny" }
   },
   es: {
     displayName: "Gremio de mazmorras",
@@ -42794,14 +43158,117 @@ function finishCollection(state, context) {
   const cards2 = words11.map((term, index) => ({ id: `c${index}`, term }));
   return nextTurn4({ ...state, cards: cards2, queue: shuffled(cards2.map((card) => card.id)), totalCards: cards2.length, drafts: {} }, context);
 }
+var hungarianActivityStandard = [
+  "Kaktusz",
+  "Ker\xE9kp\xE1r",
+  "Rak\xE9ta",
+  "Kast\xE9ly",
+  "Felh\u0151",
+  "Anan\xE1sz",
+  "Dinoszaurusz",
+  "Eserny\u0151",
+  "Pingvin",
+  "Vil\xE1g\xEDt\xF3torony",
+  "Trombita",
+  "Vulk\xE1n",
+  "Alma",
+  "Ban\xE1n",
+  "Cseresznye",
+  "Eper",
+  "K\xF6rte",
+  "Citrom",
+  "Napszem\xFCveg",
+  "H\xE1tizs\xE1k",
+  "T\xE1bort\u0171z",
+  "Sziv\xE1rv\xE1ny",
+  "Vill\xE1m",
+  "H\xF3ember",
+  "G\xF6rdeszka",
+  "Trambulin",
+  "Git\xE1r",
+  "Zongora",
+  "Mikrofon",
+  "F\xE9nyk\xE9pez\u0151g\xE9p",
+  "\u0170rhaj\xF3s",
+  "T\u0171zolt\xF3",
+  "Orvos",
+  "Szak\xE1cs",
+  "Kal\xF3z",
+  "Boh\xF3c",
+  "Lovag",
+  "Detekt\xEDv",
+  "V\xE1mp\xEDr",
+  "Szellem",
+  "Delfin",
+  "Oroszl\xE1n",
+  "Zsir\xE1f",
+  "Elef\xE1nt",
+  "Kenguru",
+  "Pillang\xF3",
+  "Kam\xE9leon",
+  "Papag\xE1j",
+  "Bagoly",
+  "S\xFCn",
+  "Palacsinta",
+  "Hamburger",
+  "Pizza",
+  "Fagylalt",
+  "Csokol\xE1d\xE9",
+  "K\xE1v\xE9f\u0151z\u0151",
+  "H\u0171t\u0151szekr\xE9ny",
+  "Porsz\xEDv\xF3",
+  "\xC9breszt\u0151\xF3ra",
+  "Ir\xE1nyt\u0171",
+  "Hull\xE1mvas\xFAt",
+  "K\xF6rhinta",
+  "\xD3ri\xE1sker\xE9k",
+  "Tengerpart",
+  "V\xEDzes\xE9s",
+  "Barlang",
+  "Labirintus",
+  "Kincsesl\xE1da",
+  "T\xE1vcs\u0151",
+  "Szem\xFCveg"
+];
+var hungarianActivityAdult = [
+  "Kokt\xE9l",
+  "M\xE1snaposs\xE1g",
+  "Tequila",
+  "Pezsg\u0151",
+  "S\xF6rpong",
+  "Leg\xE9nyb\xFAcs\xFA",
+  "Vakrandi",
+  "Fl\xF6rt",
+  "F\xE9lt\xE9kenys\xE9g",
+  "Expartner",
+  "Ad\xF3bevall\xE1s",
+  "T\xFAl\xF3ra",
+  "Ki\xE9g\xE9s",
+  "Any\xF3s",
+  "Gyorshajt\xE1s",
+  "Bilincs",
+  "Sztript\xEDz",
+  "Karaoke",
+  "Z\xE1r\xF3ra",
+  "Szekunder sz\xE9gyen"
+];
 var serverGame11 = {
   manifest,
   createInitialState(context) {
     const settings = context.roomSettings;
     const category = settings.activityCategory === "adult" || settings.activityCategory === "all" ? settings.activityCategory : "standard";
     const custom = settings.activitySource === "custom";
-    const pool = activityWords.filter((word) => (category === "all" || word.category === category) && (context.language === "de" || context.language === "en" || localizedActivityWord(word.en, context.language) !== void 0));
-    const cards2 = custom ? [] : shuffled(pool).slice(0, number(settings.activityCount, 30, 10, 100)).map((word, index) => ({ id: `c${index}`, term: localizedActivityWord(word.en, context.language) ?? (context.language === "de" || context.language === "en" ? word[context.language] : word.en) }));
+    const count = number(settings.activityCount, 30, 10, 100);
+    let cards2 = [];
+    if (!custom) {
+      if (context.language === "en") {
+        const huPool = category === "adult" ? hungarianActivityAdult : category === "all" ? [...hungarianActivityStandard, ...hungarianActivityAdult] : hungarianActivityStandard;
+        cards2 = shuffled(huPool).slice(0, count).map((term, index) => ({ id: `c${index}`, term }));
+      } else {
+        const pool = activityWords.filter((word) => (category === "all" || word.category === category) && (context.language === "de" || localizedActivityWord(word.en, context.language) !== void 0));
+        cards2 = shuffled(pool).slice(0, count).map((word, index) => ({ id: `c${index}`, term: localizedActivityWord(word.en, context.language) ?? word.de }));
+      }
+    }
     const players = context.players.filter((player) => player.connected).map((player, index) => ({
       id: player.id,
       name: player.name,

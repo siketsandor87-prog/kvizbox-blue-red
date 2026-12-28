@@ -2463,6 +2463,26 @@ app.post('/api/cup/reset', (req, res) => {
   res.json(payload);
 });
 
+// Mount 15-20 player Team Torpedó (/torpedo namespace + /api/torpedo/settings)
+function submitTorpedoLeaderboardScore(gameId, name, score, won) {
+  if (!name) return;
+  if (!gameLeaderboards[gameId]) gameLeaderboards[gameId] = { players: {} };
+  const key = String(name).trim().toLowerCase();
+  const prev = gameLeaderboards[gameId].players[key] || { name, bestScore: 0, wins: 0, plays: 0, lastPlayed: '' };
+  prev.name = name;
+  if (score > prev.bestScore) prev.bestScore = score;
+  if (won) prev.wins += 1;
+  prev.plays += 1;
+  prev.lastPlayed = new Date().toISOString();
+  gameLeaderboards[gameId].players[key] = prev;
+  saveGameLeaderboards();
+}
+const { attachTorpedoServer } = require('./torpedo-server.js');
+attachTorpedoServer(app, io, {
+  verifyAdminReq,
+  submitLeaderboardScore: submitTorpedoLeaderboardScore
+});
+
 server.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLanIp();
   console.log('====================================================');

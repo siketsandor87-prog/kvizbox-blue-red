@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Csapat-Torpedó — PARTYBOX</title>
+  <link rel="stylesheet" href="/css/partybox-embed.css" />
+  <link rel="stylesheet" href="/css/partybox-start.css" />
+  <style>
+    :root {
+      --navy-bg: #030916;
+      --blue-team: #38bdf8;
+      --red-team: #fb7185;
+      --gold: #facc15;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 0%, #0b1d3a 0%, #030916 70%);
+      color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .tp-shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 68px 14px 20px;
+      display: grid;
+      gap: 14px;
+    }
+    .tp-card {
+      background: rgba(10, 20, 40, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 18px;
+      padding: 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .tp-lobby-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .tp-title {
+      margin: 0 0 6px;
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+    .tp-sub {
+      margin: 0 0 14px;
+      color: #94a3b8;
+      font-size: 0.92rem;
+    }
+    .tp-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tp-input, .tp-select {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      min-height: 44px;
+    }
+    .tp-input { flex: 1; min-width: 140px; }
+    .tp-btn {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      color: #020617;
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .tp-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    .tp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tp-btn-gold { background: linear-gradient(135deg, #facc15, #f59e0b); }
+    .tp-btn-red { background: linear-gradient(135deg, #fb7185, #e11d48); color: #fff; }
+    .tp-btn-ghost { background: rgba(30, 41, 59, 0.85); color: #f8fafc; }
+    .tp-teams {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 720px) { .tp-teams { grid-template-columns: 1fr; } }
+    .tp-team-box {
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(2, 6, 23, 0.55);
+    }
+    .tp-team-blue { border: 1px solid rgba(56, 189, 248, 0.45); }
+    .tp-team-red { border: 1px solid rgba(251, 113, 133, 0.45); }
+    .tp-pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tp-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .tp-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+    }
+    .tp-timer {
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold);
+    }
+    .tp-canvas-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: #020817;
+      touch-action: manipulation;
+    }
+    canvas#tp-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: crosshair;
+    }
+    .tp-room-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      margin-bottom: 8px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-partybox-game="battleship" data-partybox-title="🚢 CSAPAT-TORPEDÓ">
+  <main class="tp-shell">
+    <!-- START / JOIN -->
+    <section id="tp-start" class="tp-lobby-grid">
+      <div class="tp-card">
+        <h1 class="tp-title">🚢 CSAPAT-TORPEDÓ</h1>
+        <p class="tp-sub">2–20 fős animált flottacsata! Minden csapattag 1 koordinátára tehet X-et körönként — a csapatok élőben látják társaik célzását, és amint mindenki lerakta az X-et, azonnal indul a sortűz!</p>
+        <div class="tp-row" style="margin-bottom:10px;">
+          <input id="tp-name" class="tp-input" type="text" maxlength="20" placeholder="Neved..." />
+        </div>
+        <div class="tp-row" style="margin-bottom:10px;">
+          <button id="tp-create-player" class="tp-btn" type="button">🎮 Új szoba (Játékos)</button>
+          <button id="tp-create-tv" class="tp-btn tp-btn-ghost" type="button">📺 Új szoba (Főképernyő)</button>
+          <button id="tp-solo-btn" class="tp-btn tp-btn-gold" type="button">🤖 1 fős próba (Botokkal)</button>
+        </div>
+        <div class="tp-row">
+          <input id="tp-join-code" class="tp-input" type="text" maxlength="6" placeholder="Szobakód (pl. AB12)" style="text-transform:uppercase;" />
+          <button id="tp-join-btn" class="tp-btn" type="button">Belépés</button>
+          <button id="tp-join-tv-btn" class="tp-btn tp-btn-ghost" type="button">📺 TV nézet</button>
+        </div>
+      </div>
+
+      <div class="tp-card">
+        <h2 style="margin:0 0 10px;font-size:1.1rem;">🌐 Aktív szobák</h2>
+        <div id="tp-rooms-list"><p class="tp-sub">Kattints az Új szobára vagy csatlakozz egy meglévőhöz!</p></div>
+      </div>
+    </section>
+
+    <!-- LOBBY -->
+    <section id="tp-lobby" class="tp-card hidden">
+      <div class="tp-row" style="justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <span style="color:#94a3b8;font-size:0.85rem;">SZOBAKÓD</span>
+          <div id="tp-room-code" style="font-size:1.9rem;font-weight:900;letter-spacing:0.12em;color:var(--gold);">----</div>
+        </div>
+        <div class="tp-row">
+          <button id="tp-add-bots" class="tp-btn tp-btn-ghost" type="button">🤖 +4 Bot</button>
+          <button id="tp-start-btn" class="tp-btn tp-btn-gold" type="button">⚓ Csata Indítása</button>
+        </div>
+      </div>
+
+      <div class="tp-card" style="background:rgba(2,6,23,0.45);margin-bottom:12px;">
+        <div class="tp-row">
+          <label style="font-size:0.85rem;color:#cbd5e1;">⏱️ Célzási idő (mp):
+            <select id="tp-set-aim" class="tp-select">
+              <option value="5">5 mp</option>
+              <option value="8">8 mp</option>
+              <option value="10" selected>10 mp</option>
+              <option value="15">15 mp</option>
+              <option value="20">20 mp</option>
+              <option value="30">30 mp</option>
+            </select>
+          </label>
+          <label style="font-size:0.85rem;color:#cbd5e1;">🚢 Min. hajó/csapat:
+            <select id="tp-set-ships" class="tp-select">
+              <option value="5" selected>5 hajó</option>
+              <option value="6">6 hajó</option>
+              <option value="7">7 hajó</option>
+              <option value="8">8 hajó</option>
+              <option value="10">10 hajó</option>
+            </select>
+          </label>
+          <label style="font-size:0.85rem;color:#cbd5e1;">🗺️ Rácsméret:
+            <select id="tp-set-grid" class="tp-select">
+              <option value="auto" selected>Automatikus</option>
+              <option value="10">10×10</option>
+              <option value="12">12×12</option>
+              <option value="14">14×14</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="tp-teams">
+        <div class="tp-team-box tp-team-blue">
+          <div class="tp-row" style="justify-content:space-between;">
+            <strong style="color:var(--blue-team);">🔵 KÉK FLOTTA (<span id="tp-blue-cnt">0</span>)</strong>
+            <button id="tp-join-blue" class="tp-btn tp-btn-ghost" type="button" style="min-height:34px;padding:6px 10px;font-size:0.8rem;">Ide lépek</button>
+          </div>
+          <div id="tp-blue-list" class="tp-pill-list"></div>
+        </div>
+        <div class="tp-team-box tp-team-red">
+          <div class="tp-row" style="justify-content:space-between;">
+            <strong style="color:var(--red-team);">🔴 PIROS FLOTTA (<span id="tp-red-cnt">0</span>)</strong>
+            <button id="tp-join-red" class="tp-btn tp-btn-ghost" type="button" style="min-height:34px;padding:6px 10px;font-size:0.8rem;">Ide lépek</button>
+          </div>
+          <div id="tp-red-list" class="tp-pill-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BATTLE ARENA -->
+    <section id="tp-arena" class="hidden" style="display:grid;gap:12px;">
+      <div class="tp-card tp-hud">
+        <div>
+          <span id="tp-round-lbl" style="font-weight:900;color:var(--blue-team);">1. KÖR</span>
+          <span id="tp-phase-lbl" style="margin-left:10px;color:#cbd5e1;font-weight:700;">Célzás! Koppints az ellenséges táblára!</span>
+        </div>
+        <div class="tp-row">
+          <span id="tp-ready-lbl" style="font-size:0.9rem;color:#94a3b8;"></span>
+          <span id="tp-timer-lbl" class="tp-timer">10s</span>
+          <button id="tp-back-lobby" class="tp-btn tp-btn-ghost hidden" type="button">🔄 Új csata</button>
+        </div>
+      </div>
+      <div class="tp-canvas-wrap">
+        <canvas id="tp-canvas" width="1280" height="660"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/partybox-shell.js"></script>
+  <script src="/js/torpedo.js"></script>
+</body>
+</html>
