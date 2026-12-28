@@ -44048,6 +44048,7 @@ var RoundTimerService = class {
   stateBroadcaster;
   tickMs;
   intervalHandle = null;
+  botTickCounter = 0;
   constructor(roomStore, roomManager, playerManager, gameRegistry, gameRuntime, stateBroadcaster, tickMs) {
     this.roomStore = roomStore;
     this.roomManager = roomManager;
@@ -44071,6 +44072,9 @@ var RoundTimerService = class {
         roomCount += 1;
         let roomChanged = this.playerManager.expireDisconnectedPlayers(room);
         let restartedReadyRound = false;
+        if (this.botTickCounter % 25 === 0 && room.currentRound?.phase === "playing") {
+          this.tickBots(room);
+        }
         roomChanged = this.roomManager.expireHostControlRequest(room) || roomChanged;
         const update = this.gameRuntime.tickRoom(room, this.tickMs);
         if (update?.phaseChanged && room.currentRound?.phase === "finished") {
@@ -44103,6 +44107,7 @@ var RoundTimerService = class {
           this.stateBroadcaster.broadcastRoomState(room);
         }
       }
+      this.botTickCounter = (this.botTickCounter + 1) % 1e4;
       serverPerfRegistry.sample("round-timer", "round-timer", {
         timingsMs: {
           cycle: performance3.now() - cycleStart
@@ -44124,6 +44129,30 @@ var RoundTimerService = class {
     }
     clearInterval(this.intervalHandle);
     this.intervalHandle = null;
+  }
+  tickBots(room) {
+    const round = room.currentRound;
+    if (!round || round.phase !== "playing")
+      return;
+    const bots = [...room.players.values()].filter((p) => p.isBot);
+    if (bots.length === 0)
+      return;
+    const phase2 = Math.sin(Date.now() / 650);
+    for (let i = 0; i < bots.length; i++) {
+      const bot = bots[i];
+      try {
+        const s = Math.sin(Date.now() / 600 + i * 1.7);
+        const c = Math.cos(Date.now() / 700 + i * 1.3);
+        if (round.gameId === "air-hockey") {
+          this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "move", moveX: s * 0.7, moveY: c * 0.4 } });
+        } else if (round.gameId === "light-trails") {
+          this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "turn", direction: phase2 > 0.3 ? "left" : phase2 < -0.3 ? "right" : "straight", active: Math.abs(phase2) > 0.3 } });
+        } else if (round.gameId === "arena-survivor") {
+          this.gameRuntime.handleInput(room, { playerId: bot.id, input: { type: "move", moveX: s * 0.5, moveY: c * 0.5 } });
+        }
+      } catch {
+      }
+    }
   }
 };
 
@@ -45332,6 +45361,58 @@ function registerSocketHandlers({ io, roomManager, playerManager, reconnectServi
         stateBroadcaster.broadcastGameState(room);
       }
     });
+    on("room:add-bots", (payload, ack) => {
+      const room = roomManager.getRoom(payload.roomCode);
+      if (!room) {
+        ack?.(ackError("Raum nicht gefunden."));
+        return;
+      }
+      const selectedGame = getSelectedGame(room);
+      const maxCap = Math.min(selectedGame?.maxPlayers ?? 8, 8);
+      const target = typeof payload.targetTotal === "number" ? Math.min(maxCap, payload.targetTotal) : Math.min(maxCap, room.players.size + Math.max(1, payload.count ?? 1));
+      let added = 0;
+      while (room.players.size < target && added < 7) {
+        playerManager.addBotPlayer(room);
+        added += 1;
+      }
+      if (selectedGame?.playerSetup) {
+        assignPlayerSetup(room, selectedGame);
+        const setup2 = selectedGame.playerSetup;
+        const key = getPlayerSetupSelectionKey2(setup2);
+        let idx = 0;
+        for (const p of room.players.values()) {
+          if (!p.isBot)
+            continue;
+          if (!p.setupSelectionsByGameId[selectedGame.id]?.[key] && setup2.options.length > 0) {
+            const val = setup2.kind === "multi-select" ? setup2.options.slice(0, Math.max(1, setup2.minSelections)).map((o) => o.id) : setup2.options[idx % setup2.options.length].id;
+            p.setupSelectionsByGameId[selectedGame.id] = {
+              ...p.setupSelectionsByGameId[selectedGame.id],
+              [key]: val
+            };
+            if (typeof val === "string")
+              p.selectedCharacterId = val;
+          }
+          p.isReady = true;
+          idx += 1;
+        }
+      }
+      roomManager.touch(room);
+      stateBroadcaster.broadcastRoomState(room);
+      stateBroadcaster.broadcastScoreboard(room);
+      ack?.({ ok: true, data: { room: stateBroadcaster.createRoomSnapshot(room) } });
+    });
+    on("room:clear-bots", (payload, ack) => {
+      const room = roomManager.getRoom(payload.roomCode);
+      if (!room) {
+        ack?.(ackError("Raum nicht gefunden."));
+        return;
+      }
+      playerManager.clearBots(room);
+      roomManager.touch(room);
+      stateBroadcaster.broadcastRoomState(room);
+      stateBroadcaster.broadcastScoreboard(room);
+      ack?.({ ok: true, data: { room: stateBroadcaster.createRoomSnapshot(room) } });
+    });
     on("player:ready", (payload) => {
       const room = roomManager.getRoom(payload.roomCode);
       if (!room) {
@@ -45852,13 +45933,52 @@ var PlayerManager = class {
   setAllReady(room, isReady) {
     let changed = false;
     for (const player of room.players.values()) {
-      if (player.isReady === isReady) {
+      const targetReady = player.isBot ? true : isReady;
+      if (player.isReady === targetReady) {
         continue;
       }
-      player.isReady = isReady;
+      player.isReady = targetReady;
       changed = true;
     }
     return changed;
+  }
+  addBotPlayer(room, customName) {
+    const botNames2 = ["\u{1F916} Bot B\xE9la", "\u{1F916} Bot Kata", "\u{1F916} Bot Peti", "\u{1F916} Bot Anna", "\u{1F916} Bot Laci", "\u{1F916} Bot D\xF3ri", "\u{1F916} Bot M\xE1rk", "\u{1F916} Bot Zs\xF3fi"];
+    const existingCount = [...room.players.values()].filter((p) => p.isBot).length;
+    const name = customName?.trim() || botNames2[existingCount % botNames2.length];
+    const nowMs = this.getNow();
+    const botId = createId2("bot");
+    return this.playerStore.add(room, {
+      id: botId,
+      deviceId: `bot_dev_${botId}`,
+      name,
+      color: this.pickColor(room),
+      selectedCharacterId: null,
+      setupSelectionsByGameId: {},
+      score: 0,
+      isReady: true,
+      isBot: true,
+      connected: true,
+      presence: "online",
+      socketId: null,
+      reconnectToken: "",
+      joinedAt: nowMs,
+      lastSeenAt: nowMs,
+      reconnectGraceEndsAt: null
+    });
+  }
+  clearBots(room) {
+    if (!canManagePlayerRoster(room)) {
+      return false;
+    }
+    let removed = false;
+    for (const [id, player] of room.players.entries()) {
+      if (player.isBot) {
+        room.players.delete(id);
+        removed = true;
+      }
+    }
+    return removed;
   }
   disconnectPlayer(room, socketId) {
     const player = this.playerStore.findBySocket(room, socketId);
