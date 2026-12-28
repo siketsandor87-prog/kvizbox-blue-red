@@ -67,7 +67,9 @@
     });
     $('btn-join').onclick = () => socket.emit('join_room', { code: $('code-inp').value, name: $('name-inp').value || 'Vendég' }, r => { if (!r.ok) $('err').textContent = r.error; });
     if (new URLSearchParams(location.search).get('mode') === 'solo') {
-      socket.once('connect', () => setTimeout(() => $('btn-solo')?.click(), 120));
+      const goSolo = () => setTimeout(() => $('btn-solo')?.click(), 120);
+      if (socket.connected) goSolo();
+      else socket.once('connect', goSolo);
     }
 
     socket.on('state', s => {

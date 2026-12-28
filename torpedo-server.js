@@ -153,6 +153,12 @@ function attachTorpedoServer(app, io, { verifyAdminReq, submitLeaderboardScore }
     }
     const next = sanitizeSettings(req.body || {}, globalSettings);
     Object.assign(globalSettings, next);
+    for (const room of rooms.values()) {
+      if (room.phase === 'lobby') {
+        room.settings = sanitizeSettings(globalSettings, room.settings);
+        broadcastRoom(room);
+      }
+    }
     res.json({ ok: true, settings: { ...globalSettings } });
   });
 
@@ -586,7 +592,13 @@ function attachTorpedoServer(app, io, { verifyAdminReq, submitLeaderboardScore }
       clearRoomTimers(room);
       room.phase = 'lobby';
       room.winner = null;
+      room.round = 0;
+      room.aimEndsAt = null;
+      room.players = room.players.filter(p => p.isBot || p.connected);
+      room.marks = { blue: [], red: [] };
+      room.boards = { blue: { ships: [], shots: [] }, red: { ships: [], shots: [] } };
       broadcastRoom(room);
+      nsp.emit('torpedo:rooms_update', publicRoomsPayload());
       cb?.({ ok: true });
     });
 
@@ -613,12 +625,20 @@ function attachTorpedoServer(app, io, { verifyAdminReq, submitLeaderboardScore }
         }
       }
       const anyHumanConnected = room.players.some(p => !p.isBot && p.connected);
-      const anyTv = [...nsp.sockets.values()].some(s => s.data.roomCode === code && s.data.isTv);
-      if (!anyHumanConnected && !anyTv) {
+      const tvSocket = [...nsp.sockets.values()].find(s => s.data.roomCode === code && s.data.isTv);
+      if (!anyHumanConnected && !tvSocket) {
         clearRoomTimers(room);
         rooms.delete(code);
       } else {
-        broadcastRoom(room);
+        if (room.hostId === socket.id) {
+          const nextHuman = room.players.find(p => !p.isBot && p.connected);
+          room.hostId = nextHuman ? nextHuman.id : (tvSocket ? tvSocket.id : room.hostId);
+        }
+        if (room.phase === 'aiming' && allPlayersMarked(room)) {
+          fireSalvo(room);
+        } else {
+          broadcastRoom(room);
+        }
       }
       nsp.emit('torpedo:rooms_update', publicRoomsPayload());
     });

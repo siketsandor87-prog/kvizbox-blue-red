@@ -22135,7 +22135,7 @@ function createRestartedRunState(state, context) {
   return {
     ...createBaseRoundState("round_intro", context.now, {
       durationMs: phaseTimings3.roundIntroMs,
-      message: state.language === "en" ? "A new run begins." : "Ein neuer Run beginnt."
+      message: state.language === "en" ? "\xDAj menet indul!" : "Ein neuer Run beginnt."
     }),
     language: state.language,
     visualTheme: state.visualTheme,
@@ -22222,7 +22222,7 @@ var arenaSurvivorServerGame = {
     const initial = {
       ...createBaseRoundState("round_intro", context.now, {
         durationMs: phaseTimings3.roundIntroMs,
-        message: playerSetup.continuedRun ? en3 ? `Wave ${playerSetup.waveNumber} is being prepared.` : `Welle ${playerSetup.waveNumber} wird vorbereitet.` : en3 ? "A new run begins." : "Ein neuer Run beginnt."
+        message: playerSetup.continuedRun ? en3 ? `Wave ${playerSetup.waveNumber} is being prepared.` : `Welle ${playerSetup.waveNumber} wird vorbereitet.` : en3 ? "\xDAj menet indul!" : "Ein neuer Run beginnt."
       }),
       language: context.language,
       visualTheme,
@@ -46026,7 +46026,7 @@ function registerSocketHandlers({ io, roomManager, playerManager, reconnectServi
     on("room:shuffle-teams", (payload, ack) => {
       const room = roomManager.getRoom(payload.roomCode);
       if (!room) {
-        ack?.(ackError("Raum nicht gefunden."));
+        ack?.(ackError("A szoba nem tal\xE1lhat\xF3."));
         return;
       }
       const players = [...room.players.values()];
@@ -46034,7 +46034,18 @@ function registerSocketHandlers({ io, roomManager, playerManager, reconnectServi
         const j = Math.floor(Math.random() * (i + 1));
         [players[i], players[j]] = [players[j], players[i]];
       }
+      room.players.clear();
+      players.forEach((p) => room.players.set(p.id, p));
       const gameId = room.selectedGameId ?? "buzzwort";
+      if (gameId === "buzzwort") {
+        room.gameSettingsByGameId = {
+          ...room.gameSettingsByGameId,
+          buzzwort: {
+            ...room.gameSettingsByGameId.buzzwort ?? {},
+            buzzwort_mode: "team"
+          }
+        };
+      }
       players.forEach((p, idx) => {
         const team = idx % 2 === 0 ? "team1" : "team2";
         p.setupSelectionsByGameId[gameId] = {

@@ -21,6 +21,7 @@ let latestState = null;
 let joinedRoom = null;
 let lastGameOverKey = null;
 let lastCtrlPhaseKey = null;
+let autoSoloTriggered = false;
 
 function emit(ev, data) { socket.emit(ev, data); }
 
@@ -272,6 +273,7 @@ async function renderEntry() {
   const params = new URLSearchParams(location.search);
   const urlRoom = (params.get('room') || sessionStorage.getItem('szilveszter_room') || '').toUpperCase().trim();
   const autoJoin = params.get('autojoin') === '1';
+  const mode = (params.get('mode') || '').toLowerCase();
   const selectedGameId = params.get('game') || '';
   const selectedGame = GAME_CATALOG.find(g => g.id === selectedGameId) || null;
   const savedName = localStorage.getItem('kvizbox_player_name') || localStorage.getItem('partybox_guest_name') || '';
@@ -323,7 +325,7 @@ async function renderEntry() {
       <div class="glass-panel" style="padding:14px;width:100%;display:flex;flex-direction:column;gap:10px;">
         <div style="font-weight:800;font-size:0.86rem;">🎮 Gyors Játék (Csak telefon / Saját szoba)</div>
         <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:#CBD5E1;cursor:pointer;">
-          <input id="chk-solo-bots" type="checkbox" ${selectedGame ? 'checked' : ''} />
+          <input id="chk-solo-bots" type="checkbox" ${(mode === 'solo' || (selectedGame && mode !== 'room')) ? 'checked' : ''} />
           🤖 Bot ellenfelek hozzáadása (egyéni próbához)
         </label>
         <button id="btn-phone-only" class="btn btn-green" style="width:100%;">
@@ -360,7 +362,12 @@ async function renderEntry() {
   mainEl.querySelector('#btn-join').onclick = () => doJoin(false);
   mainEl.querySelector('#btn-phone-only').onclick = () => doJoin(true);
 
-  if (urlRoom && autoJoin && savedName) {
+  if (mode === 'solo' && selectedGame && !urlRoom && !autoSoloTriggered) {
+    autoSoloTriggered = true;
+    const goSolo = () => setTimeout(() => doJoin(true), 120);
+    if (socket.connected) goSolo();
+    else socket.once('connect', goSolo);
+  } else if (urlRoom && autoJoin && savedName) {
     doJoin(false);
   } else if (urlRoom && !savedName) {
     mainEl.querySelector('#in-name')?.focus();

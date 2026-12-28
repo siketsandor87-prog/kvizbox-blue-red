@@ -174,7 +174,10 @@
   }));
   backLobbyBtn.addEventListener('click', () => socket.emit('torpedo:restart'));
 
-  const urlMode = new URLSearchParams(window.location.search).get('mode');
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlMode = urlParams.get('mode');
+  const urlRoom = (urlParams.get('room') || '').trim().toUpperCase();
+  if (urlRoom) joinCodeInput.value = urlRoom;
   let urlModeHandled = false;
 
   [setAimEl, setShipsEl, setGridEl].forEach(sel => {
@@ -183,7 +186,7 @@
     });
   });
 
-  socket.on('connect', () => {
+  function initOnConnect() {
     socket.emit('torpedo:list_rooms', (res) => {
       if (res?.rooms) renderRooms(res.rooms);
       if (res?.settings) {
@@ -203,10 +206,13 @@
         }
       }
     });
-  });
+  }
+  if (socket.connected) initOnConnect();
+  socket.on('connect', initOnConnect);
   socket.on('torpedo:rooms_update', renderRooms);
 
   socket.on('torpedo:state', (next) => {
+    const prevPhase = state?.phase;
     state = next;
     if (state.phase === 'lobby') {
       showSection('lobby');
@@ -223,8 +229,9 @@
     } else {
       showSection('arena');
       roundLbl.textContent = `${state.round}. KÖR`;
+      const activeCount = state.players.filter(p => p.isBot || p.connected).length;
       const markedCount = state.players.filter(p => p.hasMarked).length;
-      readyLbl.textContent = state.phase === 'aiming' ? `Célzás: ${markedCount}/${state.players.length} X lerakva` : '';
+      readyLbl.textContent = state.phase === 'aiming' ? `Célzás: ${markedCount}/${activeCount} X lerakva` : '';
       if (state.phase === 'aiming') {
         const enemyName = state.you ? (state.you.team === 'blue' ? 'PIROS FLOTTA' : 'KÉK FLOTTA') : 'ELLENSÉGES';
         phaseLbl.textContent = state.you
@@ -238,7 +245,7 @@
           : state.winner === 'red'
             ? '🏆 A PIROS FLOTTA GYŐZÖTT!'
             : '🤝 DÖNTETLEN!';
-        playSfx('victory');
+        if (prevPhase !== 'finished') playSfx('victory');
       }
       backLobbyBtn.classList.toggle('hidden', state.phase !== 'finished');
       computeLayout();

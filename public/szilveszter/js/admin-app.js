@@ -469,29 +469,6 @@ function renderLeaderboardsTab() {
     </div>
   `;
   bindTabBar();
-  fetch('/api/torpedo/settings').then(r => r.json()).then(d => {
-    if (d?.ok && d.settings) {
-      const aimEl = rightEl.querySelector('#adm-tp-aim');
-      const shipsEl = rightEl.querySelector('#adm-tp-ships');
-      const gridEl = rightEl.querySelector('#adm-tp-grid');
-      if (aimEl) aimEl.value = String(d.settings.aimSeconds ?? 10);
-      if (shipsEl) shipsEl.value = String(d.settings.minShips ?? 5);
-      if (gridEl) gridEl.value = String(d.settings.gridSize ?? 'auto');
-    }
-  }).catch(() => {});
-  rightEl.querySelector('#adm-tp-save')?.addEventListener('click', async () => {
-    const aimSeconds = Number(rightEl.querySelector('#adm-tp-aim')?.value) || 10;
-    const minShips = Number(rightEl.querySelector('#adm-tp-ships')?.value) || 5;
-    const gridSize = rightEl.querySelector('#adm-tp-grid')?.value || 'auto';
-    const r = await fetch('/api/torpedo/settings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
-      body: JSON.stringify({ aimSeconds, minShips, gridSize })
-    });
-    const d = await r.json().catch(() => null);
-    if (d?.ok) showToast('🚢 Csapat-Torpedó beállítások mentve!');
-    else showToast(d?.error || 'Mentési hiba!');
-  });
 
   rightEl.querySelector('#adm-lb-game').onchange = (e) => {
     selectedLbGameId = e.target.value;
@@ -678,29 +655,6 @@ function renderRight(state) {
     rightEl.querySelector('#adm-skip').onclick = () => emit('gm_action', { type: 'skip_question' });
     rightEl.querySelector('#adm-stop').onclick = () => emit('gm_action', { type: 'back_to_lobby' });
     bindTabBar();
-  fetch('/api/torpedo/settings').then(r => r.json()).then(d => {
-    if (d?.ok && d.settings) {
-      const aimEl = rightEl.querySelector('#adm-tp-aim');
-      const shipsEl = rightEl.querySelector('#adm-tp-ships');
-      const gridEl = rightEl.querySelector('#adm-tp-grid');
-      if (aimEl) aimEl.value = String(d.settings.aimSeconds ?? 10);
-      if (shipsEl) shipsEl.value = String(d.settings.minShips ?? 5);
-      if (gridEl) gridEl.value = String(d.settings.gridSize ?? 'auto');
-    }
-  }).catch(() => {});
-  rightEl.querySelector('#adm-tp-save')?.addEventListener('click', async () => {
-    const aimSeconds = Number(rightEl.querySelector('#adm-tp-aim')?.value) || 10;
-    const minShips = Number(rightEl.querySelector('#adm-tp-ships')?.value) || 5;
-    const gridSize = rightEl.querySelector('#adm-tp-grid')?.value || 'auto';
-    const r = await fetch('/api/torpedo/settings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
-      body: JSON.stringify({ aimSeconds, minShips, gridSize })
-    });
-    const d = await r.json().catch(() => null);
-    if (d?.ok) showToast('🚢 Csapat-Torpedó beállítások mentve!');
-    else showToast(d?.error || 'Mentési hiba!');
-  });
     return;
   }
 
@@ -752,27 +706,4 @@ function renderRight(state) {
     emit('gm_action', { type: 'select_game', gameId: selectedGameId, options });
   };
   bindTabBar();
-  fetch('/api/torpedo/settings').then(r => r.json()).then(d => {
-    if (d?.ok && d.settings) {
-      const aimEl = rightEl.querySelector('#adm-tp-aim');
-      const shipsEl = rightEl.querySelector('#adm-tp-ships');
-      const gridEl = rightEl.querySelector('#adm-tp-grid');
-      if (aimEl) aimEl.value = String(d.settings.aimSeconds ?? 10);
-      if (shipsEl) shipsEl.value = String(d.settings.minShips ?? 5);
-      if (gridEl) gridEl.value = String(d.settings.gridSize ?? 'auto');
-    }
-  }).catch(() => {});
-  rightEl.querySelector('#adm-tp-save')?.addEventListener('click', async () => {
-    const aimSeconds = Number(rightEl.querySelector('#adm-tp-aim')?.value) || 10;
-    const minShips = Number(rightEl.querySelector('#adm-tp-ships')?.value) || 5;
-    const gridSize = rightEl.querySelector('#adm-tp-grid')?.value || 'auto';
-    const r = await fetch('/api/torpedo/settings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
-      body: JSON.stringify({ aimSeconds, minShips, gridSize })
-    });
-    const d = await r.json().catch(() => null);
-    if (d?.ok) showToast('🚢 Csapat-Torpedó beállítások mentve!');
-    else showToast(d?.error || 'Mentési hiba!');
-  });
 }

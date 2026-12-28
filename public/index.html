@@ -1990,7 +1990,7 @@
       const modeModal = document.createElement('div');
       modeModal.id = 'pb-mode-modal';
       modeModal.className = 'hidden';
-      modeModal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;';
+      modeModal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.82);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;';
       modeModal.innerHTML = `
         <div style="width:min(460px,100%);background:rgba(15,23,42,0.97);border:1px solid rgba(56,189,248,0.4);border-radius:20px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,0.65);color:#f8fafc;position:relative;">
           <button id="pb-mm-close" type="button" aria-label="Bezárás" style="position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:999px;border:1px solid rgba(148,163,184,0.3);background:rgba(30,41,59,0.8);color:#e2e8f0;font-weight:900;cursor:pointer;">✕</button>
@@ -2023,7 +2023,10 @@
         const sep = url.includes('?') ? '&' : '?';
         return `${url}${sep}mode=${encodeURIComponent(mode)}`;
       }
-      function closeModeModal() { modeModal.classList.add('hidden'); }
+      function closeModeModal() {
+        modeModal.classList.add('hidden');
+        modeModal.style.display = 'none';
+      }
       $('pb-mm-close').addEventListener('click', closeModeModal);
       modeModal.addEventListener('click', (e) => { if (e.target === modeModal) closeModeModal(); });
       window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModeModal(); });
@@ -2041,6 +2044,7 @@
         $('pb-mm-solo').href = withMode(href, 'solo');
         $('pb-mm-room').href = withMode(href, 'room');
         modeModal.classList.remove('hidden');
+        modeModal.style.display = 'flex';
       });
     })();
   </script>
