@@ -7289,7 +7289,7 @@ function nextTurn(state, context) {
   const team = state.turnNumber % 2 === 0 ? "team1" : "team2";
   const candidates = state.mode === "team" ? available.filter((p) => p.teamId === team) : available;
   const history = state.actorHistory ?? [];
-  const actor = candidates.find((p) => !history.includes(p.id)) ?? candidates[0];
+  const actor = candidates.find((p) => !history.includes(p.id) && !p.id.startsWith("bot_")) ?? candidates.find((p) => !history.includes(p.id)) ?? candidates.find((p) => !p.id.startsWith("bot_")) ?? candidates[0];
   const actorHistory = actor ? [...candidates.every((p) => history.includes(p.id)) ? history.filter((id) => !candidates.some((p) => p.id === id)) : history, actor.id] : history;
   const gameScores = { ...state.gameScores };
   for (const player of players)
@@ -14632,7 +14632,7 @@ var serverGame6 = {
   buildScore(state, context) {
     const reason = {
       de: ["Grand-Prix-Sieg", "Grand-Prix-Punkte"],
-      en: ["Grand Prix win", "Grand Prix points"],
+      en: ["Nagyd\xEDj gy\u0151zelem", "Nagyd\xEDj pontok"],
       es: ["Victoria Grand Prix", "Puntos Grand Prix"],
       fr: ["Victoire Grand Prix", "Points Grand Prix"],
       "pt-BR": ["Vit\xF3ria Grand Prix", "Pontos Grand Prix"]
@@ -29720,9 +29720,10 @@ var serverGame7 = {
     const connected2 = connectedPlayerIds(context);
     if (state.stage === "shadow_move") {
       const shadowConnected = state.shadowPlayerId === null || connected2.has(state.shadowPlayerId);
+      const isBotShadow = Boolean(state.shadowPlayerId?.startsWith("bot_"));
       const aiDue = state.aiDecideAt !== null && now2 >= state.aiDecideAt;
       const timeoutDue = state.turnEndsAt !== null && now2 >= state.turnEndsAt;
-      if (aiDue || timeoutDue || !shadowConnected) {
+      if (aiDue || timeoutDue || !shadowConnected || isBotShadow && now2 >= state.updatedAt + 900) {
         return advanceDetective(autoPlayShadow(state, context), context);
       }
       return state;
@@ -29730,6 +29731,15 @@ var serverGame7 = {
     if (state.stage === "detective_move") {
       const active2 = state.detectives.find((entry) => entry.playerId === state.activeDetectivePlayerId);
       const timeoutDue = state.turnEndsAt !== null && now2 >= state.turnEndsAt;
+      if (active2 && active2.playerId.startsWith("bot_") && now2 >= state.updatedAt + 900) {
+        const opts = listDetectiveOptions(state, active2).filter((o) => !o.blocked);
+        if (opts.length > 0) {
+          const pick = opts[Math.floor(now2 / 97 % opts.length)];
+          const movedState = applyDetectiveMove(state, active2.playerId, pick.stationId, pick.mode, now2, language(context), buildNameResolver(context));
+          if (movedState !== state)
+            return advanceDetective(movedState, context);
+        }
+      }
       if (!active2 || !connected2.has(active2.playerId) || !listDetectiveOptions(state, active2).some((option) => !option.blocked) || timeoutDue) {
         return advanceDetective({ ...state, detectives: state.detectives.map((entry) => entry.playerId === active2?.playerId ? { ...entry, movedInTurn: state.turn } : entry) }, context);
       }
@@ -43110,15 +43120,26 @@ function nextTurn4(state, context) {
   const ids = state.mode === "team" ? state.order.filter((id) => state.players.find((player) => player.id === id)?.teamId === team) : state.order;
   let cursor = state.mode === "team" ? state.cursors[team] : state.soloCursor;
   let actorId;
-  if (playable(state, context))
+  if (playable(state, context)) {
     for (let offset = 0; offset < ids.length; offset++) {
       const index = (cursor + offset) % ids.length;
-      if (online(context, ids[index])) {
+      if (!ids[index].startsWith("bot_") && online(context, ids[index])) {
         actorId = ids[index];
         cursor = (index + 1) % ids.length;
         break;
       }
     }
+    if (!actorId) {
+      for (let offset = 0; offset < ids.length; offset++) {
+        const index = (cursor + offset) % ids.length;
+        if (online(context, ids[index])) {
+          actorId = ids[index];
+          cursor = (index + 1) % ids.length;
+          break;
+        }
+      }
+    }
+  }
   const actor = state.players.find((player) => player.id === actorId);
   return {
     ...state,
@@ -43292,7 +43313,7 @@ var serverGame11 = {
       order: shuffled(players.map((player) => player.id)),
       cursors: { team1: 0, team2: 0 },
       soloCursor: 0,
-      nextTeam: Math.random() < 0.5 ? "team1" : "team2",
+      nextTeam: players.find((p) => !p.id.startsWith("bot_"))?.teamId ?? "team1",
       durationMs: number(settings.activitySeconds, 60, 15, 300, 15) * 1e3,
       skipLimit: number(settings.activitySkips, 3, 0, 10),
       skipsUsed: 0,
@@ -45989,12 +46010,21 @@ function registerSocketHandlers({ io, roomManager, playerManager, reconnectServi
         assignPlayerSetup(room, selectedGame);
         const setup2 = selectedGame.playerSetup;
         const key = getPlayerSetupSelectionKey2(setup2);
+        const isTeamSetup = setup2.options.some((o) => o.id === "team1") && setup2.options.some((o) => o.id === "team2");
         let idx = 0;
         for (const p of room.players.values()) {
           if (!p.isBot)
             continue;
           if (!p.setupSelectionsByGameId[selectedGame.id]?.[key] && setup2.options.length > 0) {
-            const val = setup2.kind === "multi-select" ? setup2.options.slice(0, Math.max(1, setup2.minSelections)).map((o) => o.id) : setup2.options[idx % setup2.options.length].id;
+            let val;
+            if (isTeamSetup) {
+              const allPlayers = [...room.players.values()];
+              const t1 = allPlayers.filter((x) => x.setupSelectionsByGameId[selectedGame.id]?.[key] === "team1").length;
+              const t2 = allPlayers.filter((x) => x.setupSelectionsByGameId[selectedGame.id]?.[key] === "team2").length;
+              val = t1 <= t2 ? "team1" : "team2";
+            } else {
+              val = setup2.kind === "multi-select" ? setup2.options.slice(0, Math.max(1, setup2.minSelections)).map((o) => o.id) : setup2.options[idx % setup2.options.length].id;
+            }
             p.setupSelectionsByGameId[selectedGame.id] = {
               ...p.setupSelectionsByGameId[selectedGame.id],
               [key]: val

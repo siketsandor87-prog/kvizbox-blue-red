@@ -105,7 +105,7 @@
     btn.type = 'button';
     btn.title = 'Hiba jelentése (diagnosztikai riport)';
     btn.textContent = '🐞';
-    btn.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:9998;width:36px;height:36px;border-radius:999px;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);color:#f8fafc;font-size:16px;cursor:pointer;opacity:0.65;transition:opacity .15s;display:flex;align-items:center;justify-content:center;';
+    btn.style.cssText = 'position:fixed;top:56px;right:10px;z-index:9998;width:32px;height:32px;border-radius:999px;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);color:#f8fafc;font-size:15px;cursor:pointer;opacity:0.6;transition:opacity .15s;display:flex;align-items:center;justify-content:center;';
     btn.onmouseenter = () => { btn.style.opacity = '1'; };
     btn.onmouseleave = () => { btn.style.opacity = '0.65'; };
     btn.onclick = () => {

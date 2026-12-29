@@ -78,6 +78,7 @@
       <button id="logout-btn" class="btn btn-sm btn-outline">Kilépés</button>
     </div>
   </header>
+  <style>.lobby-header, .game-header { padding-top: 52px !important; }</style>
 
   <div class="lobby-body">
     <!-- Left: game list -->
@@ -170,7 +171,7 @@
 <div id="waiting-screen" class="screen">
   <header class="game-header">
     <div class="game-header-left">
-      <button id="leave-lobby-btn" class="btn btn-sm btn-outline">← Leave</button>
+      <button id="leave-lobby-btn" class="btn btn-sm btn-outline">← Kilépés</button>
       <h2 id="waiting-game-name">Game Name</h2>
     </div>
     <div class="game-header-right">
@@ -200,9 +201,9 @@
       <span id="game-turn-indicator" class="turn-indicator"></span>
     </div>
     <div class="game-header-right">
-      <button id="mute-btn"             class="btn btn-sm btn-outline" title="Toggle sound">🔊</button>
-      <button id="game-help-btn"       class="btn btn-sm btn-outline" title="How to play">? Help</button>
-      <button id="save-game-btn"       class="btn btn-sm btn-outline">💾 Save</button>
+      <button id="mute-btn"             class="btn btn-sm btn-outline" title="Hang ki/be">🔊</button>
+      <button id="game-help-btn"       class="btn btn-sm btn-outline" title="Súgó">? Súgó</button>
+      <button id="save-game-btn"       class="btn btn-sm btn-outline">💾 Mentés</button>
       <button id="quit-game-btn"       class="btn btn-sm btn-outline">✕ Quit</button>
       <!-- Shown instead of Save/Quit when spectating; toggled by UIManager.applySpectatorChrome. -->
       <button id="leave-spectator-btn" class="btn btn-sm btn-outline" style="display:none">✕ Leave</button>
@@ -290,7 +291,7 @@
   <div id="property-modal" class="modal" style="display:none">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="prop-modal-title">Property</h3>
+        <h3 id="prop-modal-title">Ingatlan</h3>
         <button class="modal-close" id="close-property-modal">✕</button>
       </div>
       <div class="modal-body" id="prop-modal-body">
@@ -303,7 +304,7 @@
   <div id="trade-modal" class="modal" style="display:none">
     <div class="modal-content modal-wide">
       <div class="modal-header">
-        <h3>Trade</h3>
+        <h3>Csere</h3>
         <button class="modal-close" id="close-trade-modal">✕</button>
       </div>
       <div class="modal-body">
@@ -357,7 +358,7 @@
   <div id="trade-incoming-modal" class="modal" style="display:none">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>Trade Offer Received</h3>
+        <h3>Csereajánlat érkezett</h3>
       </div>
       <div class="modal-body" id="trade-incoming-body">
         <!-- filled by ui-manager -->
@@ -373,7 +374,7 @@
   <div id="my-props-modal" class="modal" style="display:none">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>My Properties</h3>
+        <h3>Ingatlanjaim</h3>
         <button class="modal-close" id="close-my-props-modal">✕</button>
       </div>
       <div class="modal-body">
@@ -386,7 +387,7 @@
   <div id="game-over-modal" class="modal" style="display:none">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>Game Over!</h3>
+        <h3>Játék vége!</h3>
       </div>
       <div class="modal-body">
         <p id="game-over-message" class="game-over-message"></p>

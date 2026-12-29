@@ -297,9 +297,12 @@ function renderPhoneLobby(state) {
 
 async function renderEntry() {
   const params = new URLSearchParams(location.search);
+  const mode = (params.get('mode') || '').toLowerCase();
+  if (mode === 'solo' || mode === 'room') {
+    sessionStorage.removeItem('szilveszter_room');
+  }
   const urlRoom = (params.get('room') || sessionStorage.getItem('szilveszter_room') || '').toUpperCase().trim();
   const autoJoin = params.get('autojoin') === '1';
-  const mode = (params.get('mode') || '').toLowerCase();
   const selectedGameId = params.get('game') || '';
   const selectedGame = GAME_CATALOG.find(g => g.id === selectedGameId) || null;
   const savedName = localStorage.getItem('kvizbox_player_name') || localStorage.getItem('partybox_guest_name') || '';
