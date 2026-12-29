@@ -1,7 +1,8 @@
 .pb-embed-bar {
   position: fixed;
-  top: 10px;
-  left: 10px;
+  top: 8px;
+  right: 10px;
+  left: auto;
   max-width: calc(100vw - 20px);
   z-index: 99999;
   display: inline-flex;

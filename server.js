@@ -2342,6 +2342,61 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, uptime: Math.floor(process.uptime()), online: plNsp.sockets.size });
 });
 
+// ==================== GAMEPLAY & ERROR DIAGNOSTIC REPORTS ====================
+const BUG_REPORTS_FILE = path.join(__dirname, 'data', 'bug_reports.json');
+let bugReports = [];
+try {
+  if (fs.existsSync(BUG_REPORTS_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(BUG_REPORTS_FILE, 'utf8'));
+    if (Array.isArray(parsed)) bugReports = parsed.slice(0, 200);
+  }
+} catch {}
+
+let saveReportsTimer = null;
+function saveBugReports() {
+  clearTimeout(saveReportsTimer);
+  saveReportsTimer = setTimeout(() => {
+    try {
+      fs.mkdirSync(path.dirname(BUG_REPORTS_FILE), { recursive: true });
+      fs.writeFileSync(BUG_REPORTS_FILE, JSON.stringify(bugReports.slice(0, 200), null, 2), 'utf8');
+    } catch {}
+  }, 400);
+}
+
+app.post('/api/reports', (req, res) => {
+  const b = req.body || {};
+  const entry = {
+    id: `rep_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    ts: new Date().toISOString(),
+    kind: String(b.kind || 'JÁTÉKOS').slice(0, 24),
+    page: String(b.page || '/').slice(0, 180),
+    gameId: String(b.gameId || '').slice(0, 40),
+    mode: String(b.mode || '').slice(0, 24),
+    roomCode: String(b.roomCode || '').slice(0, 16),
+    playerName: String(b.playerName || '').slice(0, 32),
+    message: String(b.message || '').slice(0, 600),
+    stack: String(b.stack || '').slice(0, 1500),
+    viewport: String(b.viewport || '').slice(0, 32),
+    events: Array.isArray(b.events) ? b.events.slice(-25) : []
+  };
+  bugReports.unshift(entry);
+  if (bugReports.length > 200) bugReports.length = 200;
+  saveBugReports();
+  res.json({ ok: true, id: entry.id });
+});
+
+app.get('/api/admin/reports', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
+  res.json({ ok: true, reports: bugReports });
+});
+
+app.delete('/api/admin/reports', (req, res) => {
+  if (!verifyAdminReq(req)) return res.status(403).json({ ok: false, error: 'Nincs admin jogosultság!' });
+  bugReports = [];
+  saveBugReports();
+  res.json({ ok: true });
+});
+
 // ==================== PER-GAME LEADERBOARD API (ALL 62 GAMES) ====================
 app.get('/api/game-leaderboard/:gameId', (req, res) => {
   const gameId = String(req.params.gameId || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);

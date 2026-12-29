@@ -22,6 +22,7 @@ let joinedRoom = null;
 let lastGameOverKey = null;
 let lastCtrlPhaseKey = null;
 let autoSoloTriggered = false;
+let preselectedGameId = new URLSearchParams(location.search).get('game') || '';
 
 function emit(ev, data) { socket.emit(ev, data); }
 
@@ -230,24 +231,38 @@ function renderPhoneLobby(state) {
   const me = state.me || {};
   const isPhoneOnly = lb.displayMode === 'PHONE_ONLY';
   const myTeam = (lb.teams || []).find(t => t.id === me.teamId);
+  const preselectedGame = GAME_CATALOG.find(g => g.id === preselectedGameId) || null;
+  const joinLink = `${location.origin}/szilveszter.html?room=${encodeURIComponent(lb.code)}${preselectedGame ? `&game=${encodeURIComponent(preselectedGame.id)}` : ''}`;
 
   mainEl.innerHTML = `
     <div style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;">
       <div class="glass-panel" style="padding:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <div>
-          <div style="font-size:0.75rem;color:#38BDF8;font-weight:800;">SZOBAKÓD: ${lb.code}</div>
-          <div style="font-weight:900;">${isPhoneOnly ? '🛋️ Csak Telefonos Mód' : '📺 TV + Telefon Mód'}</div>
+          <div style="font-size:0.75rem;color:#38BDF8;font-weight:800;">SZOBAKÓD: <span style="font-size:1.15rem;color:#FBBF24;letter-spacing:2px;">${lb.code}</span></div>
+          <div style="font-weight:900;">${isPhoneOnly ? '👥 Szobás Játék (Váróterem)' : '📺 TV + Telefon Mód'}</div>
         </div>
-        <span class="hud-pill hud-pill-gold">👥 ${lb.players.length} fő</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="ph-copy-link" type="button" class="btn btn-sm btn-cyan">📋 Link másolása</button>
+          <span class="hud-pill hud-pill-gold">👥 ${lb.players.length} fő</span>
+        </div>
       </div>
 
-      ${myTeam ? `<div class="glass-panel" style="padding:12px;border:2px solid ${myTeam.color};text-align:center;">
-        <div style="font-size:0.75rem;color:#94A3B8;font-weight:800;">CSAPATOD</div>
-        <div style="font-family:Montserrat;font-weight:900;font-size:1.15rem;color:${myTeam.color};margin-top:2px;">● ${esc(myTeam.name)}</div>
+      <div class="glass-panel" style="padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;">
+        ${(lb.players || []).map(p => `<span class="hud-pill" style="border-color:${p.color || '#38BDF8'};font-size:0.8rem;">${p.isBot ? '🤖 ' : ''}${esc(p.name)}${p.id === me.id ? ' (Te)' : ''}</span>`).join('')}
+      </div>
+
+      ${myTeam ? `<div class="glass-panel" style="padding:10px;border:2px solid ${myTeam.color};text-align:center;">
+        <div style="font-size:0.72rem;color:#94A3B8;font-weight:800;">CSAPATOD</div>
+        <div style="font-family:Montserrat;font-weight:900;font-size:1.08rem;color:${myTeam.color};margin-top:2px;">● ${esc(myTeam.name)}</div>
       </div>` : ''}
 
-      ${me.isGM && isPhoneOnly ? `<div style="display:flex;flex-direction:column;gap:8px;">
-        <div style="font-weight:900;color:#FBBF24;">👑 VÁLASSZ JÁTÉKOT (GM):</div>
+      ${me.isGM && isPhoneOnly ? `<div style="display:flex;flex-direction:column;gap:10px;">
+        ${preselectedGame ? `<button id="ph-start-preselected" type="button" class="btn btn-gold btn-lg" style="width:100%;font-size:1.05rem;">🚀 ${esc(preselectedGame.title)} INDÍTÁSA (${lb.players.length} fő)</button>` : ''}
+        <div style="display:flex;gap:8px;">
+          <button id="ph-add-bot" type="button" class="btn btn-sm btn-cyan" style="flex:1;">🤖 +1 Bot</button>
+          <button id="ph-clear-bots" type="button" class="btn btn-sm btn-red" style="flex:1;">🗑️ Botok törlése</button>
+        </div>
+        <div style="font-weight:900;color:#FBBF24;">👑 VAGY VÁLASSZ MÁSIK JÁTÉKOT:</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           ${GAME_CATALOG.map(g => `<button class="game-tile ph-game-pick" data-gid="${g.id}" style="border-left:4px solid ${g.color};">
             <div style="font-size:1.3rem;">${g.icon}</div>
@@ -256,11 +271,22 @@ function renderPhoneLobby(state) {
         </div>
       </div>` : `<div class="glass-panel" style="padding:18px;text-align:center;">
         <div style="font-size:1.8rem;">🥂</div>
-        <div style="font-weight:800;margin-top:6px;">Bent vagy a buliban!</div>
-        <div style="font-size:0.85rem;color:#94A3B8;margin-top:4px;">Várd meg, míg a Játékmester az Admin felületről beállítja a csapatokat és elindítja a játékot!</div>
+        <div style="font-weight:800;margin-top:6px;">Bent vagy a szobában!</div>
+        <div style="font-size:0.85rem;color:#94A3B8;margin-top:4px;">Várd meg, míg a szobagazda elindítja a játékot!</div>
       </div>`}
     </div>`;
 
+  mainEl.querySelector('#ph-copy-link')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(joinLink).catch(() => {});
+    const b = mainEl.querySelector('#ph-copy-link');
+    if (b) { b.textContent = '✅ Másolva!'; setTimeout(() => { b.textContent = '📋 Link másolása'; }, 1500); }
+  });
+  mainEl.querySelector('#ph-add-bot')?.addEventListener('click', () => emit('gm_action', { type: 'add_bot' }));
+  mainEl.querySelector('#ph-clear-bots')?.addEventListener('click', () => emit('gm_action', { type: 'clear_bots' }));
+  mainEl.querySelector('#ph-start-preselected')?.addEventListener('click', () => {
+    vibrate(40);
+    emit('gm_action', { type: 'select_game', gameId: preselectedGame.id });
+  });
   mainEl.querySelectorAll('.ph-game-pick').forEach(b => {
     b.onclick = () => {
       vibrate(40);
@@ -326,10 +352,10 @@ async function renderEntry() {
         <div style="font-weight:800;font-size:0.86rem;">🎮 Gyors Játék (Csak telefon / Saját szoba)</div>
         <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:#CBD5E1;cursor:pointer;">
           <input id="chk-solo-bots" type="checkbox" ${(mode === 'solo' || (selectedGame && mode !== 'room')) ? 'checked' : ''} />
-          🤖 Bot ellenfelek hozzáadása (egyéni próbához)
+          🤖 Bot ellenfelek hozzáadása
         </label>
         <button id="btn-phone-only" class="btn btn-green" style="width:100%;">
-          ${selectedGame ? `🎮 ${esc(selectedGame.title)} indítása` : '🛋️ CSAK TELEFONOS MÓD'}
+          ${mode === 'room' ? '🏠 Új szoba létrehozása (Kóddal)' : selectedGame ? `🎮 ${esc(selectedGame.title)} indítása` : '🛋️ CSAK TELEFONOS MÓD'}
         </button>
       </div>
     </div>`;
@@ -354,7 +380,7 @@ async function renderEntry() {
       avatar: pad.toDataUrl(),
       token: sessionStorage.getItem('szilveszter_token') || undefined,
       createPhoneOnly,
-      autoGameId: createPhoneOnly && selectedGame ? selectedGame.id : undefined,
+      autoGameId: createPhoneOnly && selectedGame && mode !== 'room' ? selectedGame.id : undefined,
       withBots
     });
   };

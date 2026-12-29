@@ -33,9 +33,9 @@
 
 	// Set up the three location-pack toggles. State is tracked on a data attribute,
 	// not by string-matching innerHTML, so display markup can change freely.
-	setupToggle('spyfall1label', 'Spyfall 1 Locations', true);
-	setupToggle('spyfall2label', 'Spyfall 2 Locations', true);
-	setupToggle('custom1label', 'Extra Spyfall Pack', false);
+	setupToggle('spyfall1label', 'Spyfall 1 Helyszínek', true);
+	setupToggle('spyfall2label', 'Spyfall 2 Helyszínek', true);
+	setupToggle('custom1label', 'Extra Spyfall csomag', false);
 
 	document.getElementById('back').addEventListener('click', () => {
 		window.location = '/';
@@ -43,6 +43,7 @@
 
 	function setupToggle(id, labelText, defaultOn) {
 		let el = document.getElementById(id);
+		if (!el) return;
 		el.dataset.on = defaultOn ? 'true' : 'false';
 		renderToggle(el, labelText);
 		el.addEventListener('click', () => {
@@ -61,7 +62,8 @@
 	}
 
 	function isPackOn(id) {
-		return document.getElementById(id).dataset.on === 'true';
+		const el = document.getElementById(id);
+		return el ? el.dataset.on === 'true' : false;
 	}
 
 	function getMatchMinutes() {

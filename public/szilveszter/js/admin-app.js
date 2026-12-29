@@ -23,6 +23,7 @@ let joinInfo = null;
 let tvMuted = false;
 let adminToken = localStorage.getItem('kvizbox_admin_token') || sessionStorage.getItem('kvizbox_admin_token') || '';
 let isVerified = false;
+let adminReports = [];
 
 const authGateEl = document.getElementById('adm-auth-gate');
 const gateForm = document.getElementById('adm-gate-form');
@@ -416,6 +417,7 @@ function renderTabBar() {
     <div style="display:flex;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.12);margin-bottom:4px;">
       <button type="button" class="btn btn-sm adm-tab-btn ${activeAdminTab === 'games' ? 'btn-gold' : ''}" data-tab="games">🎮 Játékok &amp; Beállítások</button>
       <button type="button" class="btn btn-sm adm-tab-btn ${activeAdminTab === 'leaderboards' ? 'btn-gold' : ''}" data-tab="leaderboards">🏆 Ranglisták kezelése</button>
+      <button type="button" class="btn btn-sm adm-tab-btn ${activeAdminTab === 'reports' ? 'btn-gold' : ''}" data-tab="reports">📋 Riportok</button>
       <button type="button" class="btn btn-sm adm-tab-btn ${activeAdminTab === 'system' ? 'btn-gold' : ''}" data-tab="system">⚙️ Rendszer &amp; Téma</button>
     </div>`;
 }
@@ -425,6 +427,7 @@ function bindTabBar() {
     b.onclick = () => {
       activeAdminTab = b.dataset.tab;
       if (activeAdminTab === 'leaderboards') loadAdminLeaderboard();
+      else if (activeAdminTab === 'reports') loadAdminReports();
       else renderRight(latestState);
     };
   });
@@ -534,6 +537,55 @@ function renderLeaderboardsTab() {
   });
 }
 
+async function loadAdminReports() {
+  try {
+    const r = await fetch('/api/admin/reports', { headers: { 'x-admin-token': adminToken } });
+    const d = await r.json();
+    adminReports = d?.reports || [];
+  } catch {
+    adminReports = [];
+  }
+  renderRight(latestState);
+}
+
+function renderReportsTab() {
+  rightEl.innerHTML = `
+    ${renderTabBar()}
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <strong style="color:#FBBF24;flex:1;">📋 Játékos &amp; Automatikus Hiba Riportok (${adminReports.length})</strong>
+      <button id="adm-rep-refresh" type="button" class="btn btn-sm btn-cyan">↻ Frissítés</button>
+      <button id="adm-rep-copy" type="button" class="btn btn-sm btn-gold">📋 Összes másolása</button>
+      <button id="adm-rep-clear" type="button" class="btn btn-sm btn-red">🗑️ Riportok törlése</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;max-height:520px;overflow-y:auto;">
+      ${adminReports.map(rep => `
+        <div class="glass-panel" style="padding:10px 12px;border-left:4px solid ${rep.kind === 'AUTO-HIBA' ? '#EF4444' : '#38BDF8'};">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.78rem;">
+            <span><strong style="color:${rep.kind === 'AUTO-HIBA' ? '#FCA5A5' : '#7DD3FC'};">[${esc(rep.kind)}]</strong> ${esc(rep.page)} ${rep.roomCode ? `• Szoba: ${esc(rep.roomCode)}` : ''} ${rep.playerName ? `• ${esc(rep.playerName)}` : ''}</span>
+            <span style="color:#94A3B8;">${esc((rep.ts || '').replace('T', ' ').slice(0, 19))} • ${esc(rep.viewport || '')}</span>
+          </div>
+          <div style="font-weight:800;margin-top:4px;font-size:0.9rem;">${esc(rep.message)}</div>
+          ${rep.stack ? `<pre style="margin:6px 0 0;font-size:0.72rem;color:#FCA5A5;white-space:pre-wrap;background:#070B19;padding:6px;border-radius:6px;">${esc(rep.stack)}</pre>` : ''}
+          ${rep.events?.length ? `<details style="margin-top:6px;font-size:0.75rem;color:#94A3B8;"><summary style="cursor:pointer;">Utolsó ${rep.events.length} művelet</summary><div style="margin-top:4px;font-family:monospace;">${rep.events.map(e => `${esc(e.ts)} [${esc(e.type)}] ${esc(e.detail)}`).join('<br>')}</div></details>` : ''}
+        </div>
+      `).join('') || '<div style="text-align:center;color:#94A3B8;padding:28px;">Még nincs rögzített hiba vagy játékos riport.</div>'}
+    </div>`;
+  bindTabBar();
+  rightEl.querySelector('#adm-rep-refresh').onclick = () => loadAdminReports();
+  rightEl.querySelector('#adm-rep-copy').onclick = () => {
+    const txt = adminReports.map(r => `[${r.ts}] [${r.kind}] ${r.page} (${r.roomCode || '-'}) - ${r.message}\n${r.stack || ''}`).join('\n---\n');
+    navigator.clipboard?.writeText(txt || 'Nincs riport.').catch(() => {});
+    showToast('📋 Riportok vágólapra másolva!');
+  };
+  rightEl.querySelector('#adm-rep-clear').onclick = async () => {
+    if (!confirm('Biztosan törlöd az összes riportot?')) return;
+    await fetch('/api/admin/reports', { method: 'DELETE', headers: { 'x-admin-token': adminToken } });
+    adminReports = [];
+    showToast('🗑️ Riportok törölve');
+    renderReportsTab();
+  };
+}
+
 function renderSystemTab() {
   const curTheme = getTheme();
   const themes = THEME_PACKS;
@@ -614,6 +666,10 @@ function renderSystemTab() {
 function renderRight(state) {
   if (activeAdminTab === 'leaderboards') {
     renderLeaderboardsTab();
+    return;
+  }
+  if (activeAdminTab === 'reports') {
+    renderReportsTab();
     return;
   }
   if (activeAdminTab === 'system') {

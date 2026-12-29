@@ -5194,23 +5194,23 @@ var mageDuelText = {
     draw: "Das Duell endet unentschieden."
   },
   en: {
-    intro: "Magic Duel: Draw spells on your phone.",
-    start: "The duel begins. Mana regenerates automatically.",
-    fallbackPlayer: "Mage",
+    intro: "Var\xE1zsp\xE1rbaj: Rajzolj var\xE1zslatokat a telefonodon!",
+    start: "Indul a p\xE1rbaj! A mana automatikusan t\xF6lt\u0151dik.",
+    fallbackPlayer: "M\xE1gus",
     unknownGesture: (name, reason) => `${name}: ${reason}.`,
-    noMana: (name, spell2) => `${name} lacks mana for ${spell2}.`,
-    cooldown: (name, spell2) => `${spell2} is not ready for ${name} yet.`,
-    casting: (name, spell2) => `${name} casts ${spell2}.`,
-    fire: (name, target, damage) => `${name} hits ${target} for ${damage} damage.`,
-    shield: (name) => `${name} summons a shield.`,
-    heal: (name, heal) => `${name} restores ${heal} health.`,
-    regeneration: (name) => `${name} starts regenerating.`,
-    fireWall: (name) => `${name} raises a fire wall.`,
-    manaSurge: (name, mana) => `${name} gathers ${mana} mana.`,
-    projectile: (name, spell2) => `${name} launches ${spell2}.`,
-    fizzled: (name) => `${name}'s spell fizzles.`,
-    wins: (name) => `${name} wins the mage duel!`,
-    draw: "The duel ends in a draw."
+    noMana: (name, spell2) => `${name} man\xE1ja kev\xE9s ehhez: ${spell2}.`,
+    cooldown: (name, spell2) => `${spell2} m\xE9g t\xF6lt\u0151dik (${name}).`,
+    casting: (name, spell2) => `${name} els\xFCti: ${spell2}.`,
+    fire: (name, target, damage) => `${name} eltal\xE1lta ${target} h\u0151st (${damage} sebz\xE9s).`,
+    shield: (name) => `${name} pajzsot id\xE9zett.`,
+    heal: (name, heal) => `${name} gy\xF3gyult +${heal} \xC9P-t.`,
+    regeneration: (name) => `${name} regener\xE1l\xF3dik.`,
+    fireWall: (name) => `${name} t\u0171zfalat emelt.`,
+    manaSurge: (name, mana) => `${name} +${mana} man\xE1t gy\u0171jt\xF6tt.`,
+    projectile: (name, spell2) => `${name} kil\u0151tte: ${spell2}.`,
+    fizzled: (name) => `${name} var\xE1zslata elhalt.`,
+    wins: (name) => `${name} megnyerte a m\xE1gusp\xE1rbajt!`,
+    draw: "A p\xE1rbaj d\xF6ntetlennel z\xE1rult."
   },
   es: {
     intro: "Duelo m\xE1gico: dibuja hechizos en tu m\xF3vil.",
@@ -7673,16 +7673,16 @@ var airHockeyText2 = {
     wins: (name) => `${name} gewinnt die Runde!`
   },
   en: {
-    playerOne: "Player 1",
-    playerTwo: "Player 2",
-    playerFallback: "Player",
-    intro: "Air Hockey: Defend your goal on the left or right!",
-    sideLeft: "left",
-    sideRight: "right",
-    serveCountdown: (secondsRemaining, sideLabel) => `Face-off in ${secondsRemaining} seconds toward the ${sideLabel}.`,
-    serveLaunch: (sideLabel) => `Face-off toward the ${sideLabel}!`,
-    scores: (name) => `${name} scores!`,
-    wins: (name) => `${name} wins the round!`
+    playerOne: "1. J\xE1t\xE9kos",
+    playerTwo: "2. J\xE1t\xE9kos",
+    playerFallback: "J\xE1t\xE9kos",
+    intro: "L\xE9ghoki: V\xE9dd a kapudat balra vagy jobbra!",
+    sideLeft: "balra",
+    sideRight: "jobbra",
+    serveCountdown: (secondsRemaining, sideLabel) => `Kezd\xE9s ${secondsRemaining} mp m\xFAlva (${sideLabel}).`,
+    serveLaunch: (sideLabel) => `Kezd\xE9s (${sideLabel})!`,
+    scores: (name) => `${name} g\xF3lt l\u0151tt!`,
+    wins: (name) => `${name} megnyerte a k\xF6rt!`
   },
   es: {
     playerOne: "Jugador 1",
@@ -10684,13 +10684,13 @@ var text = {
     noVotes: "Keine g\xFCltige Stimme. Der Imposter entkommt."
   },
   en: {
-    tied: "A tie: nobody is exposed. The Imposter escapes.",
-    escaped: "The group accused the wrong person. The Imposter escapes.",
-    guessed: "The Imposter guessed the word and steals the win.",
-    caught: "The crew exposed the Imposter. Their word guess was wrong.",
-    timeout: "The Imposter did not guess the word. The crew wins.",
-    left: "The Imposter left the round. The crew wins.",
-    noVotes: "No valid votes. The Imposter escapes."
+    tied: "D\xF6ntetlen: senki nem bukott le. Az Imposztor megsz\xF6k\xF6tt!",
+    escaped: "Rossz embert v\xE1doltatok! Az Imposztor megsz\xF6k\xF6tt.",
+    guessed: "Az Imposztor kital\xE1lta a sz\xF3t \xE9s elvitte a gy\u0151zelmet!",
+    caught: "A csapat leleplezte az Imposztort! A sz\xF3tippje hib\xE1s volt.",
+    timeout: "Az Imposztor nem tippelt sz\xF3t. A csapat nyert!",
+    left: "Az Imposztor kil\xE9pett. A csapat nyert!",
+    noVotes: "Nem volt \xE9rv\xE9nyes szavazat. Az Imposztor megsz\xF6k\xF6tt."
   },
   es: {
     tied: "Empate: nadie queda expuesto. El impostor escapa.",
@@ -14416,7 +14416,7 @@ function buildControllerStateFor(state, playerId) {
 function buildRaceMessage(state, language2) {
   const words11 = {
     de: { over: "Rennen beendet.", timed: "f\xFChrt beim Zeitlimit.", finish: "gewinnt das Rennen!" },
-    en: { over: "Race finished.", timed: "leads at the time limit.", finish: "wins the race!" },
+    en: { over: "Futam v\xE9ge.", timed: "vezet az id\u0151 lej\xE1rtakor.", finish: "megnyerte a futamot!" },
     es: { over: "Carrera terminada.", timed: "lidera al acabar el tiempo.", finish: "\xA1gana la carrera!" },
     fr: { over: "Course termin\xE9e.", timed: "est en t\xEAte \xE0 la fin du temps.", finish: "remporte la course !" },
     "pt-BR": { over: "Corrida encerrada.", timed: "lidera no fim do tempo.", finish: "vence a corrida!" }
@@ -38680,7 +38680,7 @@ var cardTableManifest = {
 var translations = cardTableManifest.translations;
 var tableCopy = {
   de: { draw: "Nachziehstapel", table: "Ablage", cards: "Karten" },
-  en: { draw: "Draw pile", table: "Table", cards: "cards" },
+  en: { draw: "H\xFAz\xF3pakli", table: "Asztal", cards: "lap" },
   es: { draw: "Pila de robo", table: "Descarte", cards: "cartas" },
   fr: { draw: "Pioche", table: "D\xE9fausse", cards: "cartes" },
   "pt-BR": { draw: "Monte de compra", table: "Descarte", cards: "cartas" }

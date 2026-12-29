@@ -2,7 +2,7 @@ import { esc, fmtFt, COUNTY_PATHS, VectorGraphics, vibrate } from './fx.js';
 import { soundEngine } from './SoundEngine.js';
 
 const MIL_LABELS = ['A', 'B', 'C', 'D'];
-const CONSONANTS = ['B', 'C', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'V', 'Z'];
+const CONSONANTS = ['B', 'C', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'X', 'Y', 'Z'];
 const VOWELS = ['A', 'Á', 'E', 'É', 'I', 'Í', 'O', 'Ó', 'Ö', 'Ő', 'U', 'Ú', 'Ü', 'Ű'];
 
 function milHexSvg(variant = 'default') {
@@ -607,13 +607,14 @@ function renderSzerencsekerekStage(el, state, compact, { emit } = {}) {
   if (g.phase === 'SPINNING' && g.spinAnim) {
     const start = performance.now();
     const { fromAngle, toAngle, duration } = g.spinAnim;
-    let lastTick = Math.floor(fromAngle / 15);
+    const wedgeDeg = 360 / (g.wedges?.length || 24);
+    let lastTick = Math.floor(fromAngle / wedgeDeg);
     const step = (now) => {
       const t = Math.min(1, (now - start) / duration);
       const ease = 1 - Math.pow(1 - t, 3);
       const cur = fromAngle + (toAngle - fromAngle) * ease;
       lastWheelAngle = cur;
-      const tick = Math.floor(cur / 15);
+      const tick = Math.floor(cur / wedgeDeg);
       if (tick !== lastTick) {
         lastTick = tick;
         soundEngine.play('wheel_tick');

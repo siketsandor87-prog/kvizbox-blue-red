@@ -253,4 +253,10 @@
     injectBar();
     setTimeout(prefillName, 120);
   }
+  if (!window.PBReporter && !document.querySelector('script[src="/js/pb-reporter.js"]')) {
+    const s = document.createElement('script');
+    s.src = '/js/pb-reporter.js';
+    s.defer = true;
+    document.head.appendChild(s);
+  }
 })();

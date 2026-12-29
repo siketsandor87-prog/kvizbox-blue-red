@@ -252,6 +252,19 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
       });
 
       const extraEvents = [];
+      if (room.activeGameId && room.gameState && Array.isArray(room.gameState.teams)) {
+        const myTeam = room.teams.find(t => t.id === player.teamId);
+        if (myTeam && !room.gameState.teams.some(t => t.id === myTeam.id)) {
+          room.gameState.teams.push({
+            id: myTeam.id,
+            name: myTeam.name,
+            color: myTeam.color,
+            roundBank: room.gameState.startBonus || 0,
+            totalBank: 0,
+            score: 0
+          });
+        }
+      }
       if (createPhoneOnly === true && autoGameId && GAME_MODULES[autoGameId] && !room.activeGameId) {
         if (withBots) {
           while (room.players.size < 4) {
@@ -306,6 +319,13 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
 
       if (type === 'add_bot') {
         room.addSingleBot();
+        emitRoomState(room);
+        return;
+      }
+
+      if (type === 'clear_bots') {
+        room.botsEnabled = false;
+        room.removeAllBots();
         emitRoomState(room);
         return;
       }

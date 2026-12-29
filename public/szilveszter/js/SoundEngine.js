@@ -16,7 +16,36 @@ class SoundEngine {
     Object.values(this.sounds).forEach(a => { a.preload = 'auto'; });
     this.muted = localStorage.getItem('szilveszter_muted') === '1';
     this.volume = Number(localStorage.getItem('szilveszter_vol') ?? 0.8);
+    this.audioCtx = null;
+    this.lastWheelTickAt = 0;
     this.applyVolume();
+  }
+
+  playWheelTick() {
+    if (this.muted) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastWheelTickAt < 35) return;
+    this.lastWheelTickAt = nowMs;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!this.audioCtx) this.audioCtx = new AC();
+      if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
+      if (this.audioCtx.state !== 'running') return;
+      const t = this.audioCtx.currentTime;
+      const vol = Math.max(0.02, Math.min(1, this.volume)) * 0.28;
+      const osc = this.audioCtx.createOscillator();
+      const gain = this.audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(920, t);
+      osc.frequency.exponentialRampToValueAtTime(260, t + 0.026);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.032);
+    } catch {}
   }
 
   applyVolume() {
@@ -45,6 +74,10 @@ class SoundEngine {
     }
     if (name === 'stop_tension') {
       this.stop('tension');
+      return;
+    }
+    if (name === 'wheel_tick') {
+      this.playWheelTick();
       return;
     }
     const s = this.sounds[name];
