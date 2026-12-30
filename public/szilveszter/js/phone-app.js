@@ -117,7 +117,7 @@ socket.on('activity_draw', (stroke) => {
   if (c) partyGameRenderers.activity.replayStrokes(c, latestState.game.strokes);
 });
 
-const UNIFIED_STAGE_GAMES = new Set(['milliomos', 'honfoglalo', 'all_az_alku', 'maradj_talpon', 'kvizbox', 'monopoly']);
+const UNIFIED_STAGE_GAMES = new Set(['milliomos', 'honfoglalo', 'all_az_alku', 'maradj_talpon', 'kvizbox', 'monopoly', 'poker']);
 
 function renderCurrentState(state) {
   if (!state) return;

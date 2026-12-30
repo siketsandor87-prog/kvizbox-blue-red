@@ -449,25 +449,31 @@ function renderRomiStage(el, state, compact) {
     : '';
 
   el.innerHTML = `
-    <div class="casino-felt">
-      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${g.seats.map(s => `<div class="hud-pill" style="border-color:${s.id === g.turnSeatId ? '#FBBF24' : s.color};">
-            ${esc(s.name)} (${s.count} lap) ${s.hasOpened ? '✅' : ''}
-          </div>`).join('')}
-        </div>
-        <div class="hud-pill hud-pill-gold">${esc(g.message)}</div>
+    <div class="casino-felt" style="border-radius:36px;border:10px solid #451a03;box-shadow:inset 0 0 60px rgba(0,0,0,0.65),0 14px 40px rgba(0,0,0,0.6);padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        ${g.seats.map(s => {
+          const active = s.id === g.turnSeatId;
+          return `<div class="glass-panel" style="padding:6px 12px;border-width:2px;border-color:${active ? '#FBBF24' : 'rgba(255,255,255,0.16)'};background:${active ? 'rgba(245,158,11,0.22)' : 'rgba(15,23,42,0.72)'};${active ? 'box-shadow:0 0 18px rgba(251,191,36,0.45);transform:translateY(-2px);' : ''}display:flex;align-items:center;gap:8px;">
+            <span style="font-weight:900;font-size:0.84rem;color:${active ? '#FEF08A' : '#F8FAFC'};">${active ? '▶ ' : ''}${esc(s.name)}</span>
+            <span style="font-size:0.75rem;color:#94A3B8;">🃏 ${s.count}</span>
+            ${s.hasOpened ? '<span title="Kipakolt">✅</span>' : ''}
+          </div>`;
+        }).join('')}
       </div>
 
-      <div style="display:flex;justify-content:center;align-items:center;gap:18px;">
-        <div style="width:${compact ? '52px' : '74px'};">${VectorGraphics.createPlayingCard('', '', true)}<div style="text-align:center;font-size:0.7rem;">Pakli (${g.stockCount})</div></div>
-        <div style="width:${compact ? '52px' : '74px'};">${topCardHtml}<div style="text-align:center;font-size:0.7rem;">Dobópakli</div></div>
+      <div style="text-align:center;">
+        <span class="hud-pill hud-pill-gold" style="font-size:0.88rem;">${esc(g.message)}</span>
       </div>
 
-      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-height:110px;overflow-y:auto;">
-        ${g.tableMelds.map(m => `<div class="glass-panel" style="padding:4px 6px;display:flex;gap:2px;">
-          ${m.cards.map(c => `<div style="width:${compact ? '28px' : '40px'};">${VectorGraphics.createPlayingCard(c.suit, c.rank)}</div>`).join('')}
-        </div>`).join('') || '<div style="color:#86EFAC;font-size:0.8rem;">Még nincs lerakott sorozat az asztalon</div>'}
+      <div style="display:flex;justify-content:center;align-items:center;gap:26px;">
+        <div style="width:${compact ? '62px' : '90px'};filter:drop-shadow(0 8px 16px rgba(0,0,0,0.55));">${VectorGraphics.createPlayingCard('', '', true)}<div style="text-align:center;font-size:0.74rem;font-weight:800;margin-top:4px;color:#CBD5E1;">Pakli (${g.stockCount})</div></div>
+        <div style="width:${compact ? '62px' : '90px'};filter:drop-shadow(0 8px 16px rgba(0,0,0,0.55));">${topCardHtml}<div style="text-align:center;font-size:0.74rem;font-weight:800;margin-top:4px;color:#FDE68A;">Dobópakli</div></div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-height:115px;overflow-y:auto;">
+        ${g.tableMelds.map(m => `<div class="glass-panel" style="padding:5px 8px;display:flex;gap:3px;background:rgba(15,23,42,0.55);">
+          ${m.cards.map(c => `<div style="width:${compact ? '30px' : '44px'};">${VectorGraphics.createPlayingCard(c.suit, c.rank)}</div>`).join('')}
+        </div>`).join('') || '<div style="color:#86EFAC;font-size:0.82rem;opacity:0.85;">Még nincs lerakott sorozat az asztalon</div>'}
       </div>
     </div>`;
 }
@@ -555,23 +561,27 @@ const UNO_BG = {
 function renderUnoStage(el, state, compact) {
   const g = state.game;
   el.innerHTML = `
-    <div style="height:100%;border-radius:18px;padding:12px;background:${UNO_BG[g.activeColor] || UNO_BG.blue};display:flex;flex-direction:column;justify-content:space-between;transition:background 0.4s;">
+    <div style="height:100%;border-radius:28px;border:8px solid rgba(255,255,255,0.12);padding:14px 18px;background:${UNO_BG[g.activeColor] || UNO_BG.blue};display:flex;flex-direction:column;justify-content:space-between;transition:background 0.4s;box-shadow:inset 0 0 60px rgba(0,0,0,0.45);">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+        ${g.seats.map(s => {
+          const active = s.id === g.turnSeatId;
+          return `<div class="glass-panel" style="padding:6px 12px;border-width:2px;border-color:${active ? '#FBBF24' : 'rgba(255,255,255,0.2)'};${active ? 'transform:scale(1.06);background:rgba(245,158,11,0.28);box-shadow:0 0 18px rgba(251,191,36,0.45);' : 'background:rgba(15,23,42,0.55);'}display:flex;align-items:center;gap:8px;">
+            <strong style="font-size:0.84rem;">${active ? '▶ ' : ''}${esc(s.name)}</strong>
+            <span class="hud-pill" style="padding:2px 8px;font-size:0.74rem;">🃏 ${s.count}</span>
+          </div>`;
+        }).join('')}
+      </div>
+
+      <div style="display:flex;justify-content:center;align-items:center;gap:22px;position:relative;">
+        <div class="card-flip-in" style="width:${compact ? '78px' : '130px'};filter:drop-shadow(0 14px 26px rgba(0,0,0,0.65));">
+          ${VectorGraphics.createUnoCard(g.topCard.color, g.topCard.value)}
+        </div>
+        ${g.lastEffect ? `<div class="hud-pill" style="background:rgba(239,68,68,0.9);border-color:#FBBF24;font-size:1.15rem;font-weight:900;">⚡ ${esc(g.lastEffect)}</div>` : ''}
+      </div>
+
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
         <span class="hud-pill hud-pill-gold">${esc(g.message)}</span>
         <span class="hud-pill">${g.direction === 1 ? '↻ Óramutató szerint' : '↺ Visszafelé'} ${g.pendingDraw > 0 ? `• ⚡ +${g.pendingDraw}` : ''}</span>
-      </div>
-
-      <div style="display:flex;justify-content:center;align-items:center;gap:20px;position:relative;">
-        <div class="card-flip-in" style="width:${compact ? '68px' : '118px'};filter:drop-shadow(0 12px 24px rgba(0,0,0,0.6));">
-          ${VectorGraphics.createUnoCard(g.topCard.color, g.topCard.value)}
-        </div>
-        ${g.lastEffect ? `<div class="hud-pill" style="background:rgba(239,68,68,0.85);border-color:#FBBF24;font-size:1.1rem;font-weight:900;">⚡ ${esc(g.lastEffect)}</div>` : ''}
-      </div>
-
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-        ${g.seats.map(s => `<div class="hud-pill" style="border-color:${s.id === g.turnSeatId ? '#FBBF24' : 'rgba(255,255,255,0.2)'};${s.id === g.turnSeatId ? 'transform:scale(1.06);background:rgba(245,158,11,0.25);' : ''}">
-          ${esc(s.name)} • <strong>${s.count} lap</strong>
-        </div>`).join('')}
       </div>
     </div>`;
 }
@@ -614,47 +624,200 @@ function renderUnoCtrl(el, state, { emit }) {
 }
 
 // ============================================================================
-// 9. TEXAS HOLD'EM PÓKER RENDERER
+// 9. TEXAS HOLD'EM PÓKER RENDERER (CASINO OVAL TABLE)
 // ============================================================================
-function renderPokerStage(el, state, compact) {
+let pokerPeekOpen = true;
+
+function chipStackHtml(amount, compact = false) {
+  if (!amount || amount <= 0) return '';
+  const chips = Math.min(4, Math.max(1, Math.ceil(amount / 300)));
+  const colors = ['#EF4444', '#3B82F6', '#F59E0B', '#22C55E'];
+  return `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(2,6,23,0.85);border:1px solid rgba(251,191,36,0.65);box-shadow:0 4px 12px rgba(0,0,0,0.45);">
+    <span style="display:inline-flex;flex-direction:column-reverse;gap:1px;">
+      ${Array.from({ length: chips }).map((_, i) => `<span style="display:block;width:${compact ? 10 : 13}px;height:4px;border-radius:2px;background:${colors[i % colors.length]};border:1px solid rgba(255,255,255,0.65);"></span>`).join('')}
+    </span>
+    <strong style="font-size:${compact ? '0.72rem' : '0.82rem'};color:#FDE68A;">${amount.toLocaleString('hu-HU')}</strong>
+  </div>`;
+}
+
+function getOpponentArcCoords(count, compact) {
+  // Returns { leftPct, topPct, betX, betY } for opponents around top/sides of the oval
+  if (count <= 0) return [];
+  const rx = compact ? 37 : 41;
+  const ry = compact ? 31 : 34;
+  const cx = 50;
+  const cy = compact ? 46 : 48;
+  // Spread evenly from 195 deg (left) clockwise through 270 deg (top) to 345 deg (right)
+  const startDeg = count === 1 ? 270 : count === 2 ? 220 : 192;
+  const endDeg = count === 1 ? 270 : count === 2 ? 320 : 348;
+  return Array.from({ length: count }).map((_, i) => {
+    const deg = count === 1 ? 270 : startDeg + (i / (count - 1)) * (endDeg - startDeg);
+    const rad = (deg * Math.PI) / 180;
+    return {
+      leftPct: cx + Math.cos(rad) * rx,
+      topPct: cy + Math.sin(rad) * ry,
+      betLeftPct: cx + Math.cos(rad) * (rx * 0.62),
+      betTopPct: cy + Math.sin(rad) * (ry * 0.56)
+    };
+  });
+}
+
+function renderPokerStage(el, state, compact, { emit } = {}) {
   const g = state.game;
+  const p = state.privateState || {};
+  const myId = state.me?.id || null;
+  const seats = g.seats || [];
+  const myIdx = myId ? seats.findIndex(s => s.id === myId) : -1;
+  const rotated = myIdx >= 0 ? [...seats.slice(myIdx), ...seats.slice(0, myIdx)] : seats;
+  const mySeat = myIdx >= 0 ? rotated[0] : null;
+  const opponents = myIdx >= 0 ? rotated.slice(1) : rotated;
+  const oppCoords = getOpponentArcCoords(opponents.length, compact);
+
   const commHtml = Array.from({ length: 5 }).map((_, i) => {
     const c = g.community[i];
-    return `<div style="width:${compact ? '42px' : '72px'};">
-      ${c ? VectorGraphics.createPlayingCard(c.suit, c.rank) : VectorGraphics.createPlayingCard('', '', true)}
+    return `<div style="width:${compact ? '52px' : '88px'};filter:drop-shadow(0 8px 16px rgba(0,0,0,0.55));transition:transform 0.2s;">
+      ${c ? VectorGraphics.createPlayingCard(c.suit, c.rank) : `<div style="aspect-ratio:5/7;border-radius:10px;border:2px dashed rgba(255,255,255,0.14);background:rgba(0,0,0,0.18);"></div>`}
     </div>`;
   }).join('');
 
+  const streetLabel = {
+    PREFLOP: 'PREFLOP',
+    FLOP: 'FLOP',
+    TURN: 'TURN',
+    RIVER: 'RIVER',
+    SHOWDOWN: 'TERÍTÉS',
+    GAME_OVER: 'VÉGE'
+  }[g.phase] || g.phase;
+
+  const opponentsHtml = opponents.map((s, idx) => {
+    const pos = oppCoords[idx];
+    const isTurn = s.id === g.turnSeatId && g.phase !== 'SHOWDOWN' && g.phase !== 'GAME_OVER';
+    const badge = s.isDealer ? 'D' : s.isSB ? 'SB' : s.isBB ? 'BB' : '';
+    const actColor = s.lastAction === 'DOBÁS' ? '#EF4444'
+      : s.lastAction === 'ALL-IN' ? '#EC4899'
+      : s.lastAction.startsWith('EMELÉS') ? '#F59E0B'
+      : s.lastAction.startsWith('TARTÁS') ? '#22C55E'
+      : '#38BDF8';
+    return `
+      <div style="position:absolute;left:${pos.leftPct}%;top:${pos.topPct}%;transform:translate(-50%,-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:${compact ? '92px' : '132px'};opacity:${s.folded ? 0.42 : 1};transition:all 0.25s;">
+        <div style="display:flex;gap:3px;margin-bottom:-6px;z-index:1;">
+          ${s.hand ? s.hand.map(c => `<div style="width:${compact ? '30px' : '42px'};filter:drop-shadow(0 4px 8px rgba(0,0,0,0.6));">${VectorGraphics.createPlayingCard(c.suit, c.rank)}</div>`).join('')
+            : s.folded ? '' : `<div style="width:${compact ? '22px' : '30px'};transform:rotate(-8deg);">${VectorGraphics.createPlayingCard('', '', true)}</div><div style="width:${compact ? '22px' : '30px'};transform:rotate(8deg);margin-left:-8px;">${VectorGraphics.createPlayingCard('', '', true)}</div>`}
+        </div>
+        <div class="glass-panel" style="padding:${compact ? '5px 8px' : '7px 12px'};border-width:2px;border-color:${isTurn ? '#22C55E' : 'rgba(255,255,255,0.2)'};background:${isTurn ? 'rgba(22,101,52,0.88)' : 'rgba(15,23,42,0.88)'};${isTurn ? 'box-shadow:0 0 22px rgba(34,197,94,0.65);' : ''}text-align:center;width:100%;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:4px;font-weight:900;font-size:${compact ? '0.72rem' : '0.84rem'};white-space:nowrap;">
+            ${badge ? `<span style="background:#FBBF24;color:#0F172A;border-radius:999px;padding:0 5px;font-size:0.66rem;font-weight:900;">${badge}</span>` : ''}
+            <span>${esc(s.name)}</span>
+          </div>
+          <div style="font-size:${compact ? '0.7rem' : '0.78rem'};color:#FDE68A;font-weight:800;">🪙 ${s.chips.toLocaleString('hu-HU')}</div>
+        </div>
+        ${s.lastAction ? `<span style="padding:2px 8px;border-radius:999px;background:${actColor};color:#0F172A;font-weight:900;font-size:0.68rem;letter-spacing:0.3px;box-shadow:0 2px 8px rgba(0,0,0,0.5);">${esc(s.lastAction)}</span>` : ''}
+        ${isTurn ? `<span style="font-size:0.66rem;color:#86EFAC;font-weight:800;">⏳ Lép...</span>` : ''}
+      </div>
+      ${s.bet > 0 ? `<div style="position:absolute;left:${pos.betLeftPct}%;top:${pos.betTopPct}%;transform:translate(-50%,-50%);z-index:5;">${chipStackHtml(s.bet, compact)}</div>` : ''}
+    `;
+  }).join('');
+
+  const myHand = p.hand || [];
+  const hasActions = Boolean(emit && mySeat);
+  const myTurn = Boolean(p.isMyTurn && emit);
+  const maxRaise = Math.max(p.minRaise || 200, (mySeat?.bet || 0) + (p.chips || 0));
+  const minRaise = Math.min(maxRaise, p.minRaise || 200);
+  const halfPot = Math.min(maxRaise, Math.max(minRaise, (g.currentBet || 0) + Math.round((g.pot || 200) * 0.5 / 100) * 100));
+  const fullPot = Math.min(maxRaise, Math.max(minRaise, (g.currentBet || 0) + Math.round((g.pot || 200) / 100) * 100));
+
   el.innerHTML = `
-    <div class="casino-felt" style="border-radius:42px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="hud-pill hud-pill-gold">💰 KASSZA (POT): ${g.pot.toLocaleString('hu-HU')}</span>
-        <span class="hud-pill">${esc(g.message)}</span>
+    <div style="height:100%;display:flex;flex-direction:column;gap:8px;padding:${compact ? '6px' : '10px 14px'};background:radial-gradient(circle at 50% 35%, #0f172a, #020617);border-radius:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="hud-pill hud-pill-gold">💰 POT: ${g.pot.toLocaleString('hu-HU')}</span>
+          <span class="hud-pill">${streetLabel} • ${g.handNumber || 1}${g.maxHands ? `/${g.maxHands}` : ''}. leosztás</span>
+        </div>
+        <span class="hud-pill" style="border-color:rgba(56,189,248,0.45);">${esc(g.message)}</span>
       </div>
 
-      <div style="display:flex;justify-content:center;gap:8px;align-items:center;">
-        ${commHtml}
+      <div style="position:relative;flex:1;min-height:${compact ? '270px' : '370px'};border-radius:999px;background:radial-gradient(ellipse at center, #15803d 0%, #166534 55%, #052e16 100%);border:${compact ? '8px' : '14px'} solid #451a03;box-shadow:inset 0 0 0 3px rgba(251,191,36,0.45), inset 0 0 65px rgba(0,0,0,0.65), 0 18px 45px rgba(0,0,0,0.75);overflow:visible;">
+        ${opponentsHtml}
+
+        <div style="position:absolute;left:50%;top:${compact ? '53%' : '54%'};transform:translate(-50%,-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;width:92%;">
+          ${g.pot > 0 ? `<div style="display:flex;align-items:center;gap:6px;">${chipStackHtml(g.pot, compact)}</div>` : ''}
+          <div style="display:flex;justify-content:center;gap:${compact ? '5px' : '10px'};align-items:center;">
+            ${commHtml}
+          </div>
+          ${g.showdownInfo ? `<div class="glass-panel card-flip-in" style="padding:8px 16px;text-align:center;border:2px solid #FBBF24;background:rgba(15,23,42,0.94);box-shadow:0 8px 28px rgba(0,0,0,0.75);">
+            🏆 <strong style="color:#FBBF24;">${esc(g.showdownInfo.winnerName)}</strong> — ${esc(g.showdownInfo.handName)} (+${g.showdownInfo.pot.toLocaleString('hu-HU')} zseton)
+          </div>` : ''}
+        </div>
+
+        ${mySeat && mySeat.bet > 0 ? `<div style="position:absolute;left:50%;bottom:${compact ? '10%' : '11%'};transform:translateX(-50%);z-index:5;">${chipStackHtml(mySeat.bet, compact)}</div>` : ''}
       </div>
 
-      ${g.showdownInfo ? `<div class="glass-panel card-flip-in" style="padding:10px 16px;text-align:center;border:2px solid #FBBF24;background:rgba(15,23,42,0.92);">
-        🏆 <strong style="color:#FBBF24;">${esc(g.showdownInfo.winnerName)}</strong> — ${esc(g.showdownInfo.handName)} (+${g.showdownInfo.pot.toLocaleString('hu-HU')} zseton)
-      </div>` : ''}
+      ${hasActions ? `
+        <div class="glass-panel" style="padding:${compact ? '8px 10px' : '10px 16px'};border-color:${myTurn ? '#22C55E' : 'rgba(255,255,255,0.16)'};background:rgba(15,23,42,0.92);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="display:flex;gap:8px;">
+              ${myHand.map(c => `<div class="peek-card-wrap ${pokerPeekOpen ? 'peeking' : ''}" style="width:${compact ? '60px' : '82px'};height:${compact ? '84px' : '114px'};">
+                ${VectorGraphics.createPlayingCard(c.suit, c.rank)}
+                <div class="peek-cover">${VectorGraphics.createPlayingCard('', '', true)}</div>
+              </div>`).join('')}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div style="font-weight:900;font-size:0.95rem;">${mySeat.isDealer ? 'Ⓓ ' : ''}${esc(mySeat.name)}</div>
+              <div style="font-weight:900;color:#FDE68A;font-size:1rem;">🪙 ${Number(p.chips || 0).toLocaleString('hu-HU')}</div>
+              ${mySeat.lastAction ? `<span style="font-size:0.72rem;color:#7DD3FC;font-weight:800;">${esc(mySeat.lastAction)}</span>` : ''}
+              <button type="button" id="pk-stage-peek" class="btn btn-sm" style="padding:3px 9px;font-size:0.72rem;">${pokerPeekOpen ? '🙈 Elrejt' : '👁️ Mutat'}</button>
+            </div>
+          </div>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-        ${g.seats.map(s => `<div class="glass-panel" style="padding:6px 10px;border-color:${s.id === g.turnSeatId ? '#22C55E' : 'rgba(255,255,255,0.18)'};opacity:${s.folded ? 0.35 : 1};">
-          <div style="font-weight:800;font-size:0.8rem;">${s.isDealer ? 'Ⓓ ' : ''}${esc(s.name)}</div>
-          <div style="font-size:0.75rem;color:#FBBF24;">🪙 ${s.chips.toLocaleString('hu-HU')} ${s.bet > 0 ? `(Tét: ${s.bet})` : ''}</div>
-          ${s.hand ? `<div style="display:flex;gap:3px;margin-top:3px;">${s.hand.map(c => `<div style="width:28px;">${VectorGraphics.createPlayingCard(c.suit, c.rank)}</div>`).join('')}</div>` : ''}
-        </div>`).join('')}
-      </div>
+          ${myTurn ? `
+            <div style="flex:1;min-width:${compact ? '100%' : '360px'};display:flex;flex-direction:column;gap:7px;">
+              <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:8px;">
+                <button id="pk-fold" class="btn btn-red" style="padding:11px;">❌ DOBÁS</button>
+                <button id="pk-call" class="btn btn-green" style="padding:11px;">${p.toCall > 0 ? `🪙 TARTÁS (${p.toCall.toLocaleString('hu-HU')})` : '✋ PASSZ (Check)'}</button>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm pk-preset" data-amt="${halfPot}">½ POT</button>
+                <button type="button" class="btn btn-sm pk-preset" data-amt="${fullPot}">POT</button>
+                <button type="button" class="btn btn-sm pk-preset" data-amt="${maxRaise}">ALL-IN</button>
+                <input id="pk-slider" type="range" min="${minRaise}" max="${maxRaise}" step="100" value="${minRaise}" style="flex:1;min-width:100px;" />
+                <button id="pk-raise" class="btn btn-gold btn-sm" style="padding:8px 14px;">⬆️ EMELÉS (${minRaise.toLocaleString('hu-HU')})</button>
+              </div>
+            </div>
+          ` : `<div style="flex:1;text-align:center;color:#94A3B8;font-weight:800;">${esc(g.message)}</div>`}
+        </div>
+      ` : `
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <span class="hud-pill hud-pill-gold">Vakok: ${g.smallBlind || 100}/${g.bigBlind || 200}</span>
+        </div>
+      `}
     </div>`;
+
+  el.querySelector('#pk-stage-peek')?.addEventListener('click', () => {
+    pokerPeekOpen = !pokerPeekOpen;
+    renderPokerStage(el, state, compact, { emit });
+  });
+  const slider = el.querySelector('#pk-slider');
+  const raiseBtn = el.querySelector('#pk-raise');
+  if (slider && raiseBtn) {
+    slider.oninput = () => { raiseBtn.textContent = `⬆️ EMELÉS (${Number(slider.value).toLocaleString('hu-HU')})`; };
+    el.querySelectorAll('.pk-preset').forEach(b => {
+      b.onclick = () => {
+        slider.value = b.dataset.amt;
+        raiseBtn.textContent = `⬆️ EMELÉS (${Number(slider.value).toLocaleString('hu-HU')})`;
+      };
+    });
+    raiseBtn.onclick = () => emit('game_action', { type: 'raise', amount: Number(slider.value) });
+  }
+  el.querySelector('#pk-fold')?.addEventListener('click', () => emit('game_action', { type: 'fold' }));
+  el.querySelector('#pk-call')?.addEventListener('click', () => emit('game_action', { type: 'check_call' }));
 }
 
-let pokerPeekOpen = false;
 function renderPokerCtrl(el, state, { emit }) {
   const g = state.game;
   const p = state.privateState || {};
   const hand = p.hand || [];
+  const maxRaise = Math.max(p.minRaise || 200, p.chips || 200);
+  const minRaise = Math.min(maxRaise, p.minRaise || 200);
 
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
@@ -662,12 +825,8 @@ function renderPokerCtrl(el, state, { emit }) {
       <button type="button" id="pk-toggle-peek" class="btn btn-sm">${pokerPeekOpen ? '🙈 Elrejtés' : '👁️ Lapok mutatása'}</button>
     </div>
 
-    ${g.community?.length ? `<div style="display:flex;justify-content:center;gap:5px;">
-      ${g.community.map(c => `<div style="width:36px;">${VectorGraphics.createPlayingCard(c.suit, c.rank)}</div>`).join('')}
-    </div>` : ''}
-
     <div style="display:flex;justify-content:center;gap:14px;">
-      ${hand.map(c => `<div class="peek-card-wrap ${pokerPeekOpen ? 'peeking' : ''}" id="pk-${c.rank}-${c.suit}">
+      ${hand.map(c => `<div class="peek-card-wrap ${pokerPeekOpen ? 'peeking' : ''}" id="pk-${c.rank}-${c.suit}" style="width:80px;height:112px;">
         ${VectorGraphics.createPlayingCard(c.suit, c.rank)}
         <div class="peek-cover">${VectorGraphics.createPlayingCard('', '', true)}</div>
       </div>`).join('')}
@@ -675,12 +834,12 @@ function renderPokerCtrl(el, state, { emit }) {
 
     ${p.isMyTurn ? `<div style="display:flex;flex-direction:column;gap:8px;">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button id="pk-fold" class="btn btn-red">DOBÁS (Fold)</button>
-        <button id="pk-call" class="btn btn-green">${p.toCall > 0 ? `TARTÁS (${p.toCall})` : 'PASSZ (Check)'}</button>
+        <button id="pk-fold" class="btn btn-red">❌ DOBÁS</button>
+        <button id="pk-call" class="btn btn-green">${p.toCall > 0 ? `🪙 TARTÁS (${p.toCall})` : '✋ PASSZ (Check)'}</button>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
-        <input id="pk-slider" type="range" min="${p.minRaise}" max="${Math.max(p.minRaise, p.chips)}" step="100" value="${p.minRaise}" style="flex:1;" />
-        <button id="pk-raise" class="btn btn-gold btn-sm">EMELÉS (${p.minRaise})</button>
+        <input id="pk-slider" type="range" min="${minRaise}" max="${maxRaise}" step="100" value="${minRaise}" style="flex:1;" />
+        <button id="pk-raise" class="btn btn-gold btn-sm">⬆️ EMELÉS (${minRaise})</button>
       </div>
     </div>` : `<div style="text-align:center;color:#94A3B8;">${esc(g.message)}</div>`}`;
 
@@ -701,7 +860,7 @@ function renderPokerCtrl(el, state, { emit }) {
   const slider = el.querySelector('#pk-slider');
   const raiseBtn = el.querySelector('#pk-raise');
   if (slider && raiseBtn) {
-    slider.oninput = () => { raiseBtn.textContent = `EMELÉS (${slider.value})`; };
+    slider.oninput = () => { raiseBtn.textContent = `⬆️ EMELÉS (${slider.value})`; };
     raiseBtn.onclick = () => emit('game_action', { type: 'raise', amount: Number(slider.value) });
   }
   el.querySelector('#pk-fold')?.addEventListener('click', () => emit('game_action', { type: 'fold' }));

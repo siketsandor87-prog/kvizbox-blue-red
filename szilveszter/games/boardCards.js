@@ -919,7 +919,8 @@ const romi = {
         if (!card) return false;
         seat.hand = seat.hand.filter(c => c.id !== card.id);
         st.discard.push(card);
-        soundEv(events, 'card_deal');
+        st.nextBotAt = Date.now() + 1100;
+        soundEv(events, 'card_slide');
 
         if (seat.hand.length === 0) {
           st.phase = 'GAME_OVER';
@@ -1150,7 +1151,8 @@ const uno = {
       st.discard.push(card);
       st.activeColor = card.color === 'wild' ? (UNO_COLORS.includes(action.chosenColor) ? action.chosenColor : 'red') : card.color;
       st.vulnerableUnoId = null;
-      soundEv(events, 'card_deal');
+      st.nextBotAt = Date.now() + 1100;
+      soundEv(events, 'card_slide');
 
       if (current.hand.length === 1 && !current.saidUno) {
         st.vulnerableUnoId = current.id;
@@ -1327,13 +1329,16 @@ const poker = {
       bet: 0,
       folded: false,
       allIn: false,
-      acted: false
+      acted: false,
+      lastAction: ''
     }));
     const st = {
       gameId: 'poker',
       phase: 'PREFLOP', // PREFLOP | FLOP | TURN | RIVER | SHOWDOWN | GAME_OVER
       seats,
       dealerIdx: 0,
+      sbIdx: 0,
+      bbIdx: 0,
       turnIdx: 0,
       deck: [],
       community: [],
@@ -1347,6 +1352,7 @@ const poker = {
       winPoints: Number(options.winPoints) || 500,
       showdownInfo: null,
       nextHandAt: null,
+      nextBotAt: 0,
       message: ''
     };
     this.startHand(st);
@@ -1378,18 +1384,23 @@ const poker = {
       s.folded = s.chips <= 0;
       s.allIn = false;
       s.acted = false;
+      s.lastAction = '';
     });
 
-    const sbIdx = (st.dealerIdx + 1) % st.seats.length;
-    const bbIdx = (st.dealerIdx + 2) % st.seats.length;
-    this.postBlind(st, sbIdx, st.smallBlind);
-    this.postBlind(st, bbIdx, st.bigBlind);
-    st.turnIdx = (bbIdx + 1) % st.seats.length;
+    const n = st.seats.length;
+    const sbIdx = n === 2 ? st.dealerIdx : (st.dealerIdx + 1) % n;
+    const bbIdx = (sbIdx + 1) % n;
+    st.sbIdx = sbIdx;
+    st.bbIdx = bbIdx;
+    this.postBlind(st, sbIdx, st.smallBlind, `KIS VAK ${st.smallBlind}`);
+    this.postBlind(st, bbIdx, st.bigBlind, `NAGY VAK ${st.bigBlind}`);
+    st.turnIdx = (bbIdx + 1) % n;
     this.skipInactive(st);
-    st.message = `Új leosztás! Vakok: ${st.smallBlind}/${st.bigBlind}`;
+    st.nextBotAt = Date.now() + 1100;
+    st.message = `${st.handNumber}. leosztás • Vakok: ${st.smallBlind}/${st.bigBlind} • ${st.seats[st.turnIdx]?.name || ''} következik`;
   },
 
-  postBlind(st, idx, amt) {
+  postBlind(st, idx, amt, lbl = '') {
     const s = st.seats[idx];
     if (!s || s.chips <= 0) return;
     const paid = Math.min(s.chips, amt);
@@ -1397,6 +1408,7 @@ const poker = {
     s.bet += paid;
     st.pot += paid;
     if (s.chips === 0) s.allIn = true;
+    if (lbl) s.lastAction = s.allIn ? 'ALL-IN' : lbl;
   },
 
   skipInactive(st) {
@@ -1416,7 +1428,9 @@ const poker = {
     if (action.type === 'fold') {
       seat.folded = true;
       seat.acted = true;
-      soundEv(events, 'card_deal');
+      seat.lastAction = 'DOBÁS';
+      st.message = `💨 ${seat.name} dobott`;
+      soundEv(events, 'card_slide');
     } else if (action.type === 'check_call') {
       const toCall = Math.max(0, st.currentBet - seat.bet);
       const paid = Math.min(seat.chips, toCall);
@@ -1425,10 +1439,18 @@ const poker = {
       st.pot += paid;
       if (seat.chips === 0) seat.allIn = true;
       seat.acted = true;
-      soundEv(events, 'correct');
+      if (toCall === 0) {
+        seat.lastAction = 'PASSZ';
+        st.message = `✋ ${seat.name} passzolt (Check)`;
+        soundEv(events, 'check_tap');
+      } else {
+        seat.lastAction = seat.allIn ? 'ALL-IN' : `TARTÁS ${seat.bet}`;
+        st.message = seat.allIn ? `🔥 ${seat.name} ALL-IN (${seat.bet})!` : `🪙 ${seat.name} tartotta (${paid})`;
+        soundEv(events, 'chip');
+      }
     } else if (action.type === 'raise') {
       const targetBet = Math.max(st.currentBet + st.bigBlind, Number(action.amount) || (st.currentBet + st.bigBlind));
-      const needed = Math.min(seat.chips, targetBet - seat.bet);
+      const needed = Math.min(seat.chips, Math.max(0, targetBet - seat.bet));
       seat.chips -= needed;
       seat.bet += needed;
       st.pot += needed;
@@ -1438,16 +1460,21 @@ const poker = {
       }
       if (seat.chips === 0) seat.allIn = true;
       seat.acted = true;
-      soundEv(events, 'correct');
+      seat.lastAction = seat.allIn ? 'ALL-IN' : `EMELÉS ${seat.bet}`;
+      st.message = seat.allIn ? `🔥 ${seat.name} ALL-IN (${seat.bet})!` : `⬆️ ${seat.name} emelt: ${seat.bet}`;
+      soundEv(events, 'chip');
     } else {
       return false;
     }
+
+    st.nextBotAt = Date.now() + 1250;
 
     const active = st.seats.filter(s => !s.folded);
     if (active.length === 1) {
       active[0].chips += st.pot;
       st.phase = 'SHOWDOWN';
       st.showdownInfo = { winnerName: active[0].name, handName: 'Mindenki dobott', pot: st.pot };
+      st.message = `🏆 ${active[0].name} vitte a kasszát (${st.pot.toLocaleString('hu-HU')} zseton)!`;
       st.nextHandAt = Date.now() + 3500;
       soundEv(events, 'applause');
       return true;
@@ -1464,20 +1491,28 @@ const poker = {
   },
 
   advanceStreet(room, st, events) {
-    st.seats.forEach(s => { s.bet = 0; s.acted = false; });
+    st.seats.forEach(s => {
+      s.bet = 0;
+      s.acted = false;
+      if (!s.folded && !s.allIn) s.lastAction = '';
+    });
     st.currentBet = 0;
+    st.nextBotAt = Date.now() + 1150;
     if (st.phase === 'PREFLOP') {
       st.community.push(st.deck.pop(), st.deck.pop(), st.deck.pop());
       st.phase = 'FLOP';
-      soundEv(events, 'card_deal');
+      st.message = '🃏 FLOP kiosztva!';
+      soundEv(events, 'card_slide');
     } else if (st.phase === 'FLOP') {
       st.community.push(st.deck.pop());
       st.phase = 'TURN';
-      soundEv(events, 'card_deal');
+      st.message = '🃏 TURN kiosztva!';
+      soundEv(events, 'card_slide');
     } else if (st.phase === 'TURN') {
       st.community.push(st.deck.pop());
       st.phase = 'RIVER';
-      soundEv(events, 'card_deal');
+      st.message = '🃏 RIVER kiosztva!';
+      soundEv(events, 'card_slide');
     } else {
       // Showdown
       const active = st.seats.filter(s => !s.folded);
@@ -1526,10 +1561,35 @@ const poker = {
     if (now < (st.nextBotAt || 0)) return false;
     const seat = st.seats[st.turnIdx];
     if (!seat?.isBot) return false;
-    st.nextBotAt = now + 1100;
-    const toCall = st.currentBet - seat.bet;
-    if (toCall > seat.chips * 0.6 && Math.random() < 0.5) {
+    st.nextBotAt = now + 1350;
+    const toCall = Math.max(0, st.currentBet - seat.bet);
+    let strength = 0; // 0=weak, 1=playable, 2=strong, 3=monster
+    if (st.community.length >= 3 && seat.hand.length === 2) {
+      const ev = eval7([...seat.hand, ...st.community]);
+      const cat = ev.score[0] || 0;
+      strength = cat >= 3 ? 3 : cat >= 1 ? 2 : 0;
+    } else if (seat.hand.length === 2) {
+      const [a, b] = seat.hand;
+      const r1 = rankVal(a.rank) || 0;
+      const r2 = rankVal(b.rank) || 0;
+      if (r1 === r2 && r1 >= 9) strength = 3;
+      else if (r1 === r2 || (Math.max(r1, r2) >= 12 && Math.min(r1, r2) >= 9)) strength = 2;
+      else if (a.suit === b.suit || Math.max(r1, r2) >= 11) strength = 1;
+    }
+
+    if (toCall === 0) {
+      if ((strength >= 2 && Math.random() < 0.55) || (strength === 1 && Math.random() < 0.18)) {
+        const amt = st.currentBet + st.bigBlind * (strength >= 3 ? 2 : 1);
+        this.onAction(room, { id: seat.id }, { type: 'raise', amount: amt }, events);
+      } else {
+        this.onAction(room, { id: seat.id }, { type: 'check_call' }, events);
+      }
+    } else if (toCall > seat.chips * 0.55 && strength === 0) {
       this.onAction(room, { id: seat.id }, { type: 'fold' }, events);
+    } else if (toCall > st.bigBlind * 2 && strength === 0 && Math.random() < 0.75) {
+      this.onAction(room, { id: seat.id }, { type: 'fold' }, events);
+    } else if (strength >= 3 && st.currentBet < st.bigBlind * 4 && Math.random() < 0.45) {
+      this.onAction(room, { id: seat.id }, { type: 'raise', amount: st.currentBet + st.bigBlind }, events);
     } else {
       this.onAction(room, { id: seat.id }, { type: 'check_call' }, events);
     }
@@ -1549,15 +1609,23 @@ const poker = {
     return {
       gameId: 'poker',
       phase: st.phase,
+      handNumber: st.handNumber,
+      maxHands: st.maxHands,
+      smallBlind: st.smallBlind,
+      bigBlind: st.bigBlind,
       seats: st.seats.map((s, idx) => ({
         id: s.id,
         name: s.name,
         avatar: s.avatar,
+        isBot: Boolean(s.isBot),
         chips: s.chips,
         bet: s.bet,
         folded: s.folded,
         allIn: s.allIn,
         isDealer: idx === st.dealerIdx,
+        isSB: idx === st.sbIdx,
+        isBB: idx === st.bbIdx,
+        lastAction: s.lastAction || '',
         hand: st.phase === 'SHOWDOWN' && !s.folded ? s.hand : null
       })),
       turnSeatId: st.seats[st.turnIdx]?.id || null,
