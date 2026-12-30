@@ -2565,12 +2565,12 @@ function resolveDigAction(state, figure) {
 }
 function resolveChargeRun(state, figure, action) {
   const direction = getDirectionByIndex(action.direction ?? -1);
-  const distance3 = action.distance ?? 0;
-  if (!figure.coord || !direction || distance3 < 1 || distance3 > 3) {
+  const distance2 = action.distance ?? 0;
+  if (!figure.coord || !direction || distance2 < 1 || distance2 > 3) {
     appendLog(state, `${getPlayerName(state, figure.playerId)} ${getFigureLabel(figure)} kann Stosslauf nicht ausfuehren.`);
     return;
   }
-  for (let stepIndex = 0; stepIndex < distance3; stepIndex += 1) {
+  for (let stepIndex = 0; stepIndex < distance2; stepIndex += 1) {
     if (!figure.coord) {
       return;
     }
@@ -3023,12 +3023,12 @@ function uniqueCoords(coords) {
   }
   return unique;
 }
-function getLinePreview(origin, directionIndex, distance3) {
+function getLinePreview(origin, directionIndex, distance2) {
   const direction = getDirectionByIndex(directionIndex ?? -1);
   if (!direction) {
     return [];
   }
-  return Array.from({ length: Math.max(0, distance3 ?? 0) }, (_, index) => ({
+  return Array.from({ length: Math.max(0, distance2 ?? 0) }, (_, index) => ({
     q: origin.q + direction.q * (index + 1),
     r: origin.r + direction.r * (index + 1)
   }));
@@ -3626,7 +3626,101 @@ function getExecutionStepDelayMs(step) {
   }
   return EXECUTION_STEP_MS;
 }
+function isMagicBot(player) {
+  return player.playerId.startsWith("bot-") || player.playerId.startsWith("bot_") || player.name.includes("\u{1F916}");
+}
+function planMagicBotTurn(state, bot, context) {
+  let next = state;
+  const required = getRequiredPlanningSlots(next, bot.playerId);
+  const activeFigs = bot.figures.filter((f) => f.status !== "eliminated" && f.coord);
+  if (!activeFigs.length || required <= 0) {
+    return handleMagicArenaInput(next, { type: "magic-arena:ready", playerId: bot.playerId, sentAt: context.now }, context);
+  }
+  const slotsToPlan = next.planningMode === "sequential" ? [next.planningSlotIndex] : Array.from({ length: required }, (_, i) => i);
+  for (const slotIndex of slotsToPlan) {
+    const curBot = getPlayer(next, bot.playerId);
+    const fig = curBot?.figures.find((f) => f.status !== "eliminated" && f.coord);
+    if (!fig || !fig.coord)
+      break;
+    const enemies = next.players.filter((p) => p.playerId !== bot.playerId).flatMap((p) => p.figures).filter((f) => f.status !== "eliminated" && f.coord);
+    const adjEnemy = enemies.find((e) => e.coord && hexDistance(fig.coord, e.coord) === 1);
+    let planned = false;
+    if (adjEnemy && adjEnemy.coord) {
+      const res = handleMagicArenaInput(next, {
+        type: "magic-arena:plan-slot",
+        playerId: bot.playerId,
+        slotIndex,
+        action: {
+          figureId: fig.figureId,
+          actionKind: "base",
+          baseActionId: "punch",
+          targetCoord: adjEnemy.coord
+        },
+        sentAt: context.now
+      }, context);
+      if (res !== next) {
+        next = res;
+        planned = true;
+      }
+    }
+    if (!planned && enemies.length > 0) {
+      const target = enemies[0].coord;
+      const candidates = Object.values(next.board.fieldsByCoord).filter((f) => f.exists && hexDistance(fig.coord, f.coord) >= 1 && hexDistance(fig.coord, f.coord) <= 2).sort((a, b) => hexDistance(a.coord, target) - hexDistance(b.coord, target));
+      for (const cand of candidates) {
+        const res = handleMagicArenaInput(next, {
+          type: "magic-arena:plan-slot",
+          playerId: bot.playerId,
+          slotIndex,
+          action: {
+            figureId: fig.figureId,
+            actionKind: "base",
+            baseActionId: "move",
+            targetCoord: cand.coord
+          },
+          sentAt: context.now
+        }, context);
+        if (res !== next) {
+          next = res;
+          planned = true;
+          break;
+        }
+      }
+    }
+    if (!planned) {
+      next = handleMagicArenaInput(next, {
+        type: "magic-arena:plan-slot",
+        playerId: bot.playerId,
+        slotIndex,
+        action: {
+          figureId: fig.figureId,
+          actionKind: "base",
+          baseActionId: "dig"
+        },
+        sentAt: context.now
+      }, context);
+    }
+  }
+  return handleMagicArenaInput(next, { type: "magic-arena:ready", playerId: bot.playerId, sentAt: context.now }, context);
+}
 function tickMagicArena(state, _deltaMs, context) {
+  if (state.phase === "playing" && state.magicPhase === "planning") {
+    const bots = state.players.filter((p) => {
+      if (!isMagicBot(p) || p.ready)
+        return false;
+      if (state.planningMode === "sequential") {
+        return state.activePlayerId === p.playerId;
+      }
+      return true;
+    });
+    if (bots.length > 0) {
+      let next = state;
+      for (const bot of bots) {
+        next = planMagicBotTurn(next, bot, context);
+      }
+      return next;
+    }
+    return state;
+  }
   if (state.phase !== "playing" || state.magicPhase !== "execution") {
     return state;
   }
@@ -3820,2066 +3914,6 @@ var magicArenaServerGame = {
   },
   toControllerStateForPlayer(state, context, playerId) {
     return toMagicArenaControllerState(state, context, playerId);
-  }
-};
-
-// local-games/magic-duell/dist/text.js
-var englishSpells = {
-  "fire_bolt": {
-    "displayName": "Fire Lance",
-    "description": "Red upward stroke. Launch a direct fire attack."
-  },
-  "flame_drop": {
-    "displayName": "Flamefall",
-    "description": "Red downward stroke. Rain fire on your opponent."
-  },
-  "fire_wall": {
-    "displayName": "Fire Wall",
-    "description": "Red triangle. Empower your next attack spells for 10 seconds."
-  },
-  "ember_orb": {
-    "displayName": "Ember Orb",
-    "description": "Red circle. Launch a slower orb of embers."
-  },
-  "meteor_square": {
-    "displayName": "Magma Square",
-    "description": "Red square. A heavy impact that also burns mana."
-  },
-  "burn_spiral": {
-    "displayName": "Burning Spiral",
-    "description": "Red spiral. Set your opponent ablaze for damage over time."
-  },
-  "scarlet_lightning": {
-    "displayName": "Scarlet Lightning",
-    "description": "Red lightning bolt. A very fast, powerful attack."
-  },
-  "rift_cleave": {
-    "displayName": "Rift Blade",
-    "description": "Red triangle with a stroke. Pierce part of the target\u2019s shield."
-  },
-  "arcane_bolt": {
-    "displayName": "Arcane Lance",
-    "description": "Blue upward stroke. A fast arcane attack with a low mana cost."
-  },
-  "frost_ward": {
-    "displayName": "Frost Ward",
-    "description": "Blue downward stroke. Gain brief protection."
-  },
-  "shield": {
-    "displayName": "Triangle Shield",
-    "description": "Blue triangle. Surround your mage with a protective bubble."
-  },
-  "mana_surge": {
-    "displayName": "Mana Circle",
-    "description": "Blue circle. Restore mana."
-  },
-  "mirror_square": {
-    "displayName": "Mirror Square",
-    "description": "Blue square. Gain a strong, lasting shield."
-  },
-  "mana_triplet": {
-    "displayName": "Mana Trio",
-    "description": "Three blue circles. Restore mana and reduce current cooldowns."
-  },
-  "null_cross": {
-    "displayName": "Null Cross",
-    "description": "Blue cross. Deal little damage but drain your opponent\u2019s mana."
-  },
-  "tide_barrier": {
-    "displayName": "Tide Barrier",
-    "description": "Blue wave. Remove damage-over-time effects and gain brief protection."
-  },
-  "thorn_lance": {
-    "displayName": "Thorn Lance",
-    "description": "Green upward stroke. A light nature attack."
-  },
-  "heal": {
-    "displayName": "Verdant Return",
-    "description": "Green downward stroke. Restore health immediately."
-  },
-  "vine_wall": {
-    "displayName": "Vine Wall",
-    "description": "Green triangle. Gain a weaker, longer-lasting shield."
-  },
-  "clover_bloom": {
-    "displayName": "Clover Bloom",
-    "description": "Three green circles. Heal immediately and then over time."
-  },
-  "poison_spiral": {
-    "displayName": "Poison Spiral",
-    "description": "Green spiral. Poison your opponent for damage over time."
-  },
-  "root_snare": {
-    "displayName": "Root Snare",
-    "description": "Green zigzag. Deal light damage and disrupt the opponent\u2019s mana."
-  },
-  "verdant_chevron": {
-    "displayName": "Nature Focus",
-    "description": "Green chevron. Heal slightly and accelerate your mana regeneration."
-  },
-  "regeneration": {
-    "displayName": "Circle of Life",
-    "description": "Green circle. Restore health over 20 seconds."
-  }
-};
-var localizedSpells = {
-  es: {
-    fire_bolt: { displayName: "Lanza de fuego", description: "Trazo rojo ascendente. Lanza un ataque directo de fuego." },
-    flame_drop: { displayName: "Lluvia de llamas", description: "Trazo rojo descendente. Haz caer fuego sobre tu rival." },
-    fire_wall: { displayName: "Muro de fuego", description: "Tri\xE1ngulo rojo. Potencia tus pr\xF3ximos hechizos de ataque durante 10 segundos." },
-    ember_orb: { displayName: "Orbe de brasas", description: "C\xEDrculo rojo. Lanza un orbe de brasas m\xE1s lento." },
-    meteor_square: { displayName: "Cuadrado de magma", description: "Cuadrado rojo. Golpe pesado que tambi\xE9n consume man\xE1." },
-    burn_spiral: { displayName: "Espiral ardiente", description: "Espiral roja. Prende fuego al rival y causa da\xF1o con el tiempo." },
-    scarlet_lightning: { displayName: "Rel\xE1mpago escarlata", description: "Rayo rojo. Ataque muy r\xE1pido y potente." },
-    rift_cleave: { displayName: "Hoja de la grieta", description: "Tri\xE1ngulo rojo con trazo. Atraviesa parte del escudo rival." },
-    arcane_bolt: { displayName: "Lanza arcana", description: "Trazo azul ascendente. Ataque arcano r\xE1pido y de bajo coste." },
-    frost_ward: { displayName: "Protecci\xF3n g\xE9lida", description: "Trazo azul descendente. Obt\xE9n protecci\xF3n breve." },
-    shield: { displayName: "Escudo triangular", description: "Tri\xE1ngulo azul. Crea una burbuja protectora a tu alrededor." },
-    mana_surge: { displayName: "C\xEDrculo de man\xE1", description: "C\xEDrculo azul. Recupera man\xE1." },
-    mirror_square: { displayName: "Cuadrado espejo", description: "Cuadrado azul. Obt\xE9n un escudo fuerte y duradero." },
-    mana_triplet: { displayName: "Tr\xEDo de man\xE1", description: "Tres c\xEDrculos azules. Recupera man\xE1 y reduce las recargas." },
-    null_cross: { displayName: "Cruz nula", description: "Cruz azul. Causa poco da\xF1o, pero drena el man\xE1 rival." },
-    tide_barrier: { displayName: "Barrera de mareas", description: "Ola azul. Elimina el da\xF1o continuo y otorga protecci\xF3n breve." },
-    thorn_lance: { displayName: "Lanza de espinas", description: "Trazo verde ascendente. Ataque ligero de naturaleza." },
-    heal: { displayName: "Retorno verde", description: "Trazo verde descendente. Recupera salud al instante." },
-    vine_wall: { displayName: "Muro de enredaderas", description: "Tri\xE1ngulo verde. Obt\xE9n un escudo m\xE1s d\xE9bil y duradero." },
-    clover_bloom: { displayName: "Flor de tr\xE9bol", description: "Tres c\xEDrculos verdes. Cura ahora y tambi\xE9n con el tiempo." },
-    poison_spiral: { displayName: "Espiral venenosa", description: "Espiral verde. Envenena al rival y causa da\xF1o continuo." },
-    root_snare: { displayName: "Trampa de ra\xEDces", description: "Zigzag verde. Causa poco da\xF1o y altera el man\xE1 rival." },
-    verdant_chevron: { displayName: "Enfoque natural", description: "Chevron verde. Cura un poco y acelera la regeneraci\xF3n de man\xE1." },
-    regeneration: { displayName: "C\xEDrculo de la vida", description: "C\xEDrculo verde. Recupera salud durante 20 segundos." }
-  },
-  fr: {
-    fire_bolt: { displayName: "Lance de feu", description: "Trait rouge vers le haut. Lance une attaque de feu directe." },
-    flame_drop: { displayName: "Pluie de flammes", description: "Trait rouge vers le bas. Fait pleuvoir le feu sur l\u2019adversaire." },
-    fire_wall: { displayName: "Mur de feu", description: "Triangle rouge. Renforce vos prochains sorts d\u2019attaque pendant 10 secondes." },
-    ember_orb: { displayName: "Orbe de braises", description: "Cercle rouge. Lance un orbe de braises plus lent." },
-    meteor_square: { displayName: "Carr\xE9 de magma", description: "Carr\xE9 rouge. Frappe puissante qui consume aussi du mana." },
-    burn_spiral: { displayName: "Spirale ardente", description: "Spirale rouge. Enflamme l\u2019adversaire et inflige des d\xE9g\xE2ts continus." },
-    scarlet_lightning: { displayName: "\xC9clair \xE9carlate", description: "\xC9clair rouge. Attaque tr\xE8s rapide et puissante." },
-    rift_cleave: { displayName: "Lame de faille", description: "Triangle rouge barr\xE9. Transperce une partie du bouclier adverse." },
-    arcane_bolt: { displayName: "Lance arcanique", description: "Trait bleu vers le haut. Attaque arcanique rapide et peu co\xFBteuse." },
-    frost_ward: { displayName: "Garde de givre", description: "Trait bleu vers le bas. Accorde une br\xE8ve protection." },
-    shield: { displayName: "Bouclier triangulaire", description: "Triangle bleu. Forme une bulle protectrice autour de vous." },
-    mana_surge: { displayName: "Cercle de mana", description: "Cercle bleu. Restaure du mana." },
-    mirror_square: { displayName: "Carr\xE9 miroir", description: "Carr\xE9 bleu. Accorde un bouclier puissant et durable." },
-    mana_triplet: { displayName: "Trio de mana", description: "Trois cercles bleus. Restaure du mana et r\xE9duit les d\xE9lais." },
-    null_cross: { displayName: "Croix du n\xE9ant", description: "Croix bleue. Inflige peu de d\xE9g\xE2ts mais draine le mana adverse." },
-    tide_barrier: { displayName: "Barri\xE8re des mar\xE9es", description: "Vague bleue. Supprime les d\xE9g\xE2ts continus et prot\xE8ge bri\xE8vement." },
-    thorn_lance: { displayName: "Lance d\u2019\xE9pines", description: "Trait vert vers le haut. L\xE9g\xE8re attaque naturelle." },
-    heal: { displayName: "Retour verdoyant", description: "Trait vert vers le bas. Restaure imm\xE9diatement des points de vie." },
-    vine_wall: { displayName: "Mur de lianes", description: "Triangle vert. Accorde un bouclier plus faible mais durable." },
-    clover_bloom: { displayName: "Fleur de tr\xE8fle", description: "Trois cercles verts. Soigne imm\xE9diatement puis progressivement." },
-    poison_spiral: { displayName: "Spirale toxique", description: "Spirale verte. Empoisonne l\u2019adversaire et inflige des d\xE9g\xE2ts continus." },
-    root_snare: { displayName: "Pi\xE8ge de racines", description: "Zigzag vert. Inflige peu de d\xE9g\xE2ts et perturbe le mana adverse." },
-    verdant_chevron: { displayName: "Focalisation naturelle", description: "Chevron vert. Soigne l\xE9g\xE8rement et acc\xE9l\xE8re la r\xE9g\xE9n\xE9ration du mana." },
-    regeneration: { displayName: "Cercle de vie", description: "Cercle vert. Restaure des points de vie pendant 20 secondes." }
-  },
-  "pt-BR": {
-    fire_bolt: { displayName: "Lan\xE7a de fogo", description: "Tra\xE7o vermelho para cima. Lan\xE7a um ataque direto de fogo." },
-    flame_drop: { displayName: "Chuva de chamas", description: "Tra\xE7o vermelho para baixo. Faz chover fogo sobre o oponente." },
-    fire_wall: { displayName: "Muralha de fogo", description: "Tri\xE2ngulo vermelho. Fortalece os pr\xF3ximos feiti\xE7os de ataque por 10 segundos." },
-    ember_orb: { displayName: "Orbe de brasas", description: "C\xEDrculo vermelho. Lan\xE7a um orbe de brasas mais lento." },
-    meteor_square: { displayName: "Quadrado de magma", description: "Quadrado vermelho. Impacto pesado que tamb\xE9m consome mana." },
-    burn_spiral: { displayName: "Espiral ardente", description: "Espiral vermelha. Incendeia o oponente e causa dano cont\xEDnuo." },
-    scarlet_lightning: { displayName: "Rel\xE2mpago escarlate", description: "Raio vermelho. Ataque muito r\xE1pido e poderoso." },
-    rift_cleave: { displayName: "L\xE2mina da fenda", description: "Tri\xE2ngulo vermelho com tra\xE7o. Perfura parte do escudo inimigo." },
-    arcane_bolt: { displayName: "Lan\xE7a arcana", description: "Tra\xE7o azul para cima. Ataque arcano r\xE1pido e de baixo custo." },
-    frost_ward: { displayName: "Prote\xE7\xE3o g\xE9lida", description: "Tra\xE7o azul para baixo. Concede prote\xE7\xE3o breve." },
-    shield: { displayName: "Escudo triangular", description: "Tri\xE2ngulo azul. Cria uma bolha protetora ao seu redor." },
-    mana_surge: { displayName: "C\xEDrculo de mana", description: "C\xEDrculo azul. Recupera mana." },
-    mirror_square: { displayName: "Quadrado espelhado", description: "Quadrado azul. Concede um escudo forte e duradouro." },
-    mana_triplet: { displayName: "Trio de mana", description: "Tr\xEAs c\xEDrculos azuis. Recupera mana e reduz os tempos de recarga." },
-    null_cross: { displayName: "Cruz nula", description: "Cruz azul. Causa pouco dano, mas drena a mana do oponente." },
-    tide_barrier: { displayName: "Barreira das mar\xE9s", description: "Onda azul. Remove dano cont\xEDnuo e concede prote\xE7\xE3o breve." },
-    thorn_lance: { displayName: "Lan\xE7a de espinhos", description: "Tra\xE7o verde para cima. Ataque leve da natureza." },
-    heal: { displayName: "Retorno verdejante", description: "Tra\xE7o verde para baixo. Recupera vida imediatamente." },
-    vine_wall: { displayName: "Muralha de vinhas", description: "Tri\xE2ngulo verde. Concede um escudo mais fraco e duradouro." },
-    clover_bloom: { displayName: "Flor de trevo", description: "Tr\xEAs c\xEDrculos verdes. Cura agora e tamb\xE9m ao longo do tempo." },
-    poison_spiral: { displayName: "Espiral venenosa", description: "Espiral verde. Envenena o oponente e causa dano cont\xEDnuo." },
-    root_snare: { displayName: "Armadilha de ra\xEDzes", description: "Zigue-zague verde. Causa pouco dano e atrapalha a mana inimiga." },
-    verdant_chevron: { displayName: "Foco da natureza", description: "Chevron verde. Cura um pouco e acelera a regenera\xE7\xE3o de mana." },
-    regeneration: { displayName: "C\xEDrculo da vida", description: "C\xEDrculo verde. Recupera vida por 20 segundos." }
-  }
-};
-function localizeSpell(spell2, language2) {
-  return language2 === "de" ? spell2 : { ...spell2, ...localizedSpells[language2]?.[spell2.id] ?? englishSpells[spell2.id] };
-}
-var recognitionText = { "Dreieck erkannt": "Triangle recognised", "Viereck erkannt": "Square recognised", "Dreieck mit Strich erkannt": "Slashed triangle recognised", "Spirale erkannt": "Spiral recognised", "Drei Kreise erkannt": "Three circles recognised", "Zickzack erkannt": "Zigzag recognised", "Blitz erkannt": "Lightning recognised", "Chevron erkannt": "Chevron recognised", "Kreuz erkannt": "Cross recognised", "Welle erkannt": "Wave recognised", "Linienrichtung erkannt": "Stroke direction recognised", "Kreis erkannt": "Circle recognised", "Zu wenige Punkte": "Too few points", "Kein bekannter Zauber": "No matching spell", "Zauber misslungen": "Spell failed" };
-function localizeGestureReason(reason, language2) {
-  return language2 !== "de" ? recognitionText[reason] ?? reason : reason;
-}
-
-// local-games/magic-duell/dist/protocol.js
-var mageDuelLoadoutSize = 12;
-var mageDuelMinLoadoutSize = 1;
-var mageDuelShapeIconPaths = {
-  vertical_up: "/magic-duell/vertical-up.svg",
-  vertical_down: "/magic-duell/vertical-down.svg",
-  triangle: "/magic-duell/triangle.svg",
-  circle: "/magic-duell/circle.svg",
-  square: "/magic-duell/square.svg",
-  zigzag: "/magic-duell/zigzag.svg",
-  spiral: "/magic-duell/spiral.svg",
-  triple_circle: "/magic-duell/triple-circle.svg",
-  triangle_slash: "/magic-duell/triangle-slash.svg",
-  lightning: "/magic-duell/lightning.svg",
-  chevron: "/magic-duell/chevron.svg",
-  cross: "/magic-duell/cross.svg",
-  wave: "/magic-duell/wave.svg"
-};
-function getMageDuelShapeIconPath(shape) {
-  return mageDuelShapeIconPaths[shape];
-}
-var mageDuelSpellCatalog = [
-  {
-    id: "fire_bolt",
-    displayName: "Feuerstich",
-    description: "Roter Strich von unten nach oben. Schleudert einen direkten Feuerangriff.",
-    color: "red",
-    shape: "vertical_up",
-    manaCost: 20,
-    cooldownMs: 4500,
-    castMs: 1400,
-    damage: 16,
-    projectileTravelMs: 1550
-  },
-  {
-    id: "flame_drop",
-    displayName: "Flammenfall",
-    description: "Roter Strich von oben nach unten. Laesst Feuer auf den Gegner fallen.",
-    color: "red",
-    shape: "vertical_down",
-    manaCost: 24,
-    cooldownMs: 7e3,
-    castMs: 1700,
-    damage: 19,
-    projectileTravelMs: 1800
-  },
-  {
-    id: "fire_wall",
-    displayName: "Feuerwand",
-    description: "Rotes Dreieck. Verstaerkt nachfolgende Angriffszauber 10 Sekunden lang.",
-    color: "red",
-    shape: "triangle",
-    manaCost: 55,
-    cooldownMs: 6e4,
-    castMs: 2200,
-    fireWallDurationMs: 12e3,
-    fireBonusDamage: 8
-  },
-  {
-    id: "ember_orb",
-    displayName: "Glutkreis",
-    description: "Roter Kreis. Schleudert eine langsamere Glutkugel.",
-    color: "red",
-    shape: "circle",
-    manaCost: 28,
-    cooldownMs: 9e3,
-    castMs: 1800,
-    damage: 22,
-    projectileTravelMs: 2050
-  },
-  {
-    id: "meteor_square",
-    displayName: "Magmaquadrat",
-    description: "Rotes Viereck. Ein schwerer Einschlag, der auch Mana verbrennt.",
-    color: "red",
-    shape: "square",
-    manaCost: 38,
-    cooldownMs: 16e3,
-    castMs: 2100,
-    damage: 25,
-    manaBurn: 10,
-    projectileTravelMs: 2250
-  },
-  {
-    id: "burn_spiral",
-    displayName: "Brandspirale",
-    description: "Rote Spirale. Entzuendet den Gegner ueber Zeit.",
-    color: "red",
-    shape: "spiral",
-    manaCost: 42,
-    cooldownMs: 21e3,
-    castMs: 2e3,
-    damage: 6,
-    damageOverTime: 24,
-    damageDurationMs: 8e3,
-    projectileTravelMs: 1850
-  },
-  {
-    id: "scarlet_lightning",
-    displayName: "Scharlachblitz",
-    description: "Roter Blitz. Sehr schneller, harter Angriff.",
-    color: "red",
-    shape: "lightning",
-    manaCost: 34,
-    cooldownMs: 14e3,
-    castMs: 1300,
-    damage: 30,
-    projectileTravelMs: 950
-  },
-  {
-    id: "rift_cleave",
-    displayName: "Rissklinge",
-    description: "Rotes Dreieck mit Strich. Durchschneidet einen Teil des Schilds.",
-    color: "red",
-    shape: "triangle_slash",
-    manaCost: 36,
-    cooldownMs: 17e3,
-    castMs: 1700,
-    damage: 20,
-    shieldPiercePct: 0.65,
-    projectileTravelMs: 1450
-  },
-  {
-    id: "arcane_bolt",
-    displayName: "Arkanstich",
-    description: "Blauer Strich von unten nach oben. Ein schneller, guenstiger Arkanangriff.",
-    color: "blue",
-    shape: "vertical_up",
-    manaCost: 14,
-    cooldownMs: 5e3,
-    castMs: 1e3,
-    damage: 10,
-    projectileTravelMs: 1250
-  },
-  {
-    id: "frost_ward",
-    displayName: "Frostsenke",
-    description: "Blauer Strich von oben nach unten. Erzeugt einen kurzen Schutz.",
-    color: "blue",
-    shape: "vertical_down",
-    manaCost: 22,
-    cooldownMs: 9500,
-    castMs: 1100,
-    shieldHp: 15,
-    shieldDurationMs: 3200
-  },
-  {
-    id: "shield",
-    displayName: "Dreiecksschild",
-    description: "Blaues Dreieck. Erzeugt eine Schutzblase um deinen Charakter.",
-    color: "blue",
-    shape: "triangle",
-    manaCost: 35,
-    cooldownMs: 11e3,
-    castMs: 900,
-    shieldHp: 24,
-    shieldDurationMs: 4500
-  },
-  {
-    id: "mana_surge",
-    displayName: "Manakreis",
-    description: "Blauer Kreis. Laedt Mana wieder auf.",
-    color: "blue",
-    shape: "circle",
-    manaCost: 5,
-    cooldownMs: 26e3,
-    castMs: 1800,
-    manaRestore: 34
-  },
-  {
-    id: "mirror_square",
-    displayName: "Spiegelquadrat",
-    description: "Blaues Viereck. Erzeugt einen stabilen, laengeren Schild.",
-    color: "blue",
-    shape: "square",
-    manaCost: 42,
-    cooldownMs: 19e3,
-    castMs: 1800,
-    shieldHp: 34,
-    shieldDurationMs: 5800
-  },
-  {
-    id: "mana_triplet",
-    displayName: "Manatrio",
-    description: "Drei blaue Kreise. Stellt Mana wieder her und drueckt laufende Abklingzeiten.",
-    color: "blue",
-    shape: "triple_circle",
-    manaCost: 8,
-    cooldownMs: 34e3,
-    castMs: 2200,
-    manaRestore: 45,
-    cooldownReductionMs: 2500
-  },
-  {
-    id: "null_cross",
-    displayName: "Nullkreuz",
-    description: "Blaues Kreuz. Trifft kaum, raubt dem Gegner aber Mana.",
-    color: "blue",
-    shape: "cross",
-    manaCost: 26,
-    cooldownMs: 18e3,
-    castMs: 1600,
-    damage: 4,
-    manaBurn: 32,
-    projectileTravelMs: 1300
-  },
-  {
-    id: "tide_barrier",
-    displayName: "Wellenbarriere",
-    description: "Blaue Welle. Reinigt Schaden ueber Zeit und schuetzt kurz.",
-    color: "blue",
-    shape: "wave",
-    manaCost: 32,
-    cooldownMs: 24e3,
-    castMs: 1700,
-    shieldHp: 16,
-    shieldDurationMs: 4200,
-    cleanse: true
-  },
-  {
-    id: "thorn_lance",
-    displayName: "Dornenstich",
-    description: "Gruener Strich von unten nach oben. Ein leichter Naturangriff.",
-    color: "green",
-    shape: "vertical_up",
-    manaCost: 16,
-    cooldownMs: 6500,
-    castMs: 1200,
-    damage: 11,
-    projectileTravelMs: 1450
-  },
-  {
-    id: "heal",
-    displayName: "Gruener Rueckfluss",
-    description: "Gruener Strich von oben nach unten. Stellt sofort Leben wieder her.",
-    color: "green",
-    shape: "vertical_down",
-    manaCost: 30,
-    cooldownMs: 13e3,
-    castMs: 1500,
-    heal: 20
-  },
-  {
-    id: "vine_wall",
-    displayName: "Rankenwall",
-    description: "Gruenes Dreieck. Ein schwacher, laengerer Schutz.",
-    color: "green",
-    shape: "triangle",
-    manaCost: 27,
-    cooldownMs: 14e3,
-    castMs: 1400,
-    shieldHp: 18,
-    shieldDurationMs: 6500
-  },
-  {
-    id: "clover_bloom",
-    displayName: "Kleebluete",
-    description: "Drei gruene Kreise. Heilt sofort und dann weiter ueber Zeit.",
-    color: "green",
-    shape: "triple_circle",
-    manaCost: 46,
-    cooldownMs: 32e3,
-    castMs: 2100,
-    heal: 10,
-    healOverTime: 24,
-    healDurationMs: 14e3
-  },
-  {
-    id: "poison_spiral",
-    displayName: "Giftspirale",
-    description: "Gruene Spirale. Laesst den Gegner ueber Zeit Leben verlieren.",
-    color: "green",
-    shape: "spiral",
-    manaCost: 38,
-    cooldownMs: 23e3,
-    castMs: 1900,
-    damage: 3,
-    damageOverTime: 26,
-    damageDurationMs: 1e4,
-    projectileTravelMs: 1750
-  },
-  {
-    id: "root_snare",
-    displayName: "Wurzelzacke",
-    description: "Gruener Zickzack. Trifft leicht und stoert gegnerisches Mana.",
-    color: "green",
-    shape: "zigzag",
-    manaCost: 25,
-    cooldownMs: 13e3,
-    castMs: 1400,
-    damage: 14,
-    manaBurn: 12,
-    projectileTravelMs: 1500
-  },
-  {
-    id: "verdant_chevron",
-    displayName: "Naturfokus",
-    description: "Gruenes Chevron. Heilt leicht und beschleunigt deine Mana-Regeneration.",
-    color: "green",
-    shape: "chevron",
-    manaCost: 34,
-    cooldownMs: 28e3,
-    castMs: 1800,
-    heal: 8,
-    manaRegenBoostPerSecond: 5,
-    manaRegenBoostDurationMs: 12e3
-  },
-  {
-    id: "regeneration",
-    displayName: "Lebenskreis",
-    description: "Gruener Kreis. Stellt Leben ueber 20 Sekunden wieder her.",
-    color: "green",
-    shape: "circle",
-    manaCost: 45,
-    cooldownMs: 3e4,
-    castMs: 1800,
-    healOverTime: 20,
-    healDurationMs: 2e4
-  }
-];
-var defaultMageDuelLoadoutSpellIds = mageDuelSpellCatalog.slice(0, mageDuelLoadoutSize).map((spell2) => spell2.id);
-function getMageDuelSpellDefinition(spellId) {
-  return mageDuelSpellCatalog.find((spell2) => spell2.id === spellId);
-}
-var spellByGesture = {
-  red: {
-    vertical_up: "fire_bolt",
-    vertical_down: "flame_drop",
-    triangle: "fire_wall",
-    circle: "ember_orb",
-    square: "meteor_square",
-    spiral: "burn_spiral",
-    lightning: "scarlet_lightning",
-    triangle_slash: "rift_cleave"
-  },
-  blue: {
-    vertical_up: "arcane_bolt",
-    vertical_down: "frost_ward",
-    triangle: "shield",
-    circle: "mana_surge",
-    square: "mirror_square",
-    triple_circle: "mana_triplet",
-    cross: "null_cross",
-    wave: "tide_barrier"
-  },
-  green: {
-    vertical_up: "thorn_lance",
-    vertical_down: "heal",
-    triangle: "vine_wall",
-    circle: "regeneration",
-    triple_circle: "clover_bloom",
-    spiral: "poison_spiral",
-    zigzag: "root_snare",
-    chevron: "verdant_chevron"
-  }
-};
-var gestureEpsilon = 0.045;
-function clamp01(value) {
-  return Math.max(0, Math.min(1, value));
-}
-function isFinitePoint(point) {
-  return Number.isFinite(point.x) && Number.isFinite(point.y);
-}
-function distance(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-function normalizePoints(points2) {
-  const normalized = [];
-  for (const point of points2) {
-    if (!isFinitePoint(point)) {
-      continue;
-    }
-    const nextPoint = {
-      x: clamp01(point.x),
-      y: clamp01(point.y),
-      t: Number.isFinite(point.t) ? point.t : void 0
-    };
-    const previous = normalized[normalized.length - 1];
-    if (previous && distance(previous, nextPoint) < 8e-3) {
-      continue;
-    }
-    normalized.push(nextPoint);
-  }
-  return normalized;
-}
-function pathLength(points2) {
-  let length = 0;
-  for (let index = 1; index < points2.length; index += 1) {
-    length += distance(points2[index - 1], points2[index]);
-  }
-  return length;
-}
-function perpendicularDistance(point, start, end) {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const denominator = Math.hypot(dx, dy);
-  if (denominator < 1e-4) {
-    return distance(point, start);
-  }
-  return Math.abs(dy * point.x - dx * point.y + end.x * start.y - end.y * start.x) / denominator;
-}
-function simplifyRdp(points2, epsilon) {
-  if (points2.length <= 2) {
-    return points2;
-  }
-  let maxDistance = 0;
-  let splitIndex = 0;
-  const start = points2[0];
-  const end = points2[points2.length - 1];
-  for (let index = 1; index < points2.length - 1; index += 1) {
-    const pointDistance = perpendicularDistance(points2[index], start, end);
-    if (pointDistance > maxDistance) {
-      maxDistance = pointDistance;
-      splitIndex = index;
-    }
-  }
-  if (maxDistance <= epsilon) {
-    return [start, end];
-  }
-  const left = simplifyRdp(points2.slice(0, splitIndex + 1), epsilon);
-  const right = simplifyRdp(points2.slice(splitIndex), epsilon);
-  return [...left.slice(0, -1), ...right];
-}
-function getBounds(points2) {
-  let minX = 1;
-  let maxX = 0;
-  let minY = 1;
-  let maxY = 0;
-  for (const point of points2) {
-    minX = Math.min(minX, point.x);
-    maxX = Math.max(maxX, point.x);
-    minY = Math.min(minY, point.y);
-    maxY = Math.max(maxY, point.y);
-  }
-  const width = maxX - minX;
-  const height = maxY - minY;
-  return {
-    minX,
-    maxX,
-    minY,
-    maxY,
-    width,
-    height,
-    diagonal: Math.hypot(width, height)
-  };
-}
-function polygonArea(points2) {
-  let area = 0;
-  for (let index = 0; index < points2.length; index += 1) {
-    const current2 = points2[index];
-    const next = points2[(index + 1) % points2.length];
-    area += current2.x * next.y - next.x * current2.y;
-  }
-  return Math.abs(area) / 2;
-}
-function removeClosingDuplicate(points2) {
-  if (points2.length < 2) {
-    return points2;
-  }
-  const first = points2[0];
-  const last = points2[points2.length - 1];
-  if (distance(first, last) < 0.075) {
-    return points2.slice(0, -1);
-  }
-  return points2;
-}
-function countMeaningfulCorners(points2) {
-  if (points2.length < 3) {
-    return 0;
-  }
-  let corners = 0;
-  for (let index = 0; index < points2.length; index += 1) {
-    const previous = points2[(index - 1 + points2.length) % points2.length];
-    const current2 = points2[index];
-    const next = points2[(index + 1) % points2.length];
-    const ax = previous.x - current2.x;
-    const ay = previous.y - current2.y;
-    const bx = next.x - current2.x;
-    const by = next.y - current2.y;
-    const aLength = Math.hypot(ax, ay);
-    const bLength = Math.hypot(bx, by);
-    if (aLength < 0.04 || bLength < 0.04) {
-      continue;
-    }
-    const dot = (ax * bx + ay * by) / (aLength * bLength);
-    const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
-    if (angle < 2.45) {
-      corners += 1;
-    }
-  }
-  return corners;
-}
-function normalizedAngleDelta(from, to) {
-  let delta = to - from;
-  while (delta > Math.PI) {
-    delta -= Math.PI * 2;
-  }
-  while (delta < -Math.PI) {
-    delta += Math.PI * 2;
-  }
-  return delta;
-}
-function countDirectionChanges(values) {
-  let previousSign = 0;
-  let changes = 0;
-  for (const value of values) {
-    const sign = Math.abs(value) < 0.035 ? 0 : Math.sign(value);
-    if (sign === 0) {
-      continue;
-    }
-    if (previousSign !== 0 && sign !== previousSign) {
-      changes += 1;
-    }
-    previousSign = sign;
-  }
-  return changes;
-}
-function createShapeRecognition(color, shape, confidence, reason, simplifiedPoints) {
-  const spellId = spellByGesture[color]?.[shape] ?? null;
-  if (!spellId) {
-    return null;
-  }
-  return {
-    spellId,
-    shape,
-    confidence: Math.max(0, Math.min(1, confidence)),
-    reason,
-    simplifiedPoints
-  };
-}
-function recognizeVerticalLine(points2, color) {
-  const first = points2[0];
-  const last = points2[points2.length - 1];
-  const bounds = getBounds(points2);
-  const displacementX = last.x - first.x;
-  const displacementY = last.y - first.y;
-  const displacement = Math.hypot(displacementX, displacementY);
-  const length = pathLength(points2);
-  const straightness = displacement / Math.max(length, 1e-4);
-  const verticality = Math.abs(displacementY) / Math.max(Math.abs(displacementX) + Math.abs(displacementY), 1e-4);
-  if (bounds.height < 0.34) {
-    return null;
-  }
-  if (straightness < 0.78 || verticality < 0.72) {
-    return null;
-  }
-  const shape = displacementY < 0 ? "vertical_up" : "vertical_down";
-  const spellId = spellByGesture[color]?.[shape] ?? null;
-  if (!spellId) {
-    return null;
-  }
-  const confidence = Math.min(1, Math.max(0.45, straightness * 0.62 + verticality * 0.38));
-  return {
-    spellId,
-    shape,
-    confidence,
-    reason: "Linienrichtung erkannt",
-    simplifiedPoints: [first, last]
-  };
-}
-function recognizeTriangle(points2, color) {
-  if (points2.length < 4) {
-    return null;
-  }
-  const first = points2[0];
-  const last = points2[points2.length - 1];
-  const bounds = getBounds(points2);
-  const length = pathLength(points2);
-  const closingDistance = distance(first, last);
-  const closeEnough = closingDistance <= Math.max(0.13, bounds.diagonal * 0.28);
-  const hasSize = bounds.width >= 0.18 && bounds.height >= 0.18;
-  if (!closeEnough || !hasSize) {
-    return null;
-  }
-  const closedPoints = closeEnough ? [...points2, first] : points2;
-  const simplifiedClosed = simplifyRdp(closedPoints, gestureEpsilon);
-  const simplified = removeClosingDuplicate(simplifiedClosed);
-  const corners = countMeaningfulCorners(simplified);
-  const area = polygonArea(simplified);
-  const bboxArea = Math.max(bounds.width * bounds.height, 1e-4);
-  const areaRatio = area / bboxArea;
-  const loopiness = length / Math.max(bounds.diagonal, 1e-4);
-  if (corners !== 3 || areaRatio < 0.16 || loopiness < 1.9) {
-    return null;
-  }
-  const closureScore = 1 - Math.min(1, closingDistance / Math.max(bounds.diagonal, 1e-4));
-  const areaScore = Math.min(1, areaRatio / 0.34);
-  const confidence = Math.min(1, Math.max(0.55, 0.5 + closureScore * 0.25 + areaScore * 0.25));
-  return createShapeRecognition(color, "triangle", confidence, "Dreieck erkannt", simplified);
-}
-function recognizeSquare(points2, color) {
-  if (points2.length < 5) {
-    return null;
-  }
-  const first = points2[0];
-  const last = points2[points2.length - 1];
-  const bounds = getBounds(points2);
-  const closingDistance = distance(first, last);
-  const closeEnough = closingDistance <= Math.max(0.12, bounds.diagonal * 0.22);
-  const aspect = bounds.width / Math.max(bounds.height, 1e-4);
-  if (!closeEnough || bounds.width < 0.18 || bounds.height < 0.18 || aspect < 0.62 || aspect > 1.62) {
-    return null;
-  }
-  const closedPoints = [...points2, first];
-  const simplified = removeClosingDuplicate(simplifyRdp(closedPoints, gestureEpsilon));
-  const corners = countMeaningfulCorners(simplified);
-  const area = polygonArea(simplified);
-  const bboxArea = Math.max(bounds.width * bounds.height, 1e-4);
-  const areaRatio = area / bboxArea;
-  if (corners < 4 || corners > 5 || areaRatio < 0.46) {
-    return null;
-  }
-  const closureScore = 1 - Math.min(1, closingDistance / Math.max(bounds.diagonal, 1e-4));
-  const aspectScore = 1 - Math.min(1, Math.abs(1 - aspect));
-  const areaScore = Math.min(1, areaRatio / 0.78);
-  return createShapeRecognition(color, "square", Math.max(0.55, closureScore * 0.3 + aspectScore * 0.25 + areaScore * 0.45), "Viereck erkannt", simplified);
-}
-function recognizeTriangleSlash(points2, color) {
-  if (points2.length < 6) {
-    return null;
-  }
-  const bounds = getBounds(points2);
-  if (bounds.width < 0.22 || bounds.height < 0.22) {
-    return null;
-  }
-  const simplified = simplifyRdp(points2, gestureEpsilon);
-  const triangleEndIndex = simplified.findIndex((point, index) => index >= 3 && distance(point, simplified[0]) <= Math.max(0.13, bounds.diagonal * 0.24));
-  if (triangleEndIndex < 3) {
-    return null;
-  }
-  const trianglePoints = removeClosingDuplicate(simplified.slice(0, triangleEndIndex + 1));
-  const triangleCorners = countMeaningfulCorners(trianglePoints);
-  const area = polygonArea(trianglePoints);
-  const bboxArea = Math.max(bounds.width * bounds.height, 1e-4);
-  const areaRatio = area / bboxArea;
-  const slashPoints = simplified.slice(triangleEndIndex);
-  const longDiagonalSegments = slashPoints.slice(1).filter((point, index) => {
-    const previous = slashPoints[index];
-    return Math.abs(point.x - previous.x) > 0.22 && Math.abs(point.y - previous.y) > 0.12;
-  }).length;
-  const hasSlash = longDiagonalSegments > 0 || slashPoints.slice(1).some((point, index) => {
-    const previous = slashPoints[index];
-    return Math.abs(point.x - previous.x) > 0.3 && Math.abs(point.y - previous.y) < 0.12;
-  });
-  if (triangleCorners < 3 || triangleCorners > 4 || areaRatio < 0.08 || areaRatio > 0.62 || !hasSlash) {
-    return null;
-  }
-  return createShapeRecognition(color, "triangle_slash", Math.max(0.55, Math.min(1, 0.5 + triangleCorners * 0.07 + longDiagonalSegments * 0.08)), "Dreieck mit Strich erkannt", simplified);
-}
-function recognizeCircle(points2, color) {
-  const spellId = spellByGesture[color]?.circle ?? null;
-  if (!spellId || points2.length < 7) {
-    return null;
-  }
-  const first = points2[0];
-  const last = points2[points2.length - 1];
-  const bounds = getBounds(points2);
-  const closingDistance = distance(first, last);
-  const closeEnough = closingDistance <= Math.max(0.12, bounds.diagonal * 0.25);
-  const hasSize = bounds.width >= 0.18 && bounds.height >= 0.18;
-  const aspect = bounds.width / Math.max(bounds.height, 1e-4);
-  if (!closeEnough || !hasSize || aspect < 0.55 || aspect > 1.8) {
-    return null;
-  }
-  const center = points2.reduce((sum, point) => ({ x: sum.x + point.x / points2.length, y: sum.y + point.y / points2.length }), { x: 0, y: 0 });
-  const radii = points2.map((point) => Math.hypot(point.x - center.x, point.y - center.y));
-  const averageRadius = radii.reduce((sum, radius2) => sum + radius2, 0) / Math.max(1, radii.length);
-  if (averageRadius < 0.08) {
-    return null;
-  }
-  const variance = radii.reduce((sum, radius2) => sum + Math.abs(radius2 - averageRadius), 0) / Math.max(1, radii.length) / averageRadius;
-  const area = polygonArea(points2);
-  const bboxArea = Math.max(bounds.width * bounds.height, 1e-4);
-  const areaRatio = area / bboxArea;
-  if (variance > 0.42 || areaRatio < 0.32) {
-    return null;
-  }
-  const closureScore = 1 - Math.min(1, closingDistance / Math.max(bounds.diagonal, 1e-4));
-  const roundnessScore = 1 - Math.min(1, variance / 0.42);
-  const areaScore = Math.min(1, areaRatio / 0.66);
-  const confidence = Math.min(1, Math.max(0.55, closureScore * 0.3 + roundnessScore * 0.45 + areaScore * 0.25));
-  return {
-    spellId,
-    shape: "circle",
-    confidence,
-    reason: "Kreis erkannt",
-    simplifiedPoints: simplifyRdp(points2, gestureEpsilon)
-  };
-}
-function getAngularTravel(points2, center) {
-  if (points2.length < 2) {
-    return { signed: 0, absolute: 0, startRadius: 0, endRadius: 0 };
-  }
-  let signed = 0;
-  let absolute = 0;
-  let previousAngle = Math.atan2(points2[0].y - center.y, points2[0].x - center.x);
-  for (let index = 1; index < points2.length; index += 1) {
-    const angle = Math.atan2(points2[index].y - center.y, points2[index].x - center.x);
-    const delta = normalizedAngleDelta(previousAngle, angle);
-    signed += delta;
-    absolute += Math.abs(delta);
-    previousAngle = angle;
-  }
-  return {
-    signed,
-    absolute,
-    startRadius: distance(points2[0], center),
-    endRadius: distance(points2[points2.length - 1], center)
-  };
-}
-function recognizeSpiral(points2, color) {
-  if (points2.length < 10) {
-    return null;
-  }
-  const bounds = getBounds(points2);
-  if (bounds.width < 0.18 || bounds.height < 0.18) {
-    return null;
-  }
-  const center = {
-    x: (bounds.minX + bounds.maxX) / 2,
-    y: (bounds.minY + bounds.maxY) / 2
-  };
-  const angular = getAngularTravel(points2, center);
-  const radiusShift = Math.abs(angular.startRadius - angular.endRadius) / Math.max(bounds.diagonal, 1e-4);
-  const loopiness = pathLength(points2) / Math.max(bounds.diagonal, 1e-4);
-  if (angular.absolute < Math.PI * 2.15 || radiusShift < 0.08 || loopiness < 2.4) {
-    return null;
-  }
-  const turnScore = Math.min(1, angular.absolute / (Math.PI * 4.2));
-  const radiusScore = Math.min(1, radiusShift / 0.25);
-  const loopScore = Math.min(1, loopiness / 4.4);
-  return createShapeRecognition(color, "spiral", Math.max(0.55, turnScore * 0.45 + radiusScore * 0.25 + loopScore * 0.3), "Spirale erkannt", simplifyRdp(points2, gestureEpsilon));
-}
-function recognizeTripleCircle(points2, color) {
-  if (points2.length < 16) {
-    return null;
-  }
-  const bounds = getBounds(points2);
-  const loopiness = pathLength(points2) / Math.max(bounds.diagonal, 1e-4);
-  const simplified = simplifyRdp(points2, 0.03);
-  const corners = countMeaningfulCorners(simplified);
-  const center = {
-    x: (bounds.minX + bounds.maxX) / 2,
-    y: (bounds.minY + bounds.maxY) / 2
-  };
-  const angular = getAngularTravel(points2, center);
-  const radiusShift = Math.abs(angular.startRadius - angular.endRadius) / Math.max(bounds.diagonal, 1e-4);
-  if (bounds.width < 0.24 || bounds.height < 0.2 || loopiness < 3.7 || corners < 5 || radiusShift > 0.22) {
-    return null;
-  }
-  const loopScore = Math.min(1, loopiness / 6.4);
-  const turnScore = Math.min(1, angular.absolute / (Math.PI * 5.2));
-  const cornerScore = Math.min(1, corners / 12);
-  const radiusScore = 1 - Math.min(1, radiusShift / 0.22);
-  return createShapeRecognition(color, "triple_circle", Math.max(0.55, loopScore * 0.34 + turnScore * 0.26 + cornerScore * 0.2 + radiusScore * 0.2), "Drei Kreise erkannt", simplified);
-}
-function recognizeZigzag(points2, color) {
-  if (points2.length < 4) {
-    return null;
-  }
-  const first = points2[0];
-  const last = points2[points2.length - 1];
-  const bounds = getBounds(points2);
-  const simplified = simplifyRdp(points2, gestureEpsilon);
-  const xChanges = countDirectionChanges(simplified.slice(1).map((point, index) => point.x - simplified[index].x));
-  const yTravel = Math.abs(last.y - first.y);
-  if (distance(first, last) < 0.2 || bounds.width < 0.22 || bounds.height < 0.18 || simplified.length < 4 || simplified.length > 8 || xChanges < 2 || yTravel < 0.16) {
-    return null;
-  }
-  return createShapeRecognition(color, "zigzag", Math.max(0.55, Math.min(1, 0.38 + xChanges * 0.16 + Math.min(0.22, bounds.height))), "Zickzack erkannt", simplified);
-}
-function recognizeLightning(points2, color) {
-  if (points2.length < 3) {
-    return null;
-  }
-  const bounds = getBounds(points2);
-  const simplified = simplifyRdp(points2, gestureEpsilon);
-  const xChanges = countDirectionChanges(simplified.slice(1).map((point, index) => point.x - simplified[index].x));
-  const heightDominance = bounds.height / Math.max(bounds.width + bounds.height, 1e-4);
-  if (bounds.height < 0.32 || bounds.width < 0.1 || simplified.length < 3 || simplified.length > 6 || xChanges < 1 || heightDominance < 0.48) {
-    return null;
-  }
-  return createShapeRecognition(color, "lightning", Math.max(0.55, Math.min(1, 0.45 + xChanges * 0.16 + heightDominance * 0.25)), "Blitz erkannt", simplified);
-}
-function recognizeChevron(points2, color) {
-  if (points2.length < 3) {
-    return null;
-  }
-  const simplified = simplifyRdp(points2, gestureEpsilon);
-  if (simplified.length < 3 || simplified.length > 4) {
-    return null;
-  }
-  const first = simplified[0];
-  const middle = simplified[Math.floor(simplified.length / 2)];
-  const last = simplified[simplified.length - 1];
-  const bounds = getBounds(points2);
-  const outerLevel = Math.abs(first.y - last.y);
-  const depth = Math.min(Math.abs(middle.y - first.y), Math.abs(middle.y - last.y));
-  if (bounds.width < 0.24 || bounds.height < 0.18 || outerLevel > 0.18 || depth < 0.16) {
-    return null;
-  }
-  const symmetry = 1 - Math.min(1, Math.abs(middle.x - first.x - (last.x - middle.x)));
-  return createShapeRecognition(color, "chevron", Math.max(0.55, 0.52 + symmetry * 0.24 + Math.min(0.24, depth)), "Chevron erkannt", simplified);
-}
-function recognizeCross(points2, color) {
-  if (points2.length < 4) {
-    return null;
-  }
-  const bounds = getBounds(points2);
-  const simplified = simplifyRdp(points2, gestureEpsilon);
-  if (bounds.width < 0.24 || bounds.height < 0.24 || simplified.length < 4 || simplified.length > 7) {
-    return null;
-  }
-  let positiveDiagonals = 0;
-  let negativeDiagonals = 0;
-  for (let index = 1; index < simplified.length; index += 1) {
-    const previous = simplified[index - 1];
-    const current2 = simplified[index];
-    const dx = current2.x - previous.x;
-    const dy = current2.y - previous.y;
-    if (Math.abs(dx) < 0.18 || Math.abs(dy) < 0.18) {
-      continue;
-    }
-    if (dx * dy > 0) {
-      positiveDiagonals += 1;
-    } else {
-      negativeDiagonals += 1;
-    }
-  }
-  if (positiveDiagonals === 0 || negativeDiagonals === 0) {
-    return null;
-  }
-  return createShapeRecognition(color, "cross", Math.max(0.55, Math.min(1, 0.55 + (positiveDiagonals + negativeDiagonals) * 0.08)), "Kreuz erkannt", simplified);
-}
-function recognizeWave(points2, color) {
-  if (points2.length < 5) {
-    return null;
-  }
-  const first = points2[0];
-  const last = points2[points2.length - 1];
-  const bounds = getBounds(points2);
-  const simplified = simplifyRdp(points2, 0.025);
-  const yChanges = countDirectionChanges(simplified.slice(1).map((point, index) => point.y - simplified[index].y));
-  const horizontalTravel = Math.abs(last.x - first.x);
-  const horizontality = horizontalTravel / Math.max(horizontalTravel + Math.abs(last.y - first.y), 1e-4);
-  if (bounds.width < 0.42 || bounds.height < 0.1 || yChanges < 2 || horizontality < 0.62 || pathLength(points2) / Math.max(bounds.width, 1e-4) < 1.15) {
-    return null;
-  }
-  return createShapeRecognition(color, "wave", Math.max(0.55, Math.min(1, 0.42 + yChanges * 0.12 + horizontality * 0.24)), "Welle erkannt", simplified);
-}
-function recognizeMageDuelGesture(color, rawPoints) {
-  const points2 = normalizePoints(rawPoints);
-  if (points2.length < 2) {
-    return {
-      spellId: null,
-      shape: null,
-      confidence: 0,
-      reason: "Zu wenige Punkte",
-      simplifiedPoints: points2
-    };
-  }
-  const tripleCircle = recognizeTripleCircle(points2, color);
-  if (tripleCircle) {
-    return tripleCircle;
-  }
-  const spiral = recognizeSpiral(points2, color);
-  if (spiral) {
-    return spiral;
-  }
-  const square = recognizeSquare(points2, color);
-  if (square) {
-    return square;
-  }
-  const triangleSlash = recognizeTriangleSlash(points2, color);
-  if (triangleSlash) {
-    return triangleSlash;
-  }
-  const lightning = recognizeLightning(points2, color);
-  if (lightning) {
-    return lightning;
-  }
-  const cross = recognizeCross(points2, color);
-  if (cross) {
-    return cross;
-  }
-  const chevron = recognizeChevron(points2, color);
-  if (chevron) {
-    return chevron;
-  }
-  const zigzag = recognizeZigzag(points2, color);
-  if (zigzag) {
-    return zigzag;
-  }
-  const wave = recognizeWave(points2, color);
-  if (wave) {
-    return wave;
-  }
-  const triangle = recognizeTriangle(points2, color);
-  if (triangle) {
-    return triangle;
-  }
-  const circle = recognizeCircle(points2, color);
-  if (circle) {
-    return circle;
-  }
-  const line = recognizeVerticalLine(points2, color);
-  if (line) {
-    return line;
-  }
-  return {
-    spellId: null,
-    shape: null,
-    confidence: 0,
-    reason: "Kein bekannter Zauber",
-    simplifiedPoints: simplifyRdp(points2, gestureEpsilon)
-  };
-}
-
-// local-games/magic-duell/dist/catalogText.js
-function localizedSpellOptions(language2) {
-  const manaLabel = language2 === "es" ? "man\xE1" : language2 === "fr" ? "mana" : "mana";
-  const cooldownLabel = language2 === "es" ? "recarga" : language2 === "fr" ? "recharge" : "recarga";
-  return Object.fromEntries(mageDuelSpellCatalog.map((spell2) => {
-    const localized = localizeSpell(spell2, language2);
-    return [spell2.id, {
-      name: localized.displayName,
-      description: localized.description,
-      title: spell2.manaCost + " " + manaLabel + " | " + (spell2.cooldownMs / 1e3).toFixed(1) + "s " + cooldownLabel
-    }];
-  }));
-}
-var catalogText2 = {
-  "de": {
-    "displayName": "Magic Duell",
-    "description": "Statisches 3D-Magierduell mit gezeichneten Handy-Zaubern.",
-    "playerSetup": {
-      "title": "Zauber w\xE4hlen",
-      "description": "W\xE4hle die Zauber, die auf deinem Handy verf\xFCgbar sein sollen.",
-      "readyBlockedLabel": "W\xE4hle zuerst deine Zauber"
-    },
-    "visual": {
-      "eyebrow": "Duell"
-    }
-  },
-  "en": {
-    "displayName": "Magic Duel",
-    "description": "A 3D mage duel powered by spells drawn on your phone.",
-    "playerSetup": {
-      "title": "Choose spells",
-      "description": "Choose the spells you want to use on your phone.",
-      "readyBlockedLabel": "Choose your spells first",
-      "options": {
-        "fire_bolt": {
-          "name": "Fire Lance",
-          "description": "Red upward stroke. Launch a direct fire attack.",
-          "title": "20 mana | 4.5s cooldown"
-        },
-        "flame_drop": {
-          "name": "Flamefall",
-          "description": "Red downward stroke. Rain fire on your opponent.",
-          "title": "24 mana | 7.0s cooldown"
-        },
-        "fire_wall": {
-          "name": "Fire Wall",
-          "description": "Red triangle. Empower your next attack spells for 10 seconds.",
-          "title": "55 mana | 60.0s cooldown"
-        },
-        "ember_orb": {
-          "name": "Ember Orb",
-          "description": "Red circle. Launch a slower orb of embers.",
-          "title": "28 mana | 9.0s cooldown"
-        },
-        "meteor_square": {
-          "name": "Magma Square",
-          "description": "Red square. A heavy impact that also burns mana.",
-          "title": "38 mana | 16.0s cooldown"
-        },
-        "burn_spiral": {
-          "name": "Burning Spiral",
-          "description": "Red spiral. Set your opponent ablaze for damage over time.",
-          "title": "42 mana | 21.0s cooldown"
-        },
-        "scarlet_lightning": {
-          "name": "Scarlet Lightning",
-          "description": "Red lightning bolt. A very fast, powerful attack.",
-          "title": "34 mana | 14.0s cooldown"
-        },
-        "rift_cleave": {
-          "name": "Rift Blade",
-          "description": "Red triangle with a stroke. Pierce part of the target\u2019s shield.",
-          "title": "36 mana | 17.0s cooldown"
-        },
-        "arcane_bolt": {
-          "name": "Arcane Lance",
-          "description": "Blue upward stroke. A fast arcane attack with a low mana cost.",
-          "title": "14 mana | 5.0s cooldown"
-        },
-        "frost_ward": {
-          "name": "Frost Ward",
-          "description": "Blue downward stroke. Gain brief protection.",
-          "title": "22 mana | 9.5s cooldown"
-        },
-        "shield": {
-          "name": "Triangle Shield",
-          "description": "Blue triangle. Surround your mage with a protective bubble.",
-          "title": "35 mana | 11.0s cooldown"
-        },
-        "mana_surge": {
-          "name": "Mana Circle",
-          "description": "Blue circle. Restore mana.",
-          "title": "5 mana | 26.0s cooldown"
-        },
-        "mirror_square": {
-          "name": "Mirror Square",
-          "description": "Blue square. Gain a strong, lasting shield.",
-          "title": "42 mana | 19.0s cooldown"
-        },
-        "mana_triplet": {
-          "name": "Mana Trio",
-          "description": "Three blue circles. Restore mana and reduce current cooldowns.",
-          "title": "8 mana | 34.0s cooldown"
-        },
-        "null_cross": {
-          "name": "Null Cross",
-          "description": "Blue cross. Deal little damage but drain your opponent\u2019s mana.",
-          "title": "26 mana | 18.0s cooldown"
-        },
-        "tide_barrier": {
-          "name": "Tide Barrier",
-          "description": "Blue wave. Remove damage-over-time effects and gain brief protection.",
-          "title": "32 mana | 24.0s cooldown"
-        },
-        "thorn_lance": {
-          "name": "Thorn Lance",
-          "description": "Green upward stroke. A light nature attack.",
-          "title": "16 mana | 6.5s cooldown"
-        },
-        "heal": {
-          "name": "Verdant Return",
-          "description": "Green downward stroke. Restore health immediately.",
-          "title": "30 mana | 13.0s cooldown"
-        },
-        "vine_wall": {
-          "name": "Vine Wall",
-          "description": "Green triangle. Gain a weaker, longer-lasting shield.",
-          "title": "27 mana | 14.0s cooldown"
-        },
-        "clover_bloom": {
-          "name": "Clover Bloom",
-          "description": "Three green circles. Heal immediately and then over time.",
-          "title": "46 mana | 32.0s cooldown"
-        },
-        "poison_spiral": {
-          "name": "Poison Spiral",
-          "description": "Green spiral. Poison your opponent for damage over time.",
-          "title": "38 mana | 23.0s cooldown"
-        },
-        "root_snare": {
-          "name": "Root Snare",
-          "description": "Green zigzag. Deal light damage and disrupt the opponent\u2019s mana.",
-          "title": "25 mana | 13.0s cooldown"
-        },
-        "verdant_chevron": {
-          "name": "Nature Focus",
-          "description": "Green chevron. Heal slightly and accelerate your mana regeneration.",
-          "title": "34 mana | 28.0s cooldown"
-        },
-        "regeneration": {
-          "name": "Circle of Life",
-          "description": "Green circle. Restore health over 20 seconds.",
-          "title": "45 mana | 30.0s cooldown"
-        }
-      }
-    },
-    "visual": {
-      "eyebrow": "Duel"
-    }
-  },
-  "es": {
-    "displayName": "Duelo m\xE1gico",
-    "description": "Duelo de magos en 3D con hechizos dibujados en el m\xF3vil.",
-    "playerSetup": { "title": "Elige tus hechizos", "description": "Elige los hechizos disponibles en tu m\xF3vil.", "readyBlockedLabel": "Elige primero tus hechizos", "options": localizedSpellOptions("es") },
-    "visual": { "eyebrow": "Duelo" }
-  },
-  "fr": {
-    "displayName": "Duel magique",
-    "description": "Duel de mages en 3D avec des sorts trac\xE9s sur le t\xE9l\xE9phone.",
-    "playerSetup": { "title": "Choisissez vos sorts", "description": "Choisissez les sorts disponibles sur votre t\xE9l\xE9phone.", "readyBlockedLabel": "Choisissez d\u2019abord vos sorts", "options": localizedSpellOptions("fr") },
-    "visual": { "eyebrow": "Duel" }
-  },
-  "pt-BR": {
-    "displayName": "Duelo m\xE1gico",
-    "description": "Duelo de magos em 3D com feiti\xE7os desenhados no celular.",
-    "playerSetup": { "title": "Escolha seus feiti\xE7os", "description": "Escolha os feiti\xE7os dispon\xEDveis no seu celular.", "readyBlockedLabel": "Escolha seus feiti\xE7os primeiro", "options": localizedSpellOptions("pt-BR") },
-    "visual": { "eyebrow": "Duelo" }
-  }
-};
-
-// local-games/magic-duell/dist/manifest.js
-var spellAccentByColor = {
-  red: "#ef4444",
-  blue: "#3b82f6",
-  green: "#22c55e"
-};
-var spellSecondaryByColor = {
-  red: "#fecaca",
-  blue: "#bfdbfe",
-  green: "#bbf7d0"
-};
-var spellSetupOptions = mageDuelSpellCatalog.map((spell2) => ({
-  id: spell2.id,
-  name: spell2.displayName,
-  title: `${spell2.manaCost} Mana | ${(spell2.cooldownMs / 1e3).toFixed(1)}s Abklingzeit`,
-  description: spell2.description,
-  iconPath: getMageDuelShapeIconPath(spell2.shape),
-  visual: {
-    primaryColor: spellAccentByColor[spell2.color],
-    secondaryColor: spellSecondaryByColor[spell2.color],
-    accentColor: spellAccentByColor[spell2.color]
-  }
-}));
-var magicDuellManifest = {
-  id: "magic-duell",
-  translations: catalogText2,
-  displayName: "Magic Duell",
-  description: "Statisches 3D-Magierduell mit gezeichneten Handy-Zaubern.",
-  minPlayers: 2,
-  maxPlayers: 2,
-  hostView: "MageDuel3dHostScene",
-  controllerView: "magic-duell",
-  controllerLayout: "spell_casting",
-  supportsTeams: false,
-  estimatedRoundDurationMs: 12e4,
-  roundCompletionMode: "wait_for_ready",
-  playerSetup: {
-    kind: "multi-select",
-    selectionKey: "spellLoadout",
-    title: "Zauber w\xE4hlen",
-    description: "Waehle die Zauber, die auf deinem Handy-Controller verfuegbar sein sollen.",
-    required: true,
-    minSelections: mageDuelMinLoadoutSize,
-    maxSelections: mageDuelLoadoutSize,
-    defaultValue: defaultMageDuelLoadoutSpellIds,
-    readyBlockedLabel: "Zuerst Zauber w\xE4hlen",
-    options: spellSetupOptions
-  },
-  phaseDurations: {
-    roundIntroMs: 1600,
-    countdownMs: 2200,
-    lockedMs: 2200,
-    resultMs: 5e3,
-    scoreboardMs: 5e3
-  },
-  ownsScreens: ["round_intro", "result"],
-  visual: { accent: "#8c5f86", icon: "wand", eyebrow: "Duel" },
-  audio: { track: { profile: "mystery", bpm: 100, rootMidi: 47, masterGain: 0.14 } }
-};
-
-// local-games/magic-duell/dist/server/MageDuel3dServerGame.js
-var maxActionLogEntries = 8;
-var maxEffects = 24;
-var maxProjectiles = 12;
-var spellBook = mageDuelSpellCatalog;
-var mageDuelText = {
-  de: {
-    intro: "Magic Duell: Zeichne Zauber auf deinem Handy.",
-    start: "Das Duell beginnt. Mana regeneriert automatisch.",
-    fallbackPlayer: "Magier",
-    unknownGesture: (name, reason) => `${name}: ${reason}.`,
-    noMana: (name, spell2) => `${name} hat zu wenig Mana fuer ${spell2}.`,
-    cooldown: (name, spell2) => `${spell2} ist fuer ${name} noch nicht bereit.`,
-    casting: (name, spell2) => `${name} wirkt ${spell2}.`,
-    fire: (name, target, damage) => `${name} trifft ${target} fuer ${damage} Schaden.`,
-    shield: (name) => `${name} ruft ein Schild hervor.`,
-    heal: (name, heal) => `${name} heilt ${heal} Lebenspunkte.`,
-    regeneration: (name) => `${name} beginnt zu regenerieren.`,
-    fireWall: (name) => `${name} entfacht eine Feuerwand.`,
-    manaSurge: (name, mana) => `${name} sammelt ${mana} Mana.`,
-    projectile: (name, spell2) => `${name} schleudert ${spell2}.`,
-    fizzled: (name) => `${name}s Zauber verpufft.`,
-    wins: (name) => `${name} gewinnt das Magierduell!`,
-    draw: "Das Duell endet unentschieden."
-  },
-  en: {
-    intro: "Var\xE1zsp\xE1rbaj: Rajzolj var\xE1zslatokat a telefonodon!",
-    start: "Indul a p\xE1rbaj! A mana automatikusan t\xF6lt\u0151dik.",
-    fallbackPlayer: "M\xE1gus",
-    unknownGesture: (name, reason) => `${name}: ${reason}.`,
-    noMana: (name, spell2) => `${name} man\xE1ja kev\xE9s ehhez: ${spell2}.`,
-    cooldown: (name, spell2) => `${spell2} m\xE9g t\xF6lt\u0151dik (${name}).`,
-    casting: (name, spell2) => `${name} els\xFCti: ${spell2}.`,
-    fire: (name, target, damage) => `${name} eltal\xE1lta ${target} h\u0151st (${damage} sebz\xE9s).`,
-    shield: (name) => `${name} pajzsot id\xE9zett.`,
-    heal: (name, heal) => `${name} gy\xF3gyult +${heal} \xC9P-t.`,
-    regeneration: (name) => `${name} regener\xE1l\xF3dik.`,
-    fireWall: (name) => `${name} t\u0171zfalat emelt.`,
-    manaSurge: (name, mana) => `${name} +${mana} man\xE1t gy\u0171jt\xF6tt.`,
-    projectile: (name, spell2) => `${name} kil\u0151tte: ${spell2}.`,
-    fizzled: (name) => `${name} var\xE1zslata elhalt.`,
-    wins: (name) => `${name} megnyerte a m\xE1gusp\xE1rbajt!`,
-    draw: "A p\xE1rbaj d\xF6ntetlennel z\xE1rult."
-  },
-  es: {
-    intro: "Duelo m\xE1gico: dibuja hechizos en tu m\xF3vil.",
-    start: "Comienza el duelo. El man\xE1 se regenera autom\xE1ticamente.",
-    fallbackPlayer: "Mago",
-    unknownGesture: (name, reason) => name + ": " + reason + ".",
-    noMana: (name, spell2) => name + " no tiene man\xE1 suficiente para " + spell2 + ".",
-    cooldown: (name, spell2) => spell2 + " a\xFAn no est\xE1 disponible para " + name + ".",
-    casting: (name, spell2) => name + " lanza " + spell2 + ".",
-    fire: (name, target, damage) => name + " golpea a " + target + " y causa " + damage + " de da\xF1o.",
-    shield: (name) => name + " invoca un escudo.",
-    heal: (name, heal) => name + " recupera " + heal + " de salud.",
-    regeneration: (name) => name + " empieza a regenerarse.",
-    fireWall: (name) => name + " levanta un muro de fuego.",
-    manaSurge: (name, mana) => name + " re\xFAne " + mana + " de man\xE1.",
-    projectile: (name, spell2) => name + " lanza " + spell2 + ".",
-    fizzled: (name) => "El hechizo de " + name + " se desvanece.",
-    wins: (name) => "\xA1" + name + " gana el duelo de magos!",
-    draw: "El duelo termina en empate."
-  },
-  fr: {
-    intro: "Duel magique : dessinez des sorts sur votre t\xE9l\xE9phone.",
-    start: "Le duel commence. Le mana se r\xE9g\xE9n\xE8re automatiquement.",
-    fallbackPlayer: "Mage",
-    unknownGesture: (name, reason) => name + " : " + reason + ".",
-    noMana: (name, spell2) => name + " n\u2019a pas assez de mana pour " + spell2 + ".",
-    cooldown: (name, spell2) => spell2 + " n\u2019est pas encore disponible pour " + name + ".",
-    casting: (name, spell2) => name + " lance " + spell2 + ".",
-    fire: (name, target, damage) => name + " touche " + target + " et inflige " + damage + " d\xE9g\xE2ts.",
-    shield: (name) => name + " invoque un bouclier.",
-    heal: (name, heal) => name + " r\xE9cup\xE8re " + heal + " points de vie.",
-    regeneration: (name) => name + " commence \xE0 se r\xE9g\xE9n\xE9rer.",
-    fireWall: (name) => name + " \xE9rige un mur de feu.",
-    manaSurge: (name, mana) => name + " rassemble " + mana + " points de mana.",
-    projectile: (name, spell2) => name + " lance " + spell2 + ".",
-    fizzled: (name) => "Le sort de " + name + " s\u2019\xE9teint.",
-    wins: (name) => name + " remporte le duel des mages !",
-    draw: "Le duel se termine sur une \xE9galit\xE9."
-  },
-  "pt-BR": {
-    intro: "Duelo m\xE1gico: desenhe feiti\xE7os no celular.",
-    start: "O duelo come\xE7ou. O mana se regenera automaticamente.",
-    fallbackPlayer: "Mago",
-    unknownGesture: (name, reason) => name + ": " + reason + ".",
-    noMana: (name, spell2) => name + " n\xE3o tem mana suficiente para " + spell2 + ".",
-    cooldown: (name, spell2) => spell2 + " ainda n\xE3o est\xE1 dispon\xEDvel para " + name + ".",
-    casting: (name, spell2) => name + " lan\xE7a " + spell2 + ".",
-    fire: (name, target, damage) => name + " acerta " + target + " e causa " + damage + " de dano.",
-    shield: (name) => name + " invoca um escudo.",
-    heal: (name, heal) => name + " recupera " + heal + " de vida.",
-    regeneration: (name) => name + " come\xE7a a se regenerar.",
-    fireWall: (name) => name + " ergue uma parede de fogo.",
-    manaSurge: (name, mana) => name + " re\xFAne " + mana + " de mana.",
-    projectile: (name, spell2) => name + " lan\xE7a " + spell2 + ".",
-    fizzled: (name) => "O feiti\xE7o de " + name + " falha.",
-    wins: (name) => name + " vence o duelo de magos!",
-    draw: "O duelo termina empatado."
-  }
-};
-function getSpell(spellId) {
-  const spell2 = getMageDuelSpellDefinition(spellId);
-  if (!spell2) {
-    throw new Error(`Unknown Mage Duel spell "${spellId}".`);
-  }
-  return spell2;
-}
-function appendLog2(state, entry) {
-  return [...state.actionLog, entry].slice(-maxActionLogEntries);
-}
-function clampQuality(quality) {
-  return Math.max(0, Math.min(1, quality));
-}
-function scaleByQuality(value, quality) {
-  return Math.max(0, value ?? 0) * clampQuality(quality);
-}
-function formatAmount(value) {
-  return Math.max(0, Math.round(value));
-}
-function createEffect(state, kind, spellId, ownerPlayerId, targetPlayerId, now2, durationMs) {
-  return {
-    id: `fx-${state.nextEffectSequence}`,
-    kind,
-    spellId,
-    ownerPlayerId,
-    targetPlayerId,
-    createdAt: now2,
-    endsAt: now2 + durationMs
-  };
-}
-function withEffect(state, effect) {
-  return {
-    ...state,
-    nextEffectSequence: state.nextEffectSequence + 1,
-    effects: [...state.effects, effect].slice(-maxEffects)
-  };
-}
-function createProjectile(state, spell2, ownerPlayerId, targetPlayerId, damage, quality, now2) {
-  return {
-    id: `projectile-${state.nextProjectileSequence}`,
-    spellId: spell2.id,
-    ownerPlayerId,
-    targetPlayerId,
-    createdAt: now2,
-    impactAt: now2 + (spell2.projectileTravelMs ?? 600),
-    damage,
-    quality,
-    manaBurn: scaleByQuality(spell2.manaBurn, quality),
-    lifeSteal: scaleByQuality(spell2.lifeSteal, quality),
-    damageOverTime: scaleByQuality(spell2.damageOverTime, quality),
-    damageDurationMs: spell2.damageDurationMs,
-    shieldPiercePct: spell2.shieldPiercePct
-  };
-}
-function createCooldownReadyAt(now2) {
-  return Object.fromEntries(spellBook.map((spell2) => [spell2.id, now2]));
-}
-function withProjectile(state, projectile) {
-  return {
-    ...state,
-    nextProjectileSequence: state.nextProjectileSequence + 1,
-    projectiles: [...state.projectiles, projectile].slice(-maxProjectiles)
-  };
-}
-function createDuelists(context) {
-  return context.players.slice(0, 2).map((player, index) => ({
-    playerId: player.id,
-    name: player.name || `${mageDuelText[context.language === "de" ? "de" : "en"].fallbackPlayer} ${index + 1}`,
-    color: player.color || (index === 0 ? "#38bdf8" : "#fb7185"),
-    slot: index,
-    loadoutSpellIds: sanitizeLoadout(resolvePlayerLoadout(player)),
-    hp: 100,
-    maxHp: 100,
-    mana: 100,
-    maxMana: 100,
-    manaRegenPerSecond: 5,
-    shieldHp: 0,
-    shieldEndsAt: null,
-    fireWallEndsAt: null,
-    fireWallBonusDamage: 0,
-    regeneration: null,
-    damageOverTime: [],
-    manaRegenBoostEndsAt: null,
-    manaRegenBonusPerSecond: 0,
-    cooldownReadyAt: createCooldownReadyAt(context.now),
-    activeCast: null,
-    lastGesture: null
-  }));
-}
-function resolvePlayerLoadout(player) {
-  const setupLoadout = player.setupSelections?.spellLoadout;
-  if (Array.isArray(setupLoadout)) {
-    return setupLoadout;
-  }
-  return player.mageDuelLoadoutSpellIds;
-}
-function sanitizeLoadout(spellIds) {
-  const validSpellIds = new Set(spellBook.map((spell2) => spell2.id));
-  const normalized = [...new Set(spellIds ?? defaultMageDuelLoadoutSpellIds)].filter((spellId) => validSpellIds.has(spellId));
-  return normalized.length > 0 ? normalized : [...defaultMageDuelLoadoutSpellIds];
-}
-function getOpponent(state, playerId) {
-  return state.duelists.find((duelist) => duelist.playerId !== playerId && duelist.hp > 0);
-}
-function isAlive(duelist) {
-  return duelist.hp > 0;
-}
-function createCast(state, spell2, targetPlayerId, quality, now2) {
-  return {
-    id: `cast-${state.nextCastSequence}`,
-    spellId: spell2.id,
-    startedAt: now2,
-    resolvesAt: now2 + spell2.castMs,
-    targetPlayerId,
-    quality: clampQuality(quality)
-  };
-}
-function updateDuelist(state, playerId, updater) {
-  return state.duelists.map((duelist) => duelist.playerId === playerId ? updater(duelist) : duelist);
-}
-function pruneEffects(state, now2) {
-  return state.effects.filter((effect) => effect.endsAt > now2);
-}
-function regenAndExpire(state, deltaMs, now2) {
-  const seconds = Math.max(0, deltaMs / 1e3);
-  return state.duelists.map((duelist) => {
-    const shieldExpired = duelist.shieldEndsAt !== null && duelist.shieldEndsAt <= now2;
-    const fireWallExpired = duelist.fireWallEndsAt !== null && duelist.fireWallEndsAt <= now2;
-    const manaBoostExpired = duelist.manaRegenBoostEndsAt !== null && duelist.manaRegenBoostEndsAt <= now2;
-    const manaRegenBonus = manaBoostExpired ? 0 : duelist.manaRegenBonusPerSecond;
-    const mana = Math.min(duelist.maxMana, duelist.mana + (duelist.manaRegenPerSecond + manaRegenBonus) * seconds);
-    let hp = duelist.hp;
-    let regeneration = duelist.regeneration;
-    const damageOverTime = duelist.damageOverTime.map((dot) => {
-      const duration = Math.max(1, dot.endsAt - dot.startedAt);
-      const elapsedRatio = Math.min(1, Math.max(0, (now2 - dot.startedAt) / duration));
-      const targetAppliedDamage = dot.totalDamage * elapsedRatio;
-      const damageDelta = Math.max(0, targetAppliedDamage - dot.appliedDamage);
-      hp = Math.max(0, hp - damageDelta);
-      return {
-        ...dot,
-        appliedDamage: dot.appliedDamage + damageDelta
-      };
-    }).filter((dot) => dot.endsAt > now2 && hp > 0);
-    if (regeneration) {
-      const duration = Math.max(1, regeneration.endsAt - regeneration.startedAt);
-      const elapsedRatio = Math.min(1, Math.max(0, (now2 - regeneration.startedAt) / duration));
-      const targetAppliedHeal = regeneration.totalHeal * elapsedRatio;
-      const healDelta = Math.max(0, targetAppliedHeal - regeneration.appliedHeal);
-      hp = Math.min(duelist.maxHp, hp + healDelta);
-      regeneration = now2 >= regeneration.endsAt ? null : {
-        ...regeneration,
-        appliedHeal: regeneration.appliedHeal + healDelta
-      };
-    }
-    return {
-      ...duelist,
-      hp,
-      mana,
-      shieldHp: shieldExpired ? 0 : duelist.shieldHp,
-      shieldEndsAt: shieldExpired ? null : duelist.shieldEndsAt,
-      fireWallEndsAt: fireWallExpired ? null : duelist.fireWallEndsAt,
-      fireWallBonusDamage: fireWallExpired ? 0 : duelist.fireWallBonusDamage,
-      damageOverTime,
-      manaRegenBoostEndsAt: manaBoostExpired ? null : duelist.manaRegenBoostEndsAt,
-      manaRegenBonusPerSecond: manaBoostExpired ? 0 : duelist.manaRegenBonusPerSecond,
-      regeneration
-    };
-  });
-}
-function applyProjectileImpact(state, projectile, context) {
-  const caster = state.duelists.find((duelist) => duelist.playerId === projectile.ownerPlayerId);
-  const target = state.duelists.find((duelist) => duelist.playerId === projectile.targetPlayerId && isAlive(duelist));
-  if (!caster || !target) {
-    return {
-      ...state,
-      projectiles: state.projectiles.filter((entry) => entry.id !== projectile.id)
-    };
-  }
-  const spell2 = getSpell(projectile.spellId);
-  const damage = projectile.damage;
-  const shieldPiercePct = Math.max(0, Math.min(1, projectile.shieldPiercePct ?? 0));
-  const piercingDamage = damage * shieldPiercePct;
-  const shieldableDamage = damage - piercingDamage;
-  const absorbed = Math.min(target.shieldHp, shieldableDamage);
-  const remainingDamage = shieldableDamage - absorbed + piercingDamage;
-  const manaBurn = projectile.manaBurn ?? 0;
-  const lifeSteal = projectile.lifeSteal ?? 0;
-  const damageOverTime = projectile.damageOverTime ?? 0;
-  const nextTarget = {
-    ...target,
-    shieldHp: Math.max(0, target.shieldHp - absorbed),
-    shieldEndsAt: target.shieldHp - absorbed <= 0 ? null : target.shieldEndsAt,
-    hp: Math.max(0, target.hp - remainingDamage),
-    mana: Math.max(0, target.mana - manaBurn),
-    damageOverTime: damageOverTime > 0 ? [
-      ...target.damageOverTime,
-      {
-        id: `dot-${projectile.id}`,
-        spellId: spell2.id,
-        startedAt: context.now,
-        endsAt: context.now + (projectile.damageDurationMs ?? 1),
-        totalDamage: damageOverTime,
-        appliedDamage: 0
-      }
-    ] : target.damageOverTime
-  };
-  const nextCaster = {
-    ...caster,
-    hp: Math.min(caster.maxHp, caster.hp + lifeSteal)
-  };
-  const duelists = state.duelists.map((duelist) => duelist.playerId === target.playerId ? nextTarget : duelist.playerId === caster.playerId ? nextCaster : duelist);
-  const message = mageDuelText[context.language === "de" ? "de" : "en"].fire(caster.name, target.name, formatAmount(remainingDamage));
-  let nextState = withEffect({
-    ...state,
-    duelists,
-    projectiles: state.projectiles.filter((entry) => entry.id !== projectile.id),
-    actionLog: appendLog2(state, message),
-    message,
-    updatedAt: context.now
-  }, createEffect(state, "impact", spell2.id, caster.playerId, target.playerId, context.now, 650));
-  if (manaBurn > 0) {
-    nextState = withEffect(nextState, createEffect(nextState, "mana", spell2.id, caster.playerId, target.playerId, context.now, 750));
-  }
-  if (damageOverTime > 0) {
-    nextState = withEffect(nextState, createEffect(nextState, "dot", spell2.id, caster.playerId, target.playerId, context.now, projectile.damageDurationMs ?? 1e3));
-  }
-  return nextState;
-}
-function launchProjectile(state, caster, target, spell2, context) {
-  const fireWallActive = caster.fireWallEndsAt !== null && caster.fireWallEndsAt > context.now;
-  const quality = caster.activeCast?.quality ?? 1;
-  const damage = scaleByQuality(spell2.damage, quality) + (fireWallActive ? caster.fireWallBonusDamage : 0);
-  const message = mageDuelText[context.language === "de" ? "de" : "en"].projectile(caster.name, localizeSpell(spell2, context.language).displayName);
-  const duelists = updateDuelist(state, caster.playerId, (duelist) => ({
-    ...duelist,
-    activeCast: null
-  }));
-  const projectile = createProjectile({ ...state, duelists }, spell2, caster.playerId, target.playerId, damage, quality, context.now);
-  return withProjectile({
-    ...state,
-    duelists,
-    actionLog: appendLog2(state, message),
-    message,
-    updatedAt: context.now
-  }, projectile);
-}
-function applySelfSpellExtras(duelist, spell2, quality, now2) {
-  const cooldownReductionMs = scaleByQuality(spell2.cooldownReductionMs, quality);
-  const manaRegenBoostPerSecond = scaleByQuality(spell2.manaRegenBoostPerSecond, quality);
-  const cooldownReadyAt = cooldownReductionMs > 0 ? Object.fromEntries(Object.entries(duelist.cooldownReadyAt).map(([spellId, readyAt]) => [
-    spellId,
-    Math.max(now2, readyAt - cooldownReductionMs)
-  ])) : duelist.cooldownReadyAt;
-  return {
-    ...duelist,
-    cooldownReadyAt,
-    damageOverTime: spell2.cleanse ? [] : duelist.damageOverTime,
-    manaRegenBoostEndsAt: manaRegenBoostPerSecond > 0 ? now2 + (spell2.manaRegenBoostDurationMs ?? 1) : duelist.manaRegenBoostEndsAt,
-    manaRegenBonusPerSecond: manaRegenBoostPerSecond > 0 ? manaRegenBoostPerSecond : duelist.manaRegenBonusPerSecond
-  };
-}
-function withSelfExtraEffects(state, spell2, caster, context) {
-  let nextState = state;
-  if (spell2.cleanse) {
-    nextState = withEffect(nextState, createEffect(nextState, "cleanse", spell2.id, caster.playerId, caster.playerId, context.now, 800));
-  }
-  if (spell2.manaRegenBoostPerSecond !== void 0) {
-    nextState = withEffect(nextState, createEffect(nextState, "boost", spell2.id, caster.playerId, caster.playerId, context.now, spell2.manaRegenBoostDurationMs ?? 1e3));
-  }
-  return nextState;
-}
-function applyShield(state, caster, spell2, context) {
-  const shieldHp = scaleByQuality(spell2.shieldHp, caster.activeCast?.quality ?? 1);
-  const quality = caster.activeCast?.quality ?? 1;
-  const message = mageDuelText[context.language === "de" ? "de" : "en"].shield(caster.name);
-  const duelists = updateDuelist(state, caster.playerId, (duelist) => applySelfSpellExtras({
-    ...duelist,
-    activeCast: null,
-    shieldHp: Math.max(duelist.shieldHp, shieldHp),
-    shieldEndsAt: context.now + (spell2.shieldDurationMs ?? 0)
-  }, spell2, quality, context.now));
-  return withSelfExtraEffects(withEffect({
-    ...state,
-    duelists,
-    actionLog: appendLog2(state, message),
-    message,
-    updatedAt: context.now
-  }, createEffect(state, "shield", spell2.id, caster.playerId, caster.playerId, context.now, spell2.shieldDurationMs ?? 900)), spell2, caster, context);
-}
-function applyHeal(state, caster, spell2, context) {
-  const heal = scaleByQuality(spell2.heal, caster.activeCast?.quality ?? 1);
-  const quality = caster.activeCast?.quality ?? 1;
-  const totalHealOverTime = scaleByQuality(spell2.healOverTime, quality);
-  const message = mageDuelText[context.language === "de" ? "de" : "en"].heal(caster.name, formatAmount(heal));
-  const duelists = updateDuelist(state, caster.playerId, (duelist) => applySelfSpellExtras({
-    ...duelist,
-    activeCast: null,
-    hp: Math.min(duelist.maxHp, duelist.hp + heal),
-    regeneration: totalHealOverTime > 0 ? {
-      id: `regen-${state.nextCastSequence}`,
-      startedAt: context.now,
-      endsAt: context.now + (spell2.healDurationMs ?? 1),
-      totalHeal: totalHealOverTime,
-      appliedHeal: 0
-    } : duelist.regeneration
-  }, spell2, quality, context.now));
-  return withSelfExtraEffects(withEffect({
-    ...state,
-    duelists,
-    actionLog: appendLog2(state, message),
-    message,
-    updatedAt: context.now
-  }, createEffect(state, "heal", spell2.id, caster.playerId, caster.playerId, context.now, 850)), spell2, caster, context);
-}
-function applyRegeneration(state, caster, spell2, context) {
-  const totalHeal = scaleByQuality(spell2.healOverTime, caster.activeCast?.quality ?? 1);
-  const message = mageDuelText[context.language === "de" ? "de" : "en"].regeneration(caster.name);
-  const duelists = updateDuelist(state, caster.playerId, (duelist) => ({
-    ...duelist,
-    activeCast: null,
-    regeneration: {
-      id: `regen-${state.nextCastSequence}`,
-      startedAt: context.now,
-      endsAt: context.now + (spell2.healDurationMs ?? 1),
-      totalHeal,
-      appliedHeal: 0
-    }
-  }));
-  return withEffect({
-    ...state,
-    duelists,
-    actionLog: appendLog2(state, message),
-    message,
-    updatedAt: context.now
-  }, createEffect(state, "heal", spell2.id, caster.playerId, caster.playerId, context.now, 1150));
-}
-function applyFireWall(state, caster, spell2, context) {
-  const bonusDamage = scaleByQuality(spell2.fireBonusDamage, caster.activeCast?.quality ?? 1);
-  const message = mageDuelText[context.language === "de" ? "de" : "en"].fireWall(caster.name);
-  const duelists = updateDuelist(state, caster.playerId, (duelist) => ({
-    ...duelist,
-    activeCast: null,
-    fireWallEndsAt: context.now + (spell2.fireWallDurationMs ?? 0),
-    fireWallBonusDamage: bonusDamage
-  }));
-  return withEffect({
-    ...state,
-    duelists,
-    actionLog: appendLog2(state, message),
-    message,
-    updatedAt: context.now
-  }, createEffect(state, "fire_wall", spell2.id, caster.playerId, caster.playerId, context.now, spell2.fireWallDurationMs ?? 900));
-}
-function applyManaSurge(state, caster, spell2, context) {
-  const mana = scaleByQuality(spell2.manaRestore, caster.activeCast?.quality ?? 1);
-  const quality = caster.activeCast?.quality ?? 1;
-  const message = mageDuelText[context.language === "de" ? "de" : "en"].manaSurge(caster.name, formatAmount(mana));
-  const duelists = updateDuelist(state, caster.playerId, (duelist) => applySelfSpellExtras({
-    ...duelist,
-    activeCast: null,
-    mana: Math.min(duelist.maxMana, duelist.mana + mana)
-  }, spell2, quality, context.now));
-  return withSelfExtraEffects(withEffect({
-    ...state,
-    duelists,
-    actionLog: appendLog2(state, message),
-    message,
-    updatedAt: context.now
-  }, createEffect(state, "mana", spell2.id, caster.playerId, caster.playerId, context.now, 950)), spell2, caster, context);
-}
-function fizzleCast(state, caster, context) {
-  const message = mageDuelText[context.language === "de" ? "de" : "en"].fizzled(caster.name);
-  const duelists = updateDuelist(state, caster.playerId, (duelist) => ({
-    ...duelist,
-    activeCast: null
-  }));
-  return withEffect({
-    ...state,
-    duelists,
-    actionLog: appendLog2(state, message),
-    message,
-    updatedAt: context.now
-  }, createEffect(state, "fizzle", null, caster.playerId, caster.playerId, context.now, 450));
-}
-function resolveCast(state, caster, context) {
-  const cast = caster.activeCast;
-  if (!cast || cast.resolvesAt > context.now || !isAlive(caster)) {
-    return state;
-  }
-  const spell2 = getSpell(cast.spellId);
-  if (spell2.shieldHp !== void 0) {
-    return applyShield(state, caster, spell2, context);
-  }
-  if (spell2.heal !== void 0) {
-    return applyHeal(state, caster, spell2, context);
-  }
-  if (spell2.healOverTime !== void 0) {
-    return applyRegeneration(state, caster, spell2, context);
-  }
-  if (spell2.fireWallDurationMs !== void 0) {
-    return applyFireWall(state, caster, spell2, context);
-  }
-  if (spell2.manaRestore !== void 0) {
-    return applyManaSurge(state, caster, spell2, context);
-  }
-  const target = state.duelists.find((duelist) => duelist.playerId === cast.targetPlayerId && isAlive(duelist));
-  if (!target) {
-    return fizzleCast(state, caster, context);
-  }
-  return launchProjectile(state, caster, target, spell2, context);
-}
-function finishIfNeeded2(state, context) {
-  if (state.phase !== "playing") {
-    return state;
-  }
-  const aliveDuelists = state.duelists.filter(isAlive);
-  if (aliveDuelists.length <= 1) {
-    const winner = aliveDuelists[0] ?? null;
-    const message = winner ? mageDuelText[context.language === "de" ? "de" : "en"].wins(winner.name) : mageDuelText[context.language === "de" ? "de" : "en"].draw;
-    return transitionRoundState2({
-      ...state,
-      winnerPlayerId: winner?.playerId,
-      winnerName: winner?.name,
-      isDraw: !winner,
-      actionLog: appendLog2(state, message)
-    }, "locked", context.now, {
-      durationMs: roundPhaseDurations2.lockedMs,
-      message
-    });
-  }
-  return state;
-}
-function toPublicState(state) {
-  return {
-    roundEndsAt: state.roundEndsAt,
-    duelists: state.duelists,
-    spellBook: state.spellBook,
-    projectiles: state.projectiles,
-    effects: state.effects,
-    actionLog: state.actionLog,
-    winnerPlayerId: state.winnerPlayerId,
-    winnerName: state.winnerName,
-    isDraw: state.isDraw
-  };
-}
-function buildScore(state) {
-  return state.winnerPlayerId ? [{ playerId: state.winnerPlayerId, delta: 1, reason: "Mage Duel Sieg" }] : [];
-}
-var mageDuel3dServerGame = {
-  manifest: magicDuellManifest,
-  createInitialState(context) {
-    return {
-      ...createBaseRoundState("round_intro", context.now, {
-        durationMs: roundPhaseDurations2.roundIntroMs,
-        message: mageDuelText[context.language === "de" ? "de" : "en"].intro
-      }),
-      roundEndsAt: null,
-      duelists: createDuelists(context),
-      spellBook: spellBook.map((spell2) => localizeSpell(spell2, context.language)),
-      projectiles: [],
-      effects: [],
-      actionLog: [],
-      winnerPlayerId: void 0,
-      winnerName: void 0,
-      isDraw: false,
-      tick: 0,
-      nextCastSequence: 1,
-      nextEffectSequence: 1,
-      nextProjectileSequence: 1
-    };
-  },
-  startRound(state, context) {
-    return transitionRoundState2({
-      ...state,
-      roundEndsAt: null,
-      duelists: createDuelists(context),
-      projectiles: [],
-      effects: [],
-      actionLog: [],
-      winnerPlayerId: void 0,
-      winnerName: void 0,
-      isDraw: false,
-      tick: 0,
-      nextCastSequence: 1,
-      nextEffectSequence: 1,
-      nextProjectileSequence: 1
-    }, "playing", context.now, {
-      startedAt: context.now,
-      message: mageDuelText[context.language === "de" ? "de" : "en"].start
-    });
-  },
-  handleInput(state, input, context) {
-    if (state.phase !== "playing" || input.type !== "spell:gesture") {
-      return state;
-    }
-    const caster = state.duelists.find((duelist) => duelist.playerId === input.playerId);
-    if (!caster || !isAlive(caster) || caster.activeCast) {
-      return state;
-    }
-    const spell2 = getSpell(input.spellId);
-    const recognition = recognizeMageDuelGesture(spell2.color, input.points);
-    const gestureMatchesSpell = recognition.shape === spell2.shape && spell2.color === input.color && recognition.confidence >= 0.5;
-    const lastGesture = {
-      color: spell2.color,
-      spellId: spell2.id,
-      confidence: recognition.confidence,
-      reason: localizeGestureReason(gestureMatchesSpell ? recognition.reason : "Zauber misslungen", context.language),
-      at: context.now
-    };
-    if (!caster.loadoutSpellIds.includes(spell2.id)) {
-      return state;
-    }
-    if (caster.mana < spell2.manaCost) {
-      const message2 = mageDuelText[context.language === "de" ? "de" : "en"].noMana(caster.name, localizeSpell(spell2, context.language).displayName);
-      return {
-        ...state,
-        duelists: updateDuelist(state, caster.playerId, (duelist) => ({
-          ...duelist,
-          lastGesture
-        })),
-        actionLog: appendLog2(state, message2),
-        message: message2,
-        updatedAt: context.now
-      };
-    }
-    if (caster.cooldownReadyAt[spell2.id] > context.now) {
-      const message2 = mageDuelText[context.language === "de" ? "de" : "en"].cooldown(caster.name, localizeSpell(spell2, context.language).displayName);
-      return {
-        ...state,
-        duelists: updateDuelist(state, caster.playerId, (duelist) => ({
-          ...duelist,
-          lastGesture
-        })),
-        actionLog: appendLog2(state, message2),
-        message: message2,
-        updatedAt: context.now
-      };
-    }
-    if (!gestureMatchesSpell) {
-      const message2 = mageDuelText[context.language === "de" ? "de" : "en"].unknownGesture(caster.name, lastGesture.reason);
-      return withEffect({
-        ...state,
-        duelists: updateDuelist(state, caster.playerId, (duelist) => ({
-          ...duelist,
-          mana: Math.max(0, duelist.mana - spell2.manaCost),
-          lastGesture
-        })),
-        actionLog: appendLog2(state, message2),
-        message: message2,
-        updatedAt: context.now
-      }, createEffect(state, "fizzle", null, caster.playerId, caster.playerId, context.now, 520));
-    }
-    const target = spell2.damage !== void 0 ? getOpponent(state, caster.playerId) : void 0;
-    const activeCast = createCast(state, spell2, target?.playerId ?? null, recognition.confidence, context.now);
-    const message = mageDuelText[context.language === "de" ? "de" : "en"].casting(caster.name, localizeSpell(spell2, context.language).displayName);
-    const duelists = updateDuelist(state, caster.playerId, (duelist) => ({
-      ...duelist,
-      mana: Math.max(0, duelist.mana - spell2.manaCost),
-      cooldownReadyAt: {
-        ...duelist.cooldownReadyAt,
-        [spell2.id]: context.now + spell2.cooldownMs
-      },
-      activeCast,
-      lastGesture
-    }));
-    return withEffect({
-      ...state,
-      duelists,
-      nextCastSequence: state.nextCastSequence + 1,
-      actionLog: appendLog2(state, message),
-      message,
-      updatedAt: context.now
-    }, createEffect(state, "cast", spell2.id, caster.playerId, target?.playerId ?? caster.playerId, context.now, spell2.castMs));
-  },
-  tick(state, deltaMs, context) {
-    if (state.phase !== "playing") {
-      return state;
-    }
-    let nextState = {
-      ...state,
-      tick: state.tick + 1,
-      duelists: regenAndExpire(state, deltaMs, context.now),
-      effects: pruneEffects(state, context.now),
-      updatedAt: context.now
-    };
-    for (const duelist of nextState.duelists) {
-      nextState = resolveCast(nextState, duelist, context);
-    }
-    for (const projectile of [...nextState.projectiles]) {
-      if (projectile.impactAt <= context.now) {
-        nextState = applyProjectileImpact(nextState, projectile, context);
-      }
-    }
-    return finishIfNeeded2(nextState, context);
-  },
-  isRoundFinished(state) {
-    return state.phase === "locked";
-  },
-  buildScore(state, context) {
-    return buildScore(state).map((entry) => ({ ...entry, reason: context.language !== "de" ? "Magic Duel victory" : "Magic Duell Sieg" }));
-  },
-  toPublicState(state) {
-    return toPublicState(state);
-  },
-  toControllerStateForPlayer(state, _context, playerId) {
-    return {
-      ...toPublicState(state),
-      ownPlayerId: playerId
-    };
   }
 };
 
@@ -7545,14 +5579,14 @@ function movePuck(puck, paddles, state, dt) {
   let elapsed = 0;
   for (let iteration = 0; iteration < 8 && remaining > 1e-7; iteration += 1) {
     let contact = { time: remaining, nx: 0, ny: 0, vx: 0, vy: 0, restitution: 0, depth: 0 };
-    const circle = (x, y, vx, vy, distance3, restitution) => {
+    const circle = (x, y, vx, vy, distance2, restitution) => {
       const dx = puck.x - x;
       const dy = puck.y - y;
       const ux = puck.vx - vx;
       const uy = puck.vy - vy;
       const approach = dx * ux + dy * uy;
       const speedSq = ux * ux + uy * uy;
-      const gap = dx * dx + dy * dy - distance3 * distance3;
+      const gap = dx * dx + dy * dy - distance2 * distance2;
       const discriminant = approach * approach - speedSq * gap;
       const time = gap < 0 ? 0 : approach < 0 && discriminant >= 0 ? Math.max(0, (-approach - Math.sqrt(discriminant)) / speedSq) : Infinity;
       if (time >= contact.time)
@@ -7562,7 +5596,7 @@ function movePuck(puck, paddles, state, dt) {
       const length = Math.hypot(hitX, hitY);
       const nx = length > 1e-7 ? hitX / length : 0;
       const ny = length > 1e-7 ? hitY / length : 1;
-      contact = { time, nx, ny, vx, vy, restitution, depth: Math.max(0, distance3 - length) };
+      contact = { time, nx, ny, vx, vy, restitution, depth: Math.max(0, distance2 - length) };
     };
     const rail = (gap, nx, ny, endRail = false) => {
       const approach = puck.vx * nx + puck.vy * ny;
@@ -7822,7 +5856,7 @@ function launchServe(state, now2, language2) {
     updatedAt: now2
   };
 }
-function buildScore2(state, context) {
+function buildScore(state, context) {
   return state.winnerPlayerId ? [{ playerId: state.winnerPlayerId, delta: 1, reason: context.language === "en" ? "Air Hockey win" : "Air Hockey Sieg" }] : [];
 }
 var serverGame2 = {
@@ -7922,7 +5956,28 @@ var serverGame2 = {
     if (!Number.isFinite(deltaMs) || deltaMs <= 0) {
       return state;
     }
-    const { goal, ...physics } = simulateRink(state, deltaMs / 1e3);
+    let simInputState = state;
+    const botPaddles = Object.entries(state.paddles).filter(([id, p]) => {
+      const ctxP = context.players.find((cp) => cp.id === id);
+      return id.startsWith("bot-") || id.startsWith("bot_") || p.name.includes("\u{1F916}") || ctxP && !ctxP.connected && context.players.length > 1;
+    });
+    if (botPaddles.length > 0) {
+      const nextPaddles = { ...state.paddles };
+      for (const [id, paddle] of botPaddles) {
+        const isLeft = id === state.leftPlayerId;
+        const homeX = isLeft ? arenaWidth * 0.16 : arenaWidth * 0.84;
+        const puckOnMySide = isLeft ? state.puckX < arenaWidth * 0.56 : state.puckX > arenaWidth * 0.44;
+        const targetX = puckOnMySide ? Math.max(80, Math.min(arenaWidth - 80, state.puckX + (isLeft ? -24 : 24))) : homeX;
+        const targetY = Math.max(90, Math.min(arenaHeight - 90, state.puckY));
+        const dx = targetX - paddle.x;
+        const dy = targetY - paddle.y;
+        const dist = Math.hypot(dx, dy);
+        const norm = dist > 12 ? normalize(dx / dist * 0.72, dy / dist * 0.72) : { x: 0, y: 0 };
+        nextPaddles[id] = { ...paddle, inputX: norm.x, inputY: norm.y };
+      }
+      simInputState = { ...state, paddles: nextPaddles };
+    }
+    const { goal, ...physics } = simulateRink(simInputState, deltaMs / 1e3);
     const tick = state.tick + 1;
     const nextServeDirection = state.serveDirection === "right" ? "left" : "right";
     if (goal) {
@@ -7964,7 +6019,7 @@ var serverGame2 = {
   isRoundFinished(state) {
     return state.phase === "locked";
   },
-  buildScore: buildScore2
+  buildScore
 };
 
 // packages/utils/dist/arrays/shuffle.js
@@ -10932,7 +8987,54 @@ var serverGame4 = {
     const imposterLeftAt = disconnectedAt[state.imposterPlayerId];
     if (imposterLeftAt !== void 0 && context.now - imposterLeftAt >= disconnectGraceMs)
       return settle(next, context, false, text[context.language].left);
-    if (state.stage === "avatar" && connected2.length && connected2.every((id) => state.avatarDone[id]) && !Object.keys(disconnectedAt).length)
+    const isBotId2 = (id) => {
+      const p = context.players.find((c) => c.id === id);
+      return id.startsWith("bot-") || id.startsWith("bot_") || Boolean(p?.name.includes("\u{1F916}"));
+    };
+    if (next.phase === "playing") {
+      if (next.stage === "avatar") {
+        let avatarChanged = false;
+        const avatarDone = { ...next.avatarDone };
+        for (const id of next.clueOrder) {
+          if (isBotId2(id) && !avatarDone[id]) {
+            avatarDone[id] = true;
+            avatarChanged = true;
+          }
+        }
+        if (avatarChanged) {
+          next = { ...next, avatarDone, updatedAt: context.now };
+          if (next.clueOrder.every((id) => next.avatarDone[id])) {
+            return { ...next, stage: afterPhotos(next), updatedAt: context.now };
+          }
+        }
+      } else if (next.stage === "clues") {
+        const turnId = currentTurn(next);
+        if (turnId && isBotId2(turnId) && context.now - (next.updatedAt || 0) >= 1400) {
+          return nextTurn2(next, context);
+        }
+      } else if (next.stage === "voting") {
+        let voteChanged = false;
+        const votesByPlayer = { ...next.votesByPlayer };
+        for (const id of next.clueOrder) {
+          if (isBotId2(id) && !votesByPlayer[id]) {
+            const target = next.clueOrder.find((cand) => cand !== id);
+            if (target) {
+              votesByPlayer[id] = target;
+              voteChanged = true;
+            }
+          }
+        }
+        if (voteChanged) {
+          next = { ...next, votesByPlayer, updatedAt: context.now };
+          if (next.clueOrder.every((id) => next.votesByPlayer[id])) {
+            return closeVote(next, context);
+          }
+        }
+      } else if (next.stage === "imposter_guess" && isBotId2(next.imposterPlayerId) && context.now - (next.updatedAt || 0) >= 1800) {
+        return settle({ ...next, imposterGuess: "?" }, context, false, text[context.language].caught);
+      }
+    }
+    if (state.stage === "avatar" && connected2.length && connected2.every((id) => next.avatarDone[id]) && !Object.keys(disconnectedAt).length)
       return { ...next, stage: afterPhotos(state), updatedAt: context.now };
     if (state.stage === "clues") {
       const id = currentTurn(state);
@@ -11272,8 +9374,8 @@ function pointToCellId(x, y, metrics) {
   return row * metrics.columns + column;
 }
 function sampleTrailCellIds(fromX, fromY, toX, toY, metrics) {
-  const distance3 = Math.hypot(toX - fromX, toY - fromY);
-  const steps = Math.max(1, Math.ceil(distance3 / Math.max(1, metrics.cellSize * 0.45)));
+  const distance2 = Math.hypot(toX - fromX, toY - fromY);
+  const steps = Math.max(1, Math.ceil(distance2 / Math.max(1, metrics.cellSize * 0.45)));
   const visited = /* @__PURE__ */ new Set();
   const sampledIds = [];
   for (let step = 0; step <= steps; step += 1) {
@@ -11362,14 +9464,14 @@ function collectPickups(state, elapsed) {
       return false;
     }
     let collector;
-    let distance3 = pickupRadiusSquared;
+    let distance2 = pickupRadiusSquared;
     for (const driver of Object.values(players)) {
       if (!driver.alive || driver.power)
         continue;
       const candidateDistance = (driver.x - pickup.x) ** 2 + (driver.y - pickup.y) ** 2;
-      if (candidateDistance < distance3 || candidateDistance === distance3 && (!collector || driver.playerId < collector.playerId)) {
+      if (candidateDistance < distance2 || candidateDistance === distance2 && (!collector || driver.playerId < collector.playerId)) {
         collector = driver;
-        distance3 = candidateDistance;
+        distance2 = candidateDistance;
       }
     }
     if (!collector)
@@ -11477,12 +9579,48 @@ function updatePlayerInput(state, input, context) {
   next.turnInput = next.leftPressed && next.rightPressed ? input.active ? direction : player.turnInput : next.leftPressed ? -1 : next.rightPressed ? 1 : 0;
   return { ...state, players: { ...state.players, [input.playerId]: next }, updatedAt: context.now };
 }
+function isBotDriver(player) {
+  return player.playerId.startsWith("bot-") || player.playerId.startsWith("bot_") || player.name.includes("\u{1F916}");
+}
+function isPointBlockedForBot(state, x, y) {
+  const inset = state.inset;
+  const bounds = { x: inset + 10, y: inset + 10, width: state.arenaWidth - 2 * (inset + 10), height: state.arenaHeight - 2 * (inset + 10) };
+  if (!containsPoint(bounds, x, y))
+    return true;
+  if (state.obstacles.some((rect) => containsPoint(rect, x, y)))
+    return true;
+  const cell = pointToCellId(x, y, grid2);
+  return cell !== null && state.occupiedCells[cell] !== void 0;
+}
+function computeBotTurn(state, player) {
+  const lookAhead = [36, 68, 102];
+  const scoreAngle = (offset) => {
+    const a = player.angleRad + offset;
+    let s = 0;
+    for (const d of lookAhead) {
+      if (isPointBlockedForBot(state, player.x + Math.cos(a) * d, player.y + Math.sin(a) * d)) {
+        return s;
+      }
+      s += 1;
+    }
+    return s;
+  };
+  const straight = scoreAngle(0);
+  if (straight >= lookAhead.length)
+    return 0;
+  const left = scoreAngle(-0.62);
+  const right = scoreAngle(0.62);
+  if (left === right)
+    return (player.rngState & 1) === 0 ? -1 : 1;
+  return left > right ? -1 : 1;
+}
 function prepareDrivers(state, context, elapsed) {
   const connected2 = new Set(context.players.filter((player) => player.connected).map((player) => player.id));
   return Object.fromEntries(Object.entries(state.players).map(([id, previous]) => {
     if (!previous.alive)
       return [id, previous];
-    const player = connected2.has(id) ? { ...previous } : releaseSteering(previous);
+    const isBot = isBotDriver(previous);
+    const player = isBot ? { ...previous, turnInput: computeBotTurn(state, previous), pendingTurn: 0 } : connected2.has(id) ? { ...previous } : releaseSteering(previous);
     if (elapsed >= player.nextGapAtMs) {
       player.gapUntilMs = elapsed + lightTrailsConfig.gapLengthMs;
       scheduleGap(player, player.gapUntilMs);
@@ -11505,9 +9643,9 @@ function moveDrivers(state, seconds, context, elapsed) {
       const turn = player.turnInput || player.pendingTurn;
       const angle = (player.angleRad + turn * lightTrailsConfig.turnSpeedRadPerSecond * stepSeconds + fullCircle) % fullCircle;
       const powered = elapsed < player.powerUntilMs;
-      const distance3 = lightTrailsConfig.moveSpeed * stepSeconds * (powered && player.power === "boost" ? lightTrailsConfig.boostMultiplier : 1);
-      const x = player.x + Math.cos(angle) * distance3;
-      const y = player.y + Math.sin(angle) * distance3;
+      const distance2 = lightTrailsConfig.moveSpeed * stepSeconds * (powered && player.power === "boost" ? lightTrailsConfig.boostMultiplier : 1);
+      const x = player.x + Math.cos(angle) * distance2;
+      const y = player.y + Math.sin(angle) * distance2;
       if (!containsPoint(bounds, player.x, player.y) || !containsPoint(bounds, x, y)) {
         crashes[player.playerId] = inset > 0 ? "collapse" : "wall";
         continue;
@@ -12919,8 +11057,8 @@ function buildTrack(spec) {
   runtime.coins = coins;
   return runtime;
 }
-function wrapDistance(trackLength, distance3) {
-  const wrapped = distance3 % trackLength;
+function wrapDistance(trackLength, distance2) {
+  const wrapped = distance2 % trackLength;
   return wrapped >= 0 ? wrapped : wrapped + trackLength;
 }
 var TRACKS = TRACK_SPECS.map(buildTrack);
@@ -12949,8 +11087,8 @@ function getDriftRacerTrack(trackId) {
   const mapped = LEGACY_TRACK_ALIASES[trackId] ?? trackId;
   return TRACKS_BY_ID.get(mapped) ?? TRACKS[0];
 }
-function sampleDriftRacerTrack(track, distance3) {
-  const d = wrapDistance(track.length, distance3);
+function sampleDriftRacerTrack(track, distance2) {
+  const d = wrapDistance(track.length, distance2);
   let low = 0;
   let high = track.segments.length - 1;
   while (low < high) {
@@ -12986,8 +11124,8 @@ var EMPTY_RAMP_SAMPLE = {
   lateralCenter: 0,
   halfWidth: 0
 };
-function findRampProgressAtDistance(track, distance3) {
-  const d = wrapDistance(track.length, distance3);
+function findRampProgressAtDistance(track, distance2) {
+  const d = wrapDistance(track.length, distance2);
   for (const ramp of track.ramps) {
     const end = ramp.startDistance + ramp.length;
     if (end <= track.length) {
@@ -13004,8 +11142,8 @@ function findRampProgressAtDistance(track, distance3) {
   }
   return null;
 }
-function sampleRampHeight(track, distance3, signedLateralDistance = 0) {
-  const hit = findRampProgressAtDistance(track, distance3);
+function sampleRampHeight(track, distance2, signedLateralDistance = 0) {
+  const hit = findRampProgressAtDistance(track, distance2);
   if (!hit)
     return EMPTY_RAMP_SAMPLE;
   const { ramp, progress } = hit;
@@ -13023,8 +11161,8 @@ function sampleRampHeight(track, distance3, signedLateralDistance = 0) {
     halfWidth
   };
 }
-function isDistanceInZone(trackLength, distance3, startDistance, endDistance) {
-  const d = wrapDistance(trackLength, distance3);
+function isDistanceInZone(trackLength, distance2, startDistance, endDistance) {
+  const d = wrapDistance(trackLength, distance2);
   if (startDistance <= endDistance) {
     return d >= startDistance && d <= endDistance;
   }
@@ -13536,7 +11674,7 @@ function stepRacerPhysics(racer, deltaMs, track, speedClass, connected2, leaderP
 function resolveTrackInteractions(racer, deltaMs, track, events, seqRef) {
   const seconds = Math.max(1e-3, deltaMs / 1e3);
   const projection = projectPointToDriftRacerTrack(track, racer.x, racer.y);
-  const distance3 = projection.distance;
+  const distance2 = projection.distance;
   const roadHalf = projection.width * 0.5;
   const wallHalf = roadHalf + driftRacerTrackConfig.shoulderWidth - driftRacerTrackConfig.carRadius;
   let signedLat = projection.signedLateralDistance;
@@ -13554,11 +11692,11 @@ function resolveTrackInteractions(racer, deltaMs, track, events, seqRef) {
       racer.angleRad = normalizeAngle(racer.angleRad + tangentAlign * 0.28);
     }
   }
-  const inZone = track.surfaceZones.find((z) => isDistanceInZone(track.length, distance3, z.startDistance, z.endDistance));
+  const inZone = track.surfaceZones.find((z) => isDistanceInZone(track.length, distance2, z.startDistance, z.endDistance));
   racer.onIce = inZone?.kind === "ice";
   racer.offTrack = absLat > roadHalf || inZone?.kind === "sand";
   const baseGroundZ = evaluateTrackSurfaceZ(projection.z, projection.bank, signedLat);
-  const rampSpan = findRampProgressAtDistance(track, distance3);
+  const rampSpan = findRampProgressAtDistance(track, distance2);
   if (rampSpan && !racer.airborne) {
     const rampLatCenter = rampSpan.ramp.lateralOffset * projection.width;
     const rampHalfW = rampSpan.ramp.width * 0.5;
@@ -13575,9 +11713,9 @@ function resolveTrackInteractions(racer, deltaMs, track, events, seqRef) {
       absLat = Math.abs(signedLat);
     }
   }
-  const rampHere = sampleRampHeight(track, distance3, signedLat);
-  const prevRamp = sampleRampHeight(track, distance3 - Math.max(0, racer.speed) * seconds, signedLat);
-  const aheadRamp = sampleRampHeight(track, distance3 + Math.max(0, racer.speed) * seconds, signedLat);
+  const rampHere = sampleRampHeight(track, distance2, signedLat);
+  const prevRamp = sampleRampHeight(track, distance2 - Math.max(0, racer.speed) * seconds, signedLat);
+  const aheadRamp = sampleRampHeight(track, distance2 + Math.max(0, racer.speed) * seconds, signedLat);
   const effectiveBaseZ = evaluateTrackSurfaceZ(projection.z, projection.bank, signedLat);
   const groundZ = effectiveBaseZ + rampHere.height;
   if (rampHere.height > 1 && rampHere.progress > 0.68) {
@@ -13635,7 +11773,7 @@ function resolveTrackInteractions(racer, deltaMs, track, events, seqRef) {
   racer.surfaceRoll = projection.bank * headingAlign;
   if (!racer.airborne && racer.padCooldownMs <= 0 && !racer.finished) {
     for (const pad of track.boostPads) {
-      const dDist = Math.abs(angleDelta2(distance3 / track.length * Math.PI * 2, pad.distance / track.length * Math.PI * 2)) * (track.length / (Math.PI * 2));
+      const dDist = Math.abs(angleDelta2(distance2 / track.length * Math.PI * 2, pad.distance / track.length * Math.PI * 2)) * (track.length / (Math.PI * 2));
       if (dDist > pad.length * 0.55)
         continue;
       const padLat = pad.lateralOffset * projection.width;
@@ -20763,14 +18901,14 @@ function moveThroughFrostfire(x, y, nextX, nextY, radius2) {
 }
 function steerAroundFrostfire(x, y, dx, dy, radius2) {
   for (const o of frostfireObstacles) {
-    const ox = o.x - x, oy = o.y - y, distance3 = Math.hypot(ox, oy);
-    if (ox * dx + oy * dy <= 0 || distance3 > o.radius + radius2 + 100)
+    const ox = o.x - x, oy = o.y - y, distance2 = Math.hypot(ox, oy);
+    if (ox * dx + oy * dy <= 0 || distance2 > o.radius + radius2 + 100)
       continue;
     const cross = dx * oy - dy * ox;
     if (Math.abs(cross) > o.radius + radius2 + 15)
       continue;
     const side = cross >= 0 ? -1 : 1;
-    const nx = ox / Math.max(1, distance3), ny = oy / Math.max(1, distance3);
+    const nx = ox / Math.max(1, distance2), ny = oy / Math.max(1, distance2);
     return { x: -ny * side - nx * 0.2, y: nx * side - ny * 0.2 };
   }
   return { x: dx, y: dy };
@@ -20797,16 +18935,16 @@ function createEnemySeparation(enemies) {
           if (peer.id === enemy.id)
             continue;
           const dx = enemy.x - peer.x, dy = enemy.y - peer.y;
-          const distance3 = Math.hypot(dx, dy);
+          const distance2 = Math.hypot(dx, dy);
           const spacing = (enemy.radius + peer.radius) * 0.85;
-          if (distance3 >= spacing)
+          if (distance2 >= spacing)
             continue;
-          const strength = (1 - distance3 / spacing) * 0.65;
-          if (distance3 < 1e-3)
+          const strength = (1 - distance2 / spacing) * 0.65;
+          if (distance2 < 1e-3)
             x += enemy.id < peer.id ? -strength : strength;
           else {
-            x += dx / distance3 * strength;
-            y += dy / distance3 * strength;
+            x += dx / distance2 * strength;
+            y += dy / distance2 * strength;
           }
         }
       }
@@ -20971,10 +19109,10 @@ function applyMovementSystem(state, deltaMs) {
               continue;
             const oldDistance = Math.hypot(player.x - peer.x, player.y - peer.y);
             const limit = Math.max(state.survival.maxGroupDistance, oldDistance);
-            const dx = nextX - peer.x, dy = nextY - peer.y, distance3 = Math.hypot(dx, dy);
-            if (distance3 > limit) {
-              nextX = peer.x + dx / distance3 * limit;
-              nextY = peer.y + dy / distance3 * limit;
+            const dx = nextX - peer.x, dy = nextY - peer.y, distance2 = Math.hypot(dx, dy);
+            if (distance2 > limit) {
+              nextX = peer.x + dx / distance2 * limit;
+              nextY = peer.y + dy / distance2 * limit;
             }
           }
         const point = moveThroughFrostfire(player.x, player.y, nextX, nextY, player.radius);
@@ -21047,22 +19185,22 @@ function findMaterialMagnetTarget(players, pickup) {
   }
   return bestIndex;
 }
-function resolvePickupTravelSpeed(distance3) {
-  return Math.min(arenaSurvivorConfig.pickupMagnetMaxSpeed, arenaSurvivorConfig.pickupMagnetBaseSpeed + distance3 * arenaSurvivorConfig.pickupMagnetDistanceFactor);
+function resolvePickupTravelSpeed(distance2) {
+  return Math.min(arenaSurvivorConfig.pickupMagnetMaxSpeed, arenaSurvivorConfig.pickupMagnetBaseSpeed + distance2 * arenaSurvivorConfig.pickupMagnetDistanceFactor);
 }
 function moveMaterialPickupTowardPlayer(pickup, player, deltaSeconds) {
   const deltaX = player.x - pickup.x;
   const deltaY = player.y - pickup.y;
-  const distance3 = Math.hypot(deltaX, deltaY);
-  if (distance3 <= 1e-3) {
+  const distance2 = Math.hypot(deltaX, deltaY);
+  if (distance2 <= 1e-3) {
     return {
       ...pickup,
       targetPlayerId: player.playerId
     };
   }
-  const moveDistance = Math.min(distance3, resolvePickupTravelSpeed(distance3) * deltaSeconds);
-  const directionX = deltaX / distance3;
-  const directionY = deltaY / distance3;
+  const moveDistance = Math.min(distance2, resolvePickupTravelSpeed(distance2) * deltaSeconds);
+  const directionX = deltaX / distance2;
+  const directionY = deltaY / distance2;
   return {
     ...pickup,
     x: pickup.x + directionX * moveDistance,
@@ -21682,12 +19820,12 @@ function random(state) {
 function addObjective(state, kind) {
   const p = state.players.find((p2) => p2.alive) ?? state.players[0];
   const angle = random(state) * Math.PI * 2;
-  const distance3 = 650 + random(state) * 600;
+  const distance2 = 650 + random(state) * 600;
   const objective = {
     id: createId(kind),
     kind,
-    x: Math.max(120, Math.min(state.arenaWidth - 120, p.x + Math.cos(angle) * distance3)),
-    y: Math.max(120, Math.min(state.arenaHeight - 120, p.y + Math.sin(angle) * distance3))
+    x: Math.max(120, Math.min(state.arenaWidth - 120, p.x + Math.cos(angle) * distance2)),
+    y: Math.max(120, Math.min(state.arenaHeight - 120, p.y + Math.sin(angle) * distance2))
   };
   const available = () => isFrostfireWalkable(objective.x, objective.y, 110) && state.survival.objectives.every((o) => Math.hypot(o.x - objective.x, o.y - objective.y) > 220);
   for (let attempt = 0; attempt < 32 && !available(); attempt++) {
@@ -22086,7 +20224,7 @@ function toSlimControllerState(state, players) {
     seed: state.seed
   };
 }
-function buildScore3(state) {
+function buildScore2(state) {
   return state.players.map((player) => ({
     playerId: player.playerId,
     delta: state.result.outcome === "survived" || state.survival?.won ? Math.max(3, state.waveNumber + player.runStats.kills) : Math.max(0, Math.floor(player.runStats.kills / 2)),
@@ -22537,7 +20675,7 @@ var arenaSurvivorServerGame = {
     return state.phase === "locked";
   },
   buildScore(state) {
-    return buildScore3(state);
+    return buildScore2(state);
   },
   toPublicState(state) {
     return {
@@ -24301,8 +22439,8 @@ function ageProjectiles(players, deltaMs) {
   }
 }
 function advanceEnemies(players, state, deltaMs) {
-  const pathLength2 = resolveMinionsTdPathLength(state.map);
-  const exitPosition = resolveMinionsTdPathPosition(state.map, pathLength2);
+  const pathLength = resolveMinionsTdPathLength(state.map);
+  const exitPosition = resolveMinionsTdPathPosition(state.map, pathLength);
   const leakEvents = [];
   for (const player of players) {
     if (!player.alive) {
@@ -24316,12 +22454,12 @@ function advanceEnemies(players, state, deltaMs) {
       const effectiveSlowPct = nextSlowRemainingMs > 0 ? enemy.slowPct : 0;
       const effectiveSpeed = enemy.speed * (1 - Math.min(0.8, effectiveSlowPct));
       const nextProgress = enemy.progress + effectiveSpeed * (deltaMs / 1e3);
-      if (nextProgress >= pathLength2) {
+      if (nextProgress >= pathLength) {
         leakEvents.push({
           ownerPlayerId: player.playerId,
           enemy: {
             ...enemy,
-            progress: pathLength2,
+            progress: pathLength,
             x: exitPosition.x,
             y: exitPosition.y,
             slowPct: effectiveSlowPct,
@@ -24760,7 +22898,29 @@ var minionsTdServerGame = {
     const leakEvents = advanceEnemies(players, state, deltaMs);
     const combatResult = runTowerCombat(players, state, deltaMs, state.nextProjectileId);
     const leakResult = processLeaks(players, state.map, leakEvents, context.now, state.nextEnemyId);
-    const playersWithTargets = withMinionsTdOutgoingTargets(players);
+    let playersWithTargets = withMinionsTdOutgoingTargets(players);
+    let nextTowerId = state.nextTowerId;
+    if (state.elapsedMs >= 12e3 && Math.floor((state.elapsedMs + deltaMs) / 3e3) > Math.floor(state.elapsedMs / 3e3)) {
+      for (const bot of playersWithTargets) {
+        const isBot = bot.playerId.startsWith("bot-") || bot.playerId.startsWith("bot_") || bot.name.includes("\u{1F916}");
+        if (!isBot || !bot.alive)
+          continue;
+        if (bot.towers.length < 6 && bot.gold >= 50) {
+          const occupied = new Set(bot.towers.map((t) => t.slotId));
+          const freeSlot = state.map.buildSlots.find((sp) => !occupied.has(sp.id));
+          const towerDef = minionsTdTowerCatalog[0];
+          if (freeSlot && towerDef && bot.gold >= towerDef.cost) {
+            const tower = createTowerInstance(towerDef.id, freeSlot.id, nextTowerId);
+            if (tower) {
+              bot.gold -= towerDef.cost;
+              bot.towers.push(tower);
+              nextTowerId += 1;
+            }
+          }
+        }
+      }
+      playersWithTargets = withMinionsTdOutgoingTargets(playersWithTargets);
+    }
     const alivePlayerIds = resolveMinionsTdAlivePlayerIds(playersWithTargets);
     const nextState = {
       ...state,
@@ -24769,10 +22929,11 @@ var minionsTdServerGame = {
       players: playersWithTargets,
       alivePlayerIds,
       nextEnemyId: leakResult.nextEnemyId,
+      nextTowerId,
       nextProjectileId: combatResult.nextProjectileId,
       updatedAt: context.now
     };
-    if (alivePlayerIds.length <= 1) {
+    if (state.players.length > 1 && alivePlayerIds.length <= 1) {
       return finishMatch(nextState, context.now, rankMinionsTdPlayers(playersWithTargets)[0], "last_player_standing");
     }
     if (nextState.remainingMs !== null && nextState.remainingMs <= 0) {
@@ -25086,7 +23247,7 @@ var craterBrigadeManifest = {
   displayName: "Chaos-Kommando",
   description: "Marshmallow-Runden-Artillerie im Worms-Stil: federnde Soft-Body-Marshmallows (plus w\xE4hlbare Steampunk-Tiere), 16 Waffen, Enterhaken, Kisten, Minen, Grabsteine und zerst\xF6rbare Inseln.",
   minPlayers: 2,
-  maxPlayers: 6,
+  maxPlayers: 20,
   hostView: "ChaosKommandoHostDom",
   controllerView: "chaos-kommando",
   controllerLayout: "chaos_kommando_controls",
@@ -25164,13 +23325,28 @@ var craterBrigadeManifest = {
         ]
       },
       {
+        id: "mapSize",
+        settingKey: "mapSize",
+        actionKey: "mapSize",
+        kind: "select",
+        label: "P\xE1lyam\xE9ret",
+        description: "Nagyobb l\xE9tsz\xE1mn\xE1l (15\u201320 f\u0151) v\xE1lassz Nagy vagy \xD3ri\xE1s p\xE1ly\xE1t.",
+        defaultValue: "auto",
+        options: [
+          { id: "auto", label: "Automatikus (l\xE9tsz\xE1m alapj\xE1n)", description: "5 f\u0151ig Norm\xE1l, 6\u201310 f\u0151 Nagy, 11+ f\u0151 \xD3ri\xE1s p\xE1lya." },
+          { id: "normal", label: "Norm\xE1l (2\u20136 f\u0151)", description: "Klasszikus szigetm\xE9ret gyors meccsekhez." },
+          { id: "large", label: "Nagy (6\u201312 f\u0151)", description: "Sz\xE9lesebb szigetek t\xF6bb fedez\xE9kkel \xE9s lebeg\u0151 szigettel." },
+          { id: "mega", label: "\xD3ri\xE1s (12\u201320 f\u0151)", description: "Dupla sz\xE9les csata-sziget 15\u201320 j\xE1t\xE9koshoz." }
+        ]
+      },
+      {
         id: "squadSize",
         settingKey: "squadSize",
         actionKey: "squadSize",
         kind: "number",
         label: "Brigade-Gr\xF6\xDFe",
         description: "K\xE4mpfer pro Spieler.",
-        min: 2,
+        min: 1,
         max: 4,
         step: 1,
         defaultValue: 3
@@ -25315,6 +23491,16 @@ var TERRAIN_CELL_SIZE = 2;
 var MASK_WIDTH = WORLD_WIDTH / TERRAIN_CELL_SIZE;
 var MASK_HEIGHT = WORLD_HEIGHT / TERRAIN_CELL_SIZE;
 var BASE_WATER_LEVEL = 852;
+function resolveMapDimensions(mapSize, playerCount) {
+  const effective = mapSize === "auto" ? playerCount >= 11 ? "mega" : playerCount >= 6 ? "large" : "normal" : mapSize;
+  if (effective === "mega") {
+    return { worldWidth: 3360, worldHeight: 1260, waterLevel: 1172 };
+  }
+  if (effective === "large") {
+    return { worldWidth: 2520, worldHeight: 1120, waterLevel: 1032 };
+  }
+  return { worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, waterLevel: BASE_WATER_LEVEL };
+}
 function createSeededRng(seed) {
   let state = seed >>> 0 || 1;
   return () => {
@@ -25325,16 +23511,24 @@ function createSeededRng(seed) {
   };
 }
 var TerrainMask = class _TerrainMask {
-  width = MASK_WIDTH;
-  height = MASK_HEIGHT;
+  worldWidth;
+  worldHeight;
+  baseWaterLevel;
+  width;
+  height;
   cellSize = TERRAIN_CELL_SIZE;
   data;
   appliedCarves = 0;
-  constructor(data) {
-    this.data = data ? new Uint8Array(data) : new Uint8Array(MASK_WIDTH * MASK_HEIGHT);
+  constructor(worldWidth = WORLD_WIDTH, worldHeight = WORLD_HEIGHT, data) {
+    this.worldWidth = worldWidth;
+    this.worldHeight = worldHeight;
+    this.baseWaterLevel = worldHeight - 88;
+    this.width = Math.round(worldWidth / TERRAIN_CELL_SIZE);
+    this.height = Math.round(worldHeight / TERRAIN_CELL_SIZE);
+    this.data = data ? new Uint8Array(data) : new Uint8Array(this.width * this.height);
   }
   clone() {
-    const copy13 = new _TerrainMask(this.data);
+    const copy13 = new _TerrainMask(this.worldWidth, this.worldHeight, this.data);
     copy13.appliedCarves = this.appliedCarves;
     return copy13;
   }
@@ -25397,7 +23591,7 @@ var TerrainMask = class _TerrainMask {
   /**
    * Returns the top solid surface Y at world X, searching downward from `fromY`.
    */
-  findGroundY(wx, fromY = 40, maxY = BASE_WATER_LEVEL - 8) {
+  findGroundY(wx, fromY = 40, maxY = this.baseWaterLevel - 8) {
     const cx = Math.max(0, Math.min(this.width - 1, Math.floor(wx / this.cellSize)));
     const startCy = Math.max(0, Math.floor(fromY / this.cellSize));
     const endCy = Math.min(this.height - 1, Math.floor(maxY / this.cellSize));
@@ -25462,39 +23656,41 @@ var TerrainMask = class _TerrainMask {
     };
   }
 };
-function generateBiomeTerrainMask(biome, seed) {
-  const mask = new TerrainMask();
+function generateBiomeTerrainMask(biome, seed, worldWidth = WORLD_WIDTH, worldHeight = WORLD_HEIGHT) {
+  const mask = new TerrainMask(worldWidth, worldHeight);
+  const sx = worldWidth / WORLD_WIDTH;
+  const sy = worldHeight / WORLD_HEIGHT;
   const rng = createSeededRng(seed);
   const phase1 = rng() * Math.PI * 2;
   const phase2 = rng() * Math.PI * 2;
   const phase3 = rng() * Math.PI * 2;
   for (let cx = 0; cx < mask.width; cx++) {
     const wx = (cx + 0.5) * mask.cellSize;
-    const t = wx / WORLD_WIDTH;
-    const edgeDrop = t < 0.08 ? (0.08 - t) / 0.08 : t > 0.92 ? (t - 0.92) / 0.08 : 0;
+    const t = wx / worldWidth;
+    const edgeDrop = t < 0.06 ? (0.06 - t) / 0.06 : t > 0.94 ? (t - 0.94) / 0.06 : 0;
     if (edgeDrop > 0.92) {
       continue;
     }
-    let surfaceY = 620;
-    let bottomY = BASE_WATER_LEVEL + 48;
+    let surfaceY = 620 * sy;
+    const bottomY = mask.baseWaterLevel + 48;
     if (biome === "emerald_isles") {
-      const twinPeaks = Math.sin((t - 0.14) * Math.PI * 2.2) * 85 + Math.cos(t * Math.PI * 4.5 + phase1) * 42 + Math.sin(t * Math.PI * 10 + phase2) * 14;
-      surfaceY = 535 - twinPeaks + edgeDrop * edgeDrop * 340;
+      const twinPeaks = Math.sin((t - 0.14) * Math.PI * (2.2 * Math.max(1, sx * 0.8))) * 85 * sy + Math.cos(t * Math.PI * 4.5 + phase1) * 42 * sy + Math.sin(t * Math.PI * 10 + phase2) * 14 * sy;
+      surfaceY = 535 * sy - twinPeaks + edgeDrop * edgeDrop * 340 * sy;
       const centerDist = Math.abs(t - 0.5);
       if (centerDist < 0.1) {
-        surfaceY += (1 - centerDist / 0.1) * 95;
+        surfaceY += (1 - centerDist / 0.1) * 95 * sy;
       }
     } else if (biome === "amber_canyon") {
-      const raw = Math.sin(t * Math.PI * 3.1 + phase1 * 0.4) * 110 + Math.cos(t * Math.PI * 6.2 + phase2 * 0.5) * 38;
+      const raw = Math.sin(t * Math.PI * (3.1 * Math.max(1, sx * 0.78)) + phase1 * 0.4) * 110 * sy + Math.cos(t * Math.PI * 6.2 + phase2 * 0.5) * 38 * sy;
       const stepped = Math.round(raw / 44) * 44 * 0.68 + raw * 0.32;
-      surfaceY = 510 - stepped + edgeDrop * edgeDrop * 360;
+      surfaceY = 510 * sy - stepped + edgeDrop * edgeDrop * 360 * sy;
       const canyonCenter = Math.abs(t - 0.5);
       if (canyonCenter < 0.13) {
-        surfaceY += Math.cos(canyonCenter / 0.13 * (Math.PI / 2)) * 165;
+        surfaceY += Math.cos(canyonCenter / 0.13 * (Math.PI / 2)) * 165 * sy;
       }
     } else {
-      const spire = Math.abs(Math.sin(t * Math.PI * 3.4 + phase1 * 0.3)) * 145 + Math.sin(t * Math.PI * 8.5 + phase2) * 28 + Math.cos(t * Math.PI * 15 + phase3) * 10;
-      surfaceY = 585 - spire + edgeDrop * edgeDrop * 350;
+      const spire = Math.abs(Math.sin(t * Math.PI * (3.4 * Math.max(1, sx * 0.78)) + phase1 * 0.3)) * 145 * sy + Math.sin(t * Math.PI * 8.5 + phase2) * 28 * sy + Math.cos(t * Math.PI * 15 + phase3) * 10 * sy;
+      surfaceY = 585 * sy - spire + edgeDrop * edgeDrop * 350 * sy;
     }
     const startCy = Math.max(20, Math.floor(surfaceY / mask.cellSize));
     const endCy = Math.min(mask.height - 1, Math.floor(bottomY / mask.cellSize));
@@ -25503,38 +23699,52 @@ function generateBiomeTerrainMask(biome, seed) {
     }
   }
   if (biome === "emerald_isles") {
-    for (let wx = 610; wx <= 1070; wx += 14) {
-      const archT = (wx - 840) / 230;
-      const archY = 390 + archT * archT * 85;
+    for (let wx = Math.round(610 * sx); wx <= Math.round(1070 * sx); wx += 14) {
+      const archT = (wx - 840 * sx) / (230 * sx);
+      const archY = 390 * sy + archT * archT * 85 * sy;
       mask.fillEllipseWorld(wx, archY, 34, 24, 1);
     }
-    mask.fillEllipseWorld(420, 290 + (rng() - 0.5) * 30, 92, 34, 1);
-    mask.fillEllipseWorld(1260, 285 + (rng() - 0.5) * 30, 96, 34, 1);
-    mask.fillEllipseWorld(440, 680, 74, 48, 0);
-    mask.fillEllipseWorld(1240, 675, 76, 48, 0);
-    mask.fillEllipseWorld(840, 740, 95, 55, 0);
+    mask.fillEllipseWorld(420 * sx, (290 + (rng() - 0.5) * 30) * sy, 92, 34, 1);
+    mask.fillEllipseWorld(1260 * sx, (285 + (rng() - 0.5) * 30) * sy, 96, 34, 1);
+    if (sx >= 1.4) {
+      mask.fillEllipseWorld(worldWidth * 0.5, 220 * sy, 108, 32, 1);
+      mask.fillEllipseWorld(worldWidth * 0.2, 240 * sy, 84, 28, 1);
+      mask.fillEllipseWorld(worldWidth * 0.8, 240 * sy, 84, 28, 1);
+    }
+    mask.fillEllipseWorld(440 * sx, 680 * sy, 74 * sx, 48 * sy, 0);
+    mask.fillEllipseWorld(1240 * sx, 675 * sy, 76 * sx, 48 * sy, 0);
+    mask.fillEllipseWorld(840 * sx, 740 * sy, 95 * sx, 55 * sy, 0);
   } else if (biome === "amber_canyon") {
-    for (let wx = 620; wx <= 1060; wx += 12) {
-      const spanT = (wx - 840) / 220;
-      const y = 435 + spanT * spanT * 42;
+    for (let wx = Math.round(620 * sx); wx <= Math.round(1060 * sx); wx += 12) {
+      const spanT = (wx - 840 * sx) / (220 * sx);
+      const y = 435 * sy + spanT * spanT * 42 * sy;
       mask.fillEllipseWorld(wx, y, 28, 20, 1);
     }
-    mask.fillEllipseWorld(840, 255, 118, 30, 1);
-    mask.fillEllipseWorld(310, 325, 78, 28, 1);
-    mask.fillEllipseWorld(1370, 325, 78, 28, 1);
-    mask.fillEllipseWorld(510, 670, 88, 52, 0);
-    mask.fillEllipseWorld(1170, 670, 88, 52, 0);
+    mask.fillEllipseWorld(840 * sx, 255 * sy, 118, 30, 1);
+    mask.fillEllipseWorld(310 * sx, 325 * sy, 78, 28, 1);
+    mask.fillEllipseWorld(1370 * sx, 325 * sy, 78, 28, 1);
+    if (sx >= 1.4) {
+      mask.fillEllipseWorld(worldWidth * 0.35, 230 * sy, 90, 28, 1);
+      mask.fillEllipseWorld(worldWidth * 0.65, 230 * sy, 90, 28, 1);
+    }
+    mask.fillEllipseWorld(510 * sx, 670 * sy, 88 * sx, 52 * sy, 0);
+    mask.fillEllipseWorld(1170 * sx, 670 * sy, 88 * sx, 52 * sy, 0);
   } else {
-    for (let wx = 560; wx <= 1120; wx += 14) {
-      const archT = (wx - 840) / 280;
-      const y = 340 + archT * archT * 115;
+    for (let wx = Math.round(560 * sx); wx <= Math.round(1120 * sx); wx += 14) {
+      const archT = (wx - 840 * sx) / (280 * sx);
+      const y = 340 * sy + archT * archT * 115 * sy;
       mask.fillEllipseWorld(wx, y, 36, 22, 1);
     }
-    mask.fillEllipseWorld(340, 280, 86, 30, 1);
-    mask.fillEllipseWorld(1340, 280, 86, 30, 1);
-    mask.fillEllipseWorld(840, 650, 118, 68, 0);
-    mask.fillEllipseWorld(460, 710, 68, 42, 0);
-    mask.fillEllipseWorld(1220, 710, 68, 42, 0);
+    mask.fillEllipseWorld(340 * sx, 280 * sy, 86, 30, 1);
+    mask.fillEllipseWorld(1340 * sx, 280 * sy, 86, 30, 1);
+    if (sx >= 1.4) {
+      mask.fillEllipseWorld(worldWidth * 0.5, 200 * sy, 110, 30, 1);
+      mask.fillEllipseWorld(worldWidth * 0.18, 245 * sy, 80, 26, 1);
+      mask.fillEllipseWorld(worldWidth * 0.82, 245 * sy, 80, 26, 1);
+    }
+    mask.fillEllipseWorld(840 * sx, 650 * sy, 118 * sx, 68 * sy, 0);
+    mask.fillEllipseWorld(460 * sx, 710 * sy, 68 * sx, 42 * sy, 0);
+    mask.fillEllipseWorld(1220 * sx, 710 * sy, 68 * sx, 42 * sy, 0);
   }
   const copy13 = new Uint8Array(mask.data);
   for (let cy = 2; cy < mask.height - 2; cy++) {
@@ -25555,19 +23765,21 @@ function generateBiomeTerrainMask(biome, seed) {
   return mask;
 }
 function buildTerrainMaskFromState(terrain) {
-  const mask = generateBiomeTerrainMask(terrain.biome, terrain.seed);
+  const mask = generateBiomeTerrainMask(terrain.biome, terrain.seed, terrain.worldWidth || WORLD_WIDTH, terrain.worldHeight || WORLD_HEIGHT);
   mask.applyCarves(terrain.carves);
   return mask;
 }
 function findSpawnPoints(mask, count, seed, minSpacing = 74) {
   const rng = createSeededRng(seed ^ 2654435769);
   const candidates = [];
-  for (let wx = 170; wx <= WORLD_WIDTH - 170; wx += 22) {
-    const upperY = mask.findGroundY(wx, 80, 420);
+  const worldW = mask.worldWidth;
+  const waterY = mask.baseWaterLevel;
+  for (let wx = 170; wx <= worldW - 170; wx += 22) {
+    const upperY = mask.findGroundY(wx, 80, Math.round(mask.worldHeight * 0.45));
     if (upperY !== null && upperY > 140 && hasHeadroom(mask, wx, upperY)) {
       candidates.push({ x: wx, y: upperY });
     }
-    const mainY = mask.findGroundY(wx, 360, BASE_WATER_LEVEL - 54);
+    const mainY = mask.findGroundY(wx, 340, waterY - 54);
     if (mainY !== null && mainY > 180 && hasHeadroom(mask, wx, mainY)) {
       if (upperY === null || Math.abs(mainY - upperY) > 90) {
         candidates.push({ x: wx, y: mainY });
@@ -25594,8 +23806,8 @@ function findSpawnPoints(mask, count, seed, minSpacing = 74) {
     }
   }
   while (chosen.length < count) {
-    const fallbackX = 240 + chosen.length * 137 % (WORLD_WIDTH - 480);
-    const y = mask.findGroundY(fallbackX, 60, BASE_WATER_LEVEL - 40) ?? 420;
+    const fallbackX = 240 + chosen.length * 137 % Math.max(200, worldW - 480);
+    const y = mask.findGroundY(fallbackX, 60, waterY - 40) ?? 420;
     chosen.push({ x: fallbackX, y });
   }
   return chosen;
@@ -26084,7 +24296,9 @@ var RARE_CRATE_WEAPONS = [
 ];
 var maskCache = /* @__PURE__ */ new Map();
 function getTerrainMask(state) {
-  const key = `${state.terrain.biome}:${state.terrain.seed}`;
+  const w = state.terrain.worldWidth || WORLD_WIDTH;
+  const h = state.terrain.worldHeight || WORLD_HEIGHT;
+  const key = `${state.terrain.biome}:${state.terrain.seed}:${w}x${h}`;
   let entry = maskCache.get(key);
   if (!entry || entry.mask.appliedCarves > state.terrain.carves.length) {
     const mask = buildTerrainMaskFromState(state.terrain);
@@ -26107,12 +24321,14 @@ function resolveSettings(raw) {
   const rawArena = String(raw.arena ?? "emerald_isles");
   const arena = rawArena === "random" || rawArena === "emerald_isles" || rawArena === "amber_canyon" || rawArena === "frost_fjord" ? rawArena : "emerald_isles";
   const characterStyle = String(raw.characterStyle ?? "marshmallows") === "critters" ? "critters" : "marshmallows";
+  const rawMapSize = String(raw.mapSize ?? "auto");
+  const mapSize = rawMapSize === "normal" || rawMapSize === "large" || rawMapSize === "mega" ? rawMapSize : "auto";
   const rawSquad = Number(raw.squadSize ?? 3);
-  const squadSize = Number.isFinite(rawSquad) ? clamp4(Math.round(rawSquad), 2, 4) : 3;
+  const squadSize = Number.isFinite(rawSquad) ? clamp4(Math.round(rawSquad), 1, 4) : 3;
   const rawTurn = Number(raw.turnSeconds ?? 35);
   const turnSeconds = Number.isFinite(rawTurn) ? clamp4(Math.round(rawTurn), 20, 50) : 35;
   const suddenDeath = String(raw.suddenDeath ?? "on") !== "off";
-  return { arena, characterStyle, squadSize, turnSeconds, suddenDeath };
+  return { arena, characterStyle, mapSize, squadSize, turnSeconds, suddenDeath };
 }
 function formatWindLabel(strength, language2) {
   const abs = Math.round(Math.abs(strength) * 10);
@@ -26251,8 +24467,8 @@ function pushDamageNumber(state, x, y, amount, unitId, color, now2, kind = "dama
   });
 }
 function applyExplosion(state, mask, x, y, blastRadius, carveRadius, maxDamage, knockbackPower, weaponId, ownerPlayerId, now2, options = {}) {
-  const cx = clamp4(x, 0, WORLD_WIDTH);
-  const cy = clamp4(y, 0, WORLD_HEIGHT);
+  const cx = clamp4(x, 0, state.terrain.worldWidth || WORLD_WIDTH);
+  const cy = clamp4(y, 0, state.terrain.worldHeight || WORLD_HEIGHT);
   if (carveRadius > 0) {
     const carveOp = {
       id: state.nextEventId++,
@@ -26471,7 +24687,7 @@ function selectNextTurn(state, now2, language2) {
   let suddenDeathActive = state.turn.suddenDeathActive;
   if (state.settings.suddenDeath && nextTurnNumber >= SUDDEN_DEATH_TURN) {
     suddenDeathActive = true;
-    state.terrain.waterLevel = Math.max(430, state.terrain.waterLevel - SUDDEN_DEATH_RISE_PX);
+    state.terrain.waterLevel = Math.max(Math.round((state.terrain.worldHeight || WORLD_HEIGHT) * 0.45), state.terrain.waterLevel - SUDDEN_DEATH_RISE_PX);
     state.lastBanner = {
       id: state.nextEventId++,
       text: bannerCopy("sudden_death", language2),
@@ -26495,7 +24711,7 @@ function selectNextTurn(state, now2, language2) {
       id: `crate-${state.nextEventId++}`,
       kind,
       weaponId,
-      x: 240 + Math.round(rng() * (WORLD_WIDTH - 480)),
+      x: 240 + Math.round(rng() * ((state.terrain.worldWidth || WORLD_WIDTH) - 480)),
       y: -20,
       vx: 0,
       vy: 64,
@@ -26700,14 +24916,15 @@ function fireSelectedWeapon(state, mask, unit, chargeRatio, now2) {
     });
   } else if (weaponId === "airstrike" || weaponId === "dive_bomb") {
     pushWeaponAction(state, unit.id, weaponId, muzzleX, muzzleY, unit.aimAngle, now2);
+    const wW = state.terrain.worldWidth || WORLD_WIDTH;
     const direction = dirX >= 0 ? 1 : -1;
-    const targetX = clamp4(unit.x + dirX * 340, 200, WORLD_WIDTH - 200);
+    const targetX = clamp4(unit.x + dirX * 340, 200, wW - 200);
     state.airstrike = {
       id: state.nextEventId++,
       kind: weaponId === "dive_bomb" ? "dive_bomb" : "carpet",
       y: 74,
       direction,
-      startX: direction > 0 ? -120 : WORLD_WIDTH + 120,
+      startX: direction > 0 ? -120 : wW + 120,
       targetX,
       startedAt: now2,
       durationMs: 2250,
@@ -26920,7 +25137,7 @@ function stepUnits(state, mask, dt, now2) {
             }
           }
           const stepDx = moveX * WALK_SPEED * dt;
-          const targetX = clamp4(unit.x + stepDx, 18, WORLD_WIDTH - 18);
+          const targetX = clamp4(unit.x + stepDx, 18, (state.terrain.worldWidth || WORLD_WIDTH) - 18);
           let climbed = false;
           for (let up = 0; up <= MAX_STEP_UP; up += 2) {
             if (!mask.isSolidWorld(targetX, unit.y - up - 6) && !mask.isSolidWorld(targetX, unit.y - up - 22)) {
@@ -26960,9 +25177,10 @@ function stepUnits(state, mask, dt, now2) {
         }
         const subSteps = Math.max(1, Math.ceil(Math.hypot(unit.vx, unit.vy) * dt / 6));
         const subDt = dt / subSteps;
+        const wW = state.terrain.worldWidth || WORLD_WIDTH;
         for (let s = 0; s < subSteps; s++) {
           const nextX = unit.x + unit.vx * subDt;
-          if (nextX < 14 || nextX > WORLD_WIDTH - 14) {
+          if (nextX < 14 || nextX > wW - 14) {
             unit.vx *= -0.45;
           } else if (mask.isSolidWorld(nextX + Math.sign(unit.vx) * 10, unit.y - 12)) {
             unit.vx *= -0.4;
@@ -27005,7 +25223,7 @@ function stepUnits(state, mask, dt, now2) {
         }
       }
     }
-    if (unit.alive && (unit.y >= state.terrain.waterLevel + 10 || unit.x < -30 || unit.x > WORLD_WIDTH + 30)) {
+    if (unit.alive && (unit.y >= state.terrain.waterLevel + 10 || unit.x < -30 || unit.x > (state.terrain.worldWidth || WORLD_WIDTH) + 30)) {
       state.deathQueue = state.deathQueue.filter((d) => d.unitId !== unit.id);
       if (state.activeDeath?.unitId === unit.id)
         state.activeDeath = null;
@@ -27064,7 +25282,7 @@ function stepProjectiles(state, mask, dt, now2) {
       const stepDist = Math.hypot(proj.vx * subDt, proj.vy * subDt);
       proj.x += proj.vx * subDt;
       proj.y += proj.vy * subDt;
-      if (proj.y >= state.terrain.waterLevel + 12 || proj.x < -120 || proj.x > WORLD_WIDTH + 120 || proj.y > WORLD_HEIGHT + 80) {
+      if (proj.y >= state.terrain.waterLevel + 12 || proj.x < -120 || proj.x > (state.terrain.worldWidth || WORLD_WIDTH) + 120 || proj.y > (state.terrain.worldHeight || WORLD_HEIGHT) + 80) {
         alive = false;
         break;
       }
@@ -27244,7 +25462,7 @@ function stepPropsAndAirstrike(state, mask, dt, now2) {
   if (state.airstrike) {
     const plane = state.airstrike;
     const progress = clamp4((now2 - plane.startedAt) / plane.durationMs, 0, 1);
-    const endX = plane.direction > 0 ? WORLD_WIDTH + 140 : -140;
+    const endX = plane.direction > 0 ? (state.terrain.worldWidth || WORLD_WIDTH) + 140 : -140;
     const currentX = plane.startX + (endX - plane.startX) * progress;
     while (plane.droppedCount < plane.totalBombs) {
       const bombOffset = plane.kind === "dive_bomb" ? 0 : (plane.droppedCount - 2) * 58 * plane.direction;
@@ -27327,7 +25545,7 @@ function stepPropsAndAirstrike(state, mask, dt, now2) {
     if (!grave.grounded || !mask.isSolidWorld(grave.x, grave.y + 2)) {
       grave.grounded = false;
       grave.vy = Math.min(620, grave.vy + GRAVITY2 * dt);
-      grave.x = clamp4(grave.x + grave.vx * dt, 12, WORLD_WIDTH - 12);
+      grave.x = clamp4(grave.x + grave.vx * dt, 12, (state.terrain.worldWidth || WORLD_WIDTH) - 12);
       grave.y += grave.vy * dt;
       if (mask.isSolidWorld(grave.x, grave.y + 1)) {
         grave.vx *= 0.35;
@@ -27341,13 +25559,14 @@ function stepPropsAndAirstrike(state, mask, dt, now2) {
     if (crate.collected)
       continue;
     if (!crate.grounded) {
+      const wW = state.terrain.worldWidth || WORLD_WIDTH;
       if (Math.abs(crate.vx) > 8 || crate.vy < 0) {
         crate.vy = Math.min(600, crate.vy + GRAVITY2 * dt);
-        crate.x = clamp4(crate.x + crate.vx * dt, 24, WORLD_WIDTH - 24);
+        crate.x = clamp4(crate.x + crate.vx * dt, 24, wW - 24);
         crate.y += crate.vy * dt;
         crate.vx *= Math.pow(0.95, dt * 60);
       } else {
-        crate.x = clamp4(crate.x + state.wind.strength * 28 * dt, 90, WORLD_WIDTH - 90);
+        crate.x = clamp4(crate.x + state.wind.strength * 28 * dt, 90, wW - 90);
         crate.y += 66 * dt;
       }
       if (crate.y >= state.terrain.waterLevel + 8) {
@@ -27392,6 +25611,7 @@ var craterBrigadeServerGame = {
     const nextSettings = {
       arena: current2.arena,
       characterStyle: current2.characterStyle,
+      mapSize: current2.mapSize,
       squadSize: current2.squadSize,
       turnSeconds: current2.turnSeconds,
       suddenDeath: current2.suddenDeath ? "on" : "off"
@@ -27402,10 +25622,13 @@ var craterBrigadeServerGame = {
     if (typeof payload.characterStyle === "string" && (payload.characterStyle === "marshmallows" || payload.characterStyle === "critters")) {
       nextSettings.characterStyle = payload.characterStyle;
     }
+    if (typeof payload.mapSize === "string" && ["auto", "normal", "large", "mega"].includes(payload.mapSize)) {
+      nextSettings.mapSize = payload.mapSize;
+    }
     if (payload.squadSize !== void 0) {
       const n = Number(payload.squadSize);
       if (Number.isFinite(n))
-        nextSettings.squadSize = clamp4(Math.round(n), 2, 4);
+        nextSettings.squadSize = clamp4(Math.round(n), 1, 4);
     }
     if (payload.turnSeconds !== void 0) {
       const n = Number(payload.turnSeconds);
@@ -27422,11 +25645,16 @@ var craterBrigadeServerGame = {
     const seed = (context.now ^ context.roundNumber * 73244475) >>> 0;
     const rng = createSeededRng(seed);
     const biome = settings.arena === "random" ? BIOMES[Math.floor(rng() * BIOMES.length)] : settings.arena;
-    const mask = generateBiomeTerrainMask(biome, seed);
-    maskCache.set(`${biome}:${seed}`, { key: `${biome}:${seed}`, mask });
+    const dims = resolveMapDimensions(settings.mapSize, context.players.length);
+    const mask = generateBiomeTerrainMask(biome, seed, dims.worldWidth, dims.worldHeight);
+    maskCache.set(`${biome}:${seed}:${dims.worldWidth}x${dims.worldHeight}`, {
+      key: `${biome}:${seed}:${dims.worldWidth}x${dims.worldHeight}`,
+      mask
+    });
     const totalUnits = context.players.length * settings.squadSize;
-    const mineCount = 5;
-    const barrelCount = 4;
+    const scaleFactor = dims.worldWidth / WORLD_WIDTH;
+    const mineCount = Math.round(5 * scaleFactor);
+    const barrelCount = Math.round(4 * scaleFactor);
     const allSpots = findSpawnPoints(mask, totalUnits + mineCount + barrelCount, seed, 66);
     let spotIdx = 0;
     const orderedPlayers = [...context.players].sort((a, b) => {
@@ -27440,12 +25668,12 @@ var craterBrigadeServerGame = {
       const units = [];
       for (let i = 0; i < settings.squadSize; i++) {
         const spot = allSpots[spotIdx++] ?? { x: 260 + i * 90, y: 420 };
-        const facing = spot.x < WORLD_WIDTH / 2 ? 1 : -1;
+        const facing = spot.x < dims.worldWidth / 2 ? 1 : -1;
         units.push({
           id: `${p.id}-u${i + 1}`,
           playerId: p.id,
           playerName: p.name,
-          name: names2[i % names2.length],
+          name: settings.squadSize === 1 ? p.name : `${p.name} ${i + 1}`,
           species: chosenSpecies,
           teamColor: p.color,
           portraitPath: settings.characterStyle === "marshmallows" ? `/chaos-kommando/portraits/m_${chosenSpecies}.svg` : `/chaos-kommando/portraits/${chosenSpecies}.svg`,
@@ -27520,10 +25748,10 @@ var craterBrigadeServerGame = {
       terrain: {
         biome,
         seed,
-        worldWidth: WORLD_WIDTH,
-        worldHeight: WORLD_HEIGHT,
-        waterLevel: BASE_WATER_LEVEL,
-        baseWaterLevel: BASE_WATER_LEVEL,
+        worldWidth: dims.worldWidth,
+        worldHeight: dims.worldHeight,
+        waterLevel: dims.waterLevel,
+        baseWaterLevel: dims.waterLevel,
         carves: []
       },
       wind,
@@ -27597,6 +25825,21 @@ var craterBrigadeServerGame = {
       return state;
     }
     const playerId = input.playerId;
+    if (input.type === "rename-alias") {
+      const alias = String(input.alias ?? "").trim().slice(0, 18);
+      if (alias.length < 1)
+        return state;
+      const next2 = cloneStateShallow(state, context.now);
+      const targetPlayer = next2.players.find((p) => p.playerId === playerId);
+      if (!targetPlayer)
+        return state;
+      targetPlayer.name = alias;
+      targetPlayer.units.forEach((u, idx) => {
+        u.playerName = alias;
+        u.name = targetPlayer.units.length === 1 ? alias : `${alias} ${idx + 1}`;
+      });
+      return next2;
+    }
     if (playerId !== state.turn.currentPlayerId) {
       return state;
     }
@@ -28305,12 +26548,12 @@ function shortestRoadRoute(map, stations, from, to) {
   const remaining = new Set(stations.keys());
   while (remaining.size > 0) {
     let current2;
-    let distance3 = Number.POSITIVE_INFINITY;
+    let distance2 = Number.POSITIVE_INFINITY;
     for (const candidate of remaining) {
       const candidateDistance = distances.get(candidate) ?? Number.POSITIVE_INFINITY;
-      if (candidateDistance < distance3) {
+      if (candidateDistance < distance2) {
         current2 = candidate;
-        distance3 = candidateDistance;
+        distance2 = candidateDistance;
       }
     }
     if (current2 === void 0)
@@ -28329,7 +26572,7 @@ function shortestRoadRoute(map, stations, from, to) {
       const destination = stations.get(neighbour);
       const points2 = roadPoints(origin.id < destination.id ? origin : destination, origin.id < destination.id ? destination : origin);
       const length = points2.slice(1).reduce((total, point, index) => total + Math.hypot(point.x - points2[index].x, point.y - points2[index].y), 0);
-      const nextDistance = distance3 + length;
+      const nextDistance = distance2 + length;
       if (nextDistance < (distances.get(neighbour) ?? Number.POSITIVE_INFINITY)) {
         distances.set(neighbour, nextDistance);
         previous.set(neighbour, current2);
@@ -28427,7 +26670,7 @@ function createSeededRandom2(seed) {
 var MARGIN_X = 52;
 var MARGIN_Y = 46;
 var FIXED_CITY_LAYOUT_SEED = "schattenjagd-city-night-v1";
-function distance2(left, right) {
+function distance(left, right) {
   return Math.hypot(left.x - right.x, left.y - right.y);
 }
 var UnionFind = class {
@@ -28501,7 +26744,7 @@ function farthestPointSampling(random2, candidates, wanted) {
       if (picked.some((entry) => entry.id === candidate.id)) {
         continue;
       }
-      const nearest = picked.reduce((accumulator, entry) => Math.min(accumulator, distance2(entry, candidate)), Number.POSITIVE_INFINITY);
+      const nearest = picked.reduce((accumulator, entry) => Math.min(accumulator, distance(entry, candidate)), Number.POSITIVE_INFINITY);
       if (nearest > bestDistance) {
         bestDistance = nearest;
         bestCandidate = candidate;
@@ -28567,7 +26810,7 @@ function connectComponents(stations, linkSet, mode) {
         if (unionFind.find(leftIndex) === unionFind.find(rightIndex)) {
           continue;
         }
-        const gap = distance2(stations[leftIndex], stations[rightIndex]);
+        const gap = distance(stations[leftIndex], stations[rightIndex]);
         if (gap < bestDistance) {
           bestDistance = gap;
           bestPair = [leftIndex, rightIndex];
@@ -28584,7 +26827,7 @@ function connectComponents(stations, linkSet, mode) {
 function buildTaxiLinks(random2, stations, linkSet, cellSize) {
   const maxTaxiDistance = cellSize * 1.55;
   for (const station of stations) {
-    const neighbours = stations.filter((candidate) => candidate.id !== station.id).map((candidate) => ({ candidate, gap: distance2(station, candidate) })).sort((left, right) => left.gap - right.gap);
+    const neighbours = stations.filter((candidate) => candidate.id !== station.id).map((candidate) => ({ candidate, gap: distance(station, candidate) })).sort((left, right) => left.gap - right.gap);
     const wanted = random2.int(2, 4);
     let added = 0;
     for (const entry of neighbours) {
@@ -28607,7 +26850,7 @@ function buildTaxiLinks(random2, stations, linkSet, cellSize) {
   }
   connectComponents(stations, linkSet, "taxi");
   for (const station of stations) {
-    const neighbours = stations.filter((candidate) => candidate.id !== station.id).sort((left, right) => distance2(station, left) - distance2(station, right));
+    const neighbours = stations.filter((candidate) => candidate.id !== station.id).sort((left, right) => distance(station, left) - distance(station, right));
     for (const neighbour of neighbours) {
       if (linkSet.degreeOf(station.id, "taxi") >= Math.min(2, stations.length - 1))
         break;
@@ -28617,7 +26860,7 @@ function buildTaxiLinks(random2, stations, linkSet, cellSize) {
 }
 function buildLayerLinks(random2, layerStations, linkSet, mode, connectionsPerStation, maxDistance) {
   for (const station of layerStations) {
-    const neighbours = layerStations.filter((candidate) => candidate.id !== station.id).map((candidate) => ({ candidate, gap: distance2(station, candidate) })).sort((left, right) => left.gap - right.gap);
+    const neighbours = layerStations.filter((candidate) => candidate.id !== station.id).map((candidate) => ({ candidate, gap: distance(station, candidate) })).sort((left, right) => left.gap - right.gap);
     const wanted = random2.int(connectionsPerStation, connectionsPerStation + 2);
     let added = 0;
     for (const entry of neighbours) {
@@ -29545,8 +27788,8 @@ function chooseStartPositions(map, random2, detectiveCount) {
       if (detectiveStations.includes(stationId)) {
         continue;
       }
-      const distance3 = distances2.get(stationId) ?? Number.POSITIVE_INFINITY;
-      const comparable = Number.isFinite(distance3) ? distance3 : stationIds.length;
+      const distance2 = distances2.get(stationId) ?? Number.POSITIVE_INFINITY;
+      const comparable = Number.isFinite(distance2) ? distance2 : stationIds.length;
       if (comparable > bestDistance2) {
         bestDistance2 = comparable;
         bestStation = stationId;
@@ -29971,7 +28214,7 @@ function bossPhaseName(language2, index) {
 }
 
 // local-games/dungeon-party/dist/catalogText.js
-var catalogText3 = {
+var catalogText2 = {
   "de": {
     "displayName": "Dungeon Party",
     "description": "Besiegt den Dungeon gemeinsam. Sammelt Ruhm, Beute und spielt um den Sieg.",
@@ -30086,7 +28329,7 @@ var classActions = {
 };
 var dungeonPartyManifest = {
   id: "dungeon-party",
-  translations: catalogText3,
+  translations: catalogText2,
   displayName: "Dungeon Party",
   description: "Besiegt den Dungeon gemeinsam. Sammelt Ruhm, Beute und spielt um den Sieg.",
   minPlayers: 3,
@@ -30819,24 +29062,64 @@ var serverGame8 = {
   tick(state, _deltaMs, context) {
     if (state.phase !== "playing")
       return state;
-    if (state.stage === "camp" && Object.keys(state.campChoicesByPlayer).length >= state.heroes.length)
-      return resolveCamp(state, context.now);
-    if (state.stage === "camp_reveal" && Object.keys(state.continueByPlayerId).length >= state.heroes.length)
-      return startPlanning(state, context.now, state.encounterIndex);
-    if (state.stage === "voting" && Object.keys(state.routeVotesByPlayer).length >= state.heroes.length) {
-      return resolveRouteVote(state, context.now);
+    let next = state;
+    const isBotHero = (playerId) => {
+      const h = next.heroes.find((e) => e.playerId === playerId);
+      return playerId.startsWith("bot-") || playerId.startsWith("bot_") || Boolean(h?.name.includes("\u{1F916}"));
+    };
+    const botHeroes = next.heroes.filter((h) => isBotHero(h.playerId));
+    if (botHeroes.length > 0) {
+      if (next.stage === "camp") {
+        for (const h of botHeroes) {
+          if (!next.campChoicesByPlayer[h.playerId]) {
+            next = { ...next, campChoicesByPlayer: { ...next.campChoicesByPlayer, [h.playerId]: "rest" }, updatedAt: context.now };
+          }
+        }
+      } else if (next.stage === "camp_reveal" || next.stage === "reveal") {
+        for (const h of botHeroes) {
+          if (!next.continueByPlayerId[h.playerId]) {
+            next = { ...next, continueByPlayerId: { ...next.continueByPlayerId, [h.playerId]: true }, updatedAt: context.now };
+          }
+        }
+      } else if (next.stage === "voting" && next.routeOptions?.length) {
+        const defaultRouteId = next.routeOptions[0].id;
+        for (const h of botHeroes) {
+          if (!next.routeVotesByPlayer[h.playerId]) {
+            next = { ...next, routeVotesByPlayer: { ...next.routeVotesByPlayer, [h.playerId]: defaultRouteId }, updatedAt: context.now };
+          }
+        }
+      } else if (next.stage === "planning") {
+        for (const h of botHeroes) {
+          if (!next.actionsByPlayer[h.playerId]) {
+            next = { ...next, actionsByPlayer: { ...next.actionsByPlayer, [h.playerId]: { action: "fight" } }, updatedAt: context.now };
+          }
+        }
+      } else if (next.stage === "response") {
+        for (const h of botHeroes) {
+          if (!next.responsesByPlayerId[h.playerId]) {
+            next = { ...next, responsesByPlayerId: { ...next.responsesByPlayerId, [h.playerId]: {} }, updatedAt: context.now };
+          }
+        }
+      }
     }
-    if (state.stage === "planning" && state.phase === "playing" && Object.keys(state.actionsByPlayer).length >= state.heroes.length) {
-      return openResponseWindow(state, context.now);
+    if (next.stage === "camp" && Object.keys(next.campChoicesByPlayer).length >= next.heroes.length)
+      return resolveCamp(next, context.now);
+    if (next.stage === "camp_reveal" && Object.keys(next.continueByPlayerId).length >= next.heroes.length)
+      return startPlanning(next, context.now, next.encounterIndex);
+    if (next.stage === "voting" && Object.keys(next.routeVotesByPlayer).length >= next.heroes.length) {
+      return resolveRouteVote(next, context.now);
     }
-    if (state.stage === "response" && Object.keys(state.responsesByPlayerId).length >= state.heroes.length)
-      return resolveEncounter(state, context.now);
-    if (state.stage === "reveal" && Object.keys(state.continueByPlayerId).length >= state.heroes.length) {
-      const current2 = state.encounters[state.encounterIndex];
-      const nextIndex = current2?.id === "boss" && !current2.cleared ? state.encounterIndex : state.encounterIndex + 1;
-      return startPlanning(state, context.now, nextIndex);
+    if (next.stage === "planning" && next.phase === "playing" && Object.keys(next.actionsByPlayer).length >= next.heroes.length) {
+      return openResponseWindow(next, context.now);
     }
-    return state;
+    if (next.stage === "response" && Object.keys(next.responsesByPlayerId).length >= next.heroes.length)
+      return resolveEncounter(next, context.now);
+    if (next.stage === "reveal" && Object.keys(next.continueByPlayerId).length >= next.heroes.length) {
+      const current2 = next.encounters[next.encounterIndex];
+      const nextIndex = current2?.id === "boss" && !current2.cleared ? next.encounterIndex : next.encounterIndex + 1;
+      return startPlanning(next, context.now, nextIndex);
+    }
+    return next;
   },
   isRoundFinished(state) {
     return state.stage === "complete";
@@ -31336,7 +29619,7 @@ function createBotSeats(count) {
 }
 
 // local-games/card-table/dist/rules/types.js
-function appendLog3(state, playerName2, text3) {
+function appendLog2(state, playerName2, text3) {
   const entry = {
     id: `log-${state.nextLogId}`,
     playerName: playerName2,
@@ -31461,7 +29744,7 @@ function forceProgress(state, ruleset, context) {
   if (!ruleset.turnBased || state.table.turnOrder.length < 2) {
     return withReadyAt(state, null);
   }
-  return withReadyAt(appendLog3({
+  return withReadyAt(appendLog2({
     ...state,
     table: advanceTurn(state.table),
     drawnThisTurn: 0,
@@ -32756,13 +31039,13 @@ function finishDeal(state, context) {
   const result = settleDeal(state);
   let next = state;
   for (const playerId of state.table.turnOrder) {
-    next = appendLog3(next, playerName(context, playerId), `${isRe(next, playerId) ? text3.re : text3.kontra} \xB7 ${pointsOf(next, playerId)} ${text3.eyes}`);
+    next = appendLog2(next, playerName(context, playerId), `${isRe(next, playerId) ? text3.re : text3.kontra} \xB7 ${pointsOf(next, playerId)} ${text3.eyes}`);
   }
   if (optionOn(state, "bock")) {
     const reSaid = partyAnnounceLevel(state, true) >= 1;
     const blank = result.reEyes === 0 || result.kontraEyes === 0;
     if (reSaid && !result.reWon || blank) {
-      next = appendLog3(writeExtra(next, { [bockPendingKey]: true }), null, text3.bockRound);
+      next = appendLog2(writeExtra(next, { [bockPendingKey]: true }), null, text3.bockRound);
     }
   }
   const kind = gameKind(state);
@@ -32813,7 +31096,7 @@ function resolveReservations(state, context) {
         return card ? isClubQueen(card) : false;
       });
     }
-    return appendLog3(writeExtra(base, { ...parties, [kindKey]: "normal" }), null, text3.normalGame);
+    return appendLog2(writeExtra(base, { ...parties, [kindKey]: "normal" }), null, text3.normalGame);
   }
   const announced = writeExtra(base, {
     [kindKey]: best.reservation.kind,
@@ -32821,7 +31104,7 @@ function resolveReservations(state, context) {
     [soloSuitKey]: best.reservation.suitId ?? "diamonds",
     [phaseKey]: best.reservation.kind === "wedding" && !readText(base, weddingChoiceKey) ? "wedding-choice" : "play"
   });
-  return appendLog3(announced, playerName(context, best.playerId), `${text3.declares} ${reservationLabel(best.reservation, context)}`);
+  return appendLog2(announced, playerName(context, best.playerId), `${text3.declares} ${reservationLabel(best.reservation, context)}`);
 }
 function resolveWedding(state, context, winnerId) {
   if (gameKind(state) !== "wedding" || readText(state, partnerKey)) {
@@ -32834,10 +31117,10 @@ function resolveWedding(state, context, winnerId) {
   const lead = leadKind(state);
   const qualifies = choice === "trump" ? lead === trumpLead : choice === "suit" ? lead !== trumpLead : true;
   if (winnerId !== soloist && qualifies) {
-    return appendLog3(writeExtra(state, { [partnerKey]: winnerId }), playerName(context, winnerId), text3.partnerFound);
+    return appendLog2(writeExtra(state, { [partnerKey]: winnerId }), playerName(context, winnerId), text3.partnerFound);
   }
   if (trickNumber >= 3) {
-    return appendLog3(writeExtra(state, { [kindKey]: "solo-suit" }), null, text3.weddingAlone);
+    return appendLog2(writeExtra(state, { [kindKey]: "solo-suit" }), null, text3.weddingAlone);
   }
   return state;
 }
@@ -32853,7 +31136,7 @@ function trickBonus(state, context, winnerId, eyes, lastTrick) {
   let next = state;
   if (eyes >= 40 && optionOn(state, "doppelkopf")) {
     bonus += 1;
-    next = appendLog3(next, playerName(context, winnerId), text3.doppelkopf);
+    next = appendLog2(next, playerName(context, winnerId), text3.doppelkopf);
   }
   for (const cardId of optionOn(state, "fox") ? played : []) {
     const card = state.table.cards[cardId];
@@ -32866,7 +31149,7 @@ function trickBonus(state, context, winnerId, eyes, lastTrick) {
     const owner = order2[(leaderIndex + ownerIndex) % order2.length];
     if (isRe(state, owner) !== winnerRe) {
       bonus += 1;
-      next = appendLog3(next, playerName(context, winnerId), text3.foxCaught);
+      next = appendLog2(next, playerName(context, winnerId), text3.foxCaught);
     }
   }
   if (lastTrick && optionOn(state, "charlie")) {
@@ -32874,7 +31157,7 @@ function trickBonus(state, context, winnerId, eyes, lastTrick) {
       const card = state.table.cards[cardId];
       if (card && isCharlie(card)) {
         bonus += 1;
-        next = appendLog3(next, playerName(context, winnerId), text3.charlie);
+        next = appendLog2(next, playerName(context, winnerId), text3.charlie);
       }
     }
   }
@@ -32883,7 +31166,7 @@ function trickBonus(state, context, winnerId, eyes, lastTrick) {
       const card = state.table.cards[cardId];
       if (card && isFox(card)) {
         bonus += 1;
-        next = appendLog3(next, playerName(context, winnerId), text3.foxEnd);
+        next = appendLog2(next, playerName(context, winnerId), text3.foxEnd);
       }
     }
   }
@@ -33107,7 +31390,7 @@ var doppelkopfRuleset = {
     const trumpSuit = soloSuitId(state);
     const wasEmpty = trickCardIds(state).length === 0;
     const table = moveCard(state.table, cardId, { kind: "zone", zoneId: trickZoneId }, "bottom");
-    let next = appendLog3(clearError({
+    let next = appendLog2(clearError({
       ...hideLastTrick(state),
       table,
       turnNumber: state.turnNumber + 1,
@@ -33142,9 +31425,9 @@ var doppelkopfRuleset = {
     next = resolveWedding(next, context, winnerId);
     next = trickBonus(next, context, winnerId, eyes, lastTrick);
     if (optionOn(next, "forced") && trickCount === 1 && eyes >= 35 && announceLevelOf(next, winnerId) === 0) {
-      next = appendLog3(reveal(writeExtra(next, { [announceKey(winnerId)]: 1 }), winnerId, false), playerName(context, winnerId), `${text3.forcedSay}: ${announceLabel(1, isRe(next, winnerId), context)}`);
+      next = appendLog2(reveal(writeExtra(next, { [announceKey(winnerId)]: 1 }), winnerId, false), playerName(context, winnerId), `${text3.forcedSay}: ${announceLabel(1, isRe(next, winnerId), context)}`);
     }
-    next = appendLog3(writeExtra({ ...next, table: { ...next.table, activeIndex: winnerIndex } }, {
+    next = appendLog2(writeExtra({ ...next, table: { ...next.table, activeIndex: winnerIndex } }, {
       [pointsKey(winnerId)]: pointsOf(next, winnerId) + eyes,
       [tricksKey(winnerId)]: readNumber2(next, tricksKey(winnerId)) + 1,
       [leadKey]: noLead,
@@ -33191,7 +31474,7 @@ var doppelkopfRuleset = {
       if (reservation.kind === "wedding" && !hasWedding(state, playerId)) {
         return withError(state, text3.tooLate);
       }
-      let next = appendLog3(clearError(writeExtra(state, { [reserveKey(playerId)]: reservation.id })), playerName(context, playerId), `${text3.declares} ${reservationLabel(reservation, context)}`);
+      let next = appendLog2(clearError(writeExtra(state, { [reserveKey(playerId)]: reservation.id })), playerName(context, playerId), `${text3.declares} ${reservationLabel(reservation, context)}`);
       if (allDeclared(next)) {
         return resolveReservations(next, context);
       }
@@ -33223,7 +31506,7 @@ var doppelkopfRuleset = {
       if (remainingCards(state, playerId) < announceDeadline(state, level)) {
         return withError(state, text3.tooLate);
       }
-      return appendLog3(clearError(reveal(writeExtra(state, { [announceKey(playerId)]: level }), playerId, false)), playerName(context, playerId), `${text3.announces} ${announceLabel(level, re, context)}`);
+      return appendLog2(clearError(reveal(writeExtra(state, { [announceKey(playerId)]: level }), playerId, false)), playerName(context, playerId), `${text3.announces} ${announceLabel(level, re, context)}`);
     }
     return state;
   },
@@ -33774,13 +32057,13 @@ var fischenRuleset = {
     const card = state.table.cards[cardId];
     const face = toCardFace(context.deck, card);
     const matches = handOf(state.table, choiceId).filter((entry) => state.table.cards[entry]?.rankId === card.rankId);
-    let next = appendLog3(clearError({ ...state, turnNumber: state.turnNumber + 1, updatedAt: context.now }), playerName(context, playerId), `${text3.asks} ${playerName(context, choiceId)} ${text3.for} ${face.rankLabel}`);
+    let next = appendLog2(clearError({ ...state, turnNumber: state.turnNumber + 1, updatedAt: context.now }), playerName(context, playerId), `${text3.asks} ${playerName(context, choiceId)} ${text3.for} ${face.rankLabel}`);
     if (matches.length > 0) {
       let table = next.table;
       for (const entry of matches) {
         table = moveCard(table, entry, { kind: "hand", playerId }, "bottom");
       }
-      next = appendLog3(forgetMissing({ ...next, table }, playerId), playerName(context, choiceId), `${text3.hands} ${matches.length} ${text3.cardsOver}`);
+      next = appendLog2(forgetMissing({ ...next, table }, playerId), playerName(context, choiceId), `${text3.hands} ${matches.length} ${text3.cardsOver}`);
     } else if (next.table.drawPile.length === 0) {
       next = writeExtra(next, { [missKey(choiceId, card.rankId)]: true });
       const empty = discardSets(next, playerId);
@@ -33789,17 +32072,17 @@ var fischenRuleset = {
       const result = drawCards2(next.table, playerId, 1);
       const drawnId = result.drawnCardIds[0];
       const drawn = drawnId ? next.table.cards[drawnId] : null;
-      next = appendLog3(forgetMissing(writeExtra({ ...next, table: result.state }, { [missKey(choiceId, card.rankId)]: true }), playerId), playerName(context, playerId), text3.goFish);
+      next = appendLog2(forgetMissing(writeExtra({ ...next, table: result.state }, { [missKey(choiceId, card.rankId)]: true }), playerId), playerName(context, playerId), text3.goFish);
       if (!drawn || drawn.rankId !== card.rankId) {
         const sets = discardSets(next, playerId);
         return checkEnd(sets.state, context) ?? passTurn(sets.state, context);
       }
-      next = appendLog3(next, playerName(context, playerId), text3.caught);
+      next = appendLog2(next, playerName(context, playerId), text3.caught);
     }
     const collected = discardSets(next, playerId);
     next = collected.state;
     if (collected.sets > 0) {
-      next = appendLog3(next, playerName(context, playerId), text3.set);
+      next = appendLog2(next, playerName(context, playerId), text3.set);
     }
     return checkEnd(next, context) ?? (next.table.drawPile.length === 0 && handOf(next.table, playerId).length === 0 ? passTurn(next, context) : next);
   },
@@ -33817,7 +32100,7 @@ var fischenRuleset = {
     }
     const result = drawCards2(state.table, playerId, 1);
     const drawn = discardSets(forgetMissing({ ...clearError(state), table: result.state, turnNumber: state.turnNumber + 1, updatedAt: context.now }, playerId), playerId);
-    const next = appendLog3(drawn.state, playerName(context, playerId), text3.goFish);
+    const next = appendLog2(drawn.state, playerName(context, playerId), text3.goFish);
     return checkEnd(next, context) ?? next;
   },
   runAction(state, context, playerId, actionId) {
@@ -34032,7 +32315,7 @@ var freePlayRuleset = {
     }
     const face = toCardFace(context.deck, state.table.cards[cardId]);
     const table = playCardToDiscard(state.table, playerId, cardId);
-    const next = appendLog3(clearError({ ...state, table, turnNumber: state.turnNumber + 1, updatedAt: context.now }), playerName(context, playerId), `${words3(context).played} ${face.rankLabel} ${face.suitSymbol}`);
+    const next = appendLog2(clearError({ ...state, table, turnNumber: state.turnNumber + 1, updatedAt: context.now }), playerName(context, playerId), `${words3(context).played} ${face.rankLabel} ${face.suitSymbol}`);
     if (handOf(table, playerId).length === 0) {
       return finishGame(next, playerId, playerName(context, playerId), `${playerName(context, playerId)} ${words3(context).empty}`);
     }
@@ -34043,13 +32326,13 @@ var freePlayRuleset = {
     if (result.exhausted) {
       return withError(state, words3(context).exhausted);
     }
-    return appendLog3(clearError({ ...state, table: result.state, updatedAt: context.now }), playerName(context, playerId), words3(context).drew);
+    return appendLog2(clearError({ ...state, table: result.state, updatedAt: context.now }), playerName(context, playerId), words3(context).drew);
   },
   runAction(state, context, playerId, actionId) {
     if (actionId !== "pass" || state.table.turnOrder[state.table.activeIndex] !== playerId) {
       return state;
     }
-    return appendLog3(clearError({
+    return appendLog2(clearError({
       ...state,
       table: advanceTurn(state.table),
       turnNumber: state.turnNumber + 1,
@@ -34087,7 +32370,7 @@ var freePlayRuleset = {
       return freePlayRuleset.runAction(state, context, active2, "pass");
     }
     if (actionId === "recycle") {
-      return appendLog3({ ...state, table: recycleDiscardPile(state.table), updatedAt: context.now }, null, words3(context).recycled);
+      return appendLog2({ ...state, table: recycleDiscardPile(state.table), updatedAt: context.now }, null, words3(context).recycled);
     }
     if (actionId === "end") {
       return finishGame(state, null, null, words3(context).ended);
@@ -34228,11 +32511,11 @@ function finishDeal2(state, context) {
         flipped[penaltyKey(playerId)] = allPenalties;
       }
     }
-    next = appendLog3(writeExtra(next, flipped), playerName(context, shooter), text3.moon);
+    next = appendLog2(writeExtra(next, flipped), playerName(context, shooter), text3.moon);
   }
   const best = seats.reduce((leader, playerId) => penaltyPoints(next, playerId) < penaltyPoints(next, leader) ? playerId : leader, seats[0] ?? "");
   for (const playerId of seats) {
-    next = appendLog3(next, playerName(context, playerId), `${penaltyPoints(next, playerId)} ${text3.penalty}`);
+    next = appendLog2(next, playerName(context, playerId), `${penaltyPoints(next, playerId)} ${text3.penalty}`);
   }
   return finishGame(next, best || null, best ? playerName(context, best) : null, best ? `${playerName(context, best)} ${text3.wins}` : text3.ended);
 }
@@ -34419,13 +32702,13 @@ var herzelnRuleset = {
     const wasEmpty = trickCardIds2(state).length === 0;
     const table = moveCard(state.table, cardId, { kind: "zone", zoneId: trickZoneId2 }, "bottom");
     const leadSuitId = wasEmpty ? card.suitId ?? noLead2 : readText(state, leadKey2) ?? noLead2;
-    let next = appendLog3(clearError(writeExtra({ ...state, table, turnNumber: state.turnNumber + 1, updatedAt: context.now }, {
+    let next = appendLog2(clearError(writeExtra({ ...state, table, turnNumber: state.turnNumber + 1, updatedAt: context.now }, {
       [leadKey2]: leadSuitId,
       [trickLeaderKey2]: wasEmpty ? state.table.activeIndex : readNumber2(state, trickLeaderKey2),
       [openerKey]: null
     })), playerName(context, playerId), `${text3.plays} ${face.rankLabel} ${face.suitSymbol}`);
     if (card.suitId === heartsSuit && next.extra[brokenKey] !== true) {
-      next = appendLog3(writeExtra(next, { [brokenKey]: true }), null, text3.broken);
+      next = appendLog2(writeExtra(next, { [brokenKey]: true }), null, text3.broken);
     }
     if (trickCardIds2(next).length < next.table.turnOrder.length) {
       return {
@@ -34441,7 +32724,7 @@ var herzelnRuleset = {
       return sum + (trickCard ? penaltyOf(trickCard) : 0);
     }, 0);
     const trickCount = readNumber2(next, trickCountKey2) + 1;
-    next = appendLog3(writeExtra({
+    next = appendLog2(writeExtra({
       ...next,
       table: { ...next.table, activeIndex: winnerIndex }
     }, {
@@ -34813,7 +33096,7 @@ var luegenRuleset = {
     }
     const claimed = claimRank(state, context);
     const table = moveCard(state.table, cardId, { kind: "zone", zoneId: pileZoneId }, "top");
-    const played = appendLog3(clearError(writeExtra({ ...state, table, updatedAt: context.now }, {
+    const played = appendLog2(clearError(writeExtra({ ...state, table, updatedAt: context.now }, {
       [lastPlayerKey]: playerId,
       [lastCardKey]: cardId
     })), playerName(context, playerId), `${text3.claims} ${claimed?.label ?? "?"} ${text3.andPlays}`);
@@ -34850,8 +33133,8 @@ var luegenRuleset = {
     const face = card ? toCardFace(context.deck, card) : null;
     const lied = Boolean(claimed && card && card.rankId !== claimed.id);
     const loser = lied ? lastPlayerId : playerId;
-    const revealed = appendLog3(appendLog3(clearError(state), playerName(context, playerId), `${text3.doubts} ${playerName(context, lastPlayerId)}`), null, `${text3.lastCardWas} ${face ? `${face.rankLabel} ${face.suitSymbol}` : "?"} \u2014 ${playerName(context, lastPlayerId)} ${lied ? text3.lied : text3.told}`);
-    const resolved = appendLog3(handPileTo(revealed, context, loser), playerName(context, loser), text3.takesPile);
+    const revealed = appendLog2(appendLog2(clearError(state), playerName(context, playerId), `${text3.doubts} ${playerName(context, lastPlayerId)}`), null, `${text3.lastCardWas} ${face ? `${face.rankLabel} ${face.suitSymbol}` : "?"} \u2014 ${playerName(context, lastPlayerId)} ${lied ? text3.lied : text3.told}`);
+    const resolved = appendLog2(handPileTo(revealed, context, loser), playerName(context, loser), text3.takesPile);
     return pendingWinner && !lied ? finishGame(resolved, pendingWinner, playerName(context, pendingWinner), `${playerName(context, pendingWinner)} ${text3.wins}`) : resolved;
   },
   controllerActions(state, context, playerId) {
@@ -35354,7 +33637,7 @@ var mauMauRuleset = {
       const suit = context.deck.suits.find((entry) => entry.id === wishSuitId);
       logText = `${logText} - ${text3.wished} ${suit?.label ?? wishSuitId} ${suit?.symbol ?? ""}`.trim();
     }
-    const next = appendLog3(clearError({
+    const next = appendLog2(clearError({
       ...state,
       table,
       pendingDraw,
@@ -35386,7 +33669,7 @@ var mauMauRuleset = {
         updatedAt: context.now
       });
       const canPlayDrawn = context.settings.cardTableMauPlayPenaltyDrawn === "on" && result.drawnCardIds.length > 0 && hasPlayableCard(drawn, context, playerId);
-      return appendLog3(canPlayDrawn ? drawn : {
+      return appendLog2(canPlayDrawn ? drawn : {
         ...drawn,
         table: advanceTurn(drawn.table),
         drawnThisTurn: 0,
@@ -35401,7 +33684,7 @@ var mauMauRuleset = {
         if (!anyoneCanPlay) {
           return finishGame(state, null, null, text3.blocked);
         }
-        return appendLog3(clearError({
+        return appendLog2(clearError({
           ...state,
           table: advanceTurn(state.table),
           drawnThisTurn: 0,
@@ -35417,9 +33700,9 @@ var mauMauRuleset = {
         updatedAt: context.now
       });
       if (optionOn2(context, "PlayDrawn") && hasPlayableCard(drawn, context, playerId)) {
-        return appendLog3(drawn, playerName(context, playerId), text3.drew);
+        return appendLog2(drawn, playerName(context, playerId), text3.drew);
       }
-      return appendLog3({
+      return appendLog2({
         ...drawn,
         table: advanceTurn(drawn.table),
         drawnThisTurn: 0,
@@ -35439,7 +33722,7 @@ var mauMauRuleset = {
     if (state.drawnThisTurn === 0) {
       return withError(state, text3.mustDraw);
     }
-    return appendLog3(clearError({
+    return appendLog2(clearError({
       ...state,
       table: advanceTurn(state.table),
       drawnThisTurn: 0,
@@ -35487,7 +33770,7 @@ var mauMauRuleset = {
       return mauMauRuleset.drawCard(state, context, active2);
     }
     if (actionId === "recycle") {
-      return appendLog3({ ...state, table: recycleDiscardPile(state.table), updatedAt: context.now }, null, text3.recycled);
+      return appendLog2({ ...state, table: recycleDiscardPile(state.table), updatedAt: context.now }, null, text3.recycled);
     }
     if (actionId === "end") {
       return finishGame(state, null, null, text3.ended);
@@ -35707,7 +33990,7 @@ var schwarzerPeterRuleset = {
       return finishGame(working, null, null, `${playerName(context, remaining[0])} ${words7(context).hasPeter}`);
     }
     const firstHolder = Math.max(0, working.table.turnOrder.findIndex((playerId) => handOf(working.table, playerId).length > 0));
-    return appendLog3({ ...working, table: { ...working.table, activeIndex: firstHolder } }, null, words7(context).intro);
+    return appendLog2({ ...working, table: { ...working.table, activeIndex: firstHolder } }, null, words7(context).intro);
   },
   rules(context) {
     const en3 = context.language !== "de";
@@ -35796,14 +34079,14 @@ var schwarzerPeterRuleset = {
     const sourceHand = handOf(state.table, source);
     const cardId = sourceHand[Math.floor(Math.random() * sourceHand.length)];
     const table = moveCard(state.table, cardId, { kind: "hand", playerId }, "bottom");
-    let next = appendLog3(clearError({ ...state, table, turnNumber: state.turnNumber + 1, updatedAt: context.now }), playerName(context, playerId), `${text3.drewFrom} ${playerName(context, source)}`);
+    let next = appendLog2(clearError({ ...state, table, turnNumber: state.turnNumber + 1, updatedAt: context.now }), playerName(context, playerId), `${text3.drewFrom} ${playerName(context, source)}`);
     const result = discardPairs(next, playerId);
     next = result.state;
     if (result.pairs > 0) {
-      next = appendLog3(next, playerName(context, playerId), result.pairs === 1 ? text3.pairs : text3.pairsMany);
+      next = appendLog2(next, playerName(context, playerId), result.pairs === 1 ? text3.pairs : text3.pairsMany);
     }
     if (handOf(next.table, playerId).length === 0) {
-      next = appendLog3(next, playerName(context, playerId), text3.outNow);
+      next = appendLog2(next, playerName(context, playerId), text3.outNow);
     }
     const remaining = playersWithCards(next);
     if (remaining.length <= 1) {
@@ -36042,11 +34325,11 @@ function showdown(state, context, firePlayerId) {
     return players.filter((playerId) => (values.get(playerId) ?? 0) === lowest);
   })();
   const allTied = !firePlayerId && losers.length === players.length && players.length > 1;
-  let next = appendLog3(clearError(state), null, firePlayerId ? `${playerName(context, firePlayerId)}: ${text3.fire}` : `${text3.showdown} ${players.map((playerId) => `${playerName(context, playerId)} ${values.get(playerId) ?? 0}`).join(", ")}${allTied ? ` - ${text3.tie}` : ""}`);
+  let next = appendLog2(clearError(state), null, firePlayerId ? `${playerName(context, firePlayerId)}: ${text3.fire}` : `${text3.showdown} ${players.map((playerId) => `${playerName(context, playerId)} ${values.get(playerId) ?? 0}`).join(", ")}${allTied ? ` - ${text3.tie}` : ""}`);
   for (const playerId of allTied ? [] : losers) {
     const lives = livesOf(next, playerId) - 1;
     next = writeExtra(next, { [livesKey(playerId)]: lives });
-    next = appendLog3(next, playerName(context, playerId), lives < 0 ? text3.outNow : lives === 0 ? text3.swimming : text3.lost);
+    next = appendLog2(next, playerName(context, playerId), lives < 0 ? text3.outNow : lives === 0 ? text3.swimming : text3.lost);
   }
   const remaining = activePlayers(next);
   if (remaining.length <= 1) {
@@ -36242,7 +34525,7 @@ var schwimmenRuleset = {
     const tableFace = toCardFace(context.deck, tableCard);
     let table = moveCard(state.table, cardId, { kind: "zone", zoneId: tableZoneId }, "bottom");
     table = moveCard(table, choiceId, { kind: "hand", playerId }, "bottom");
-    const swapped = appendLog3(clearError({
+    const swapped = appendLog2(clearError({
       ...state,
       table,
       turnNumber: state.turnNumber + 1,
@@ -36272,7 +34555,7 @@ var schwimmenRuleset = {
       for (const cardId of open) {
         table = moveCard(table, cardId, { kind: "hand", playerId }, "bottom");
       }
-      const swapped = appendLog3(clearError({
+      const swapped = appendLog2(clearError({
         ...state,
         table,
         turnNumber: state.turnNumber + 1,
@@ -36285,20 +34568,20 @@ var schwimmenRuleset = {
       if (readText(state, knockerKey)) {
         return withError(state, text3.alreadyKnocked);
       }
-      const knocked = appendLog3(clearError(writeExtra(state, { [knockerKey]: playerId, [passKey]: 0 })), playerName(context, playerId), text3.knocked);
+      const knocked = appendLog2(clearError(writeExtra(state, { [knockerKey]: playerId, [passKey]: 0 })), playerName(context, playerId), text3.knocked);
       return finishTurn({ ...knocked, turnNumber: knocked.turnNumber + 1 }, context, playerId);
     }
     if (actionId !== "push") {
       return state;
     }
     const passCount = readNumber2(state, passKey) + 1;
-    let next = appendLog3(clearError(writeExtra({ ...state, turnNumber: state.turnNumber + 1 }, { [passKey]: passCount })), playerName(context, playerId), text3.pushed);
+    let next = appendLog2(clearError(writeExtra({ ...state, turnNumber: state.turnNumber + 1 }, { [passKey]: passCount })), playerName(context, playerId), text3.pushed);
     if (passCount >= activePlayers(state).length) {
       if (next.table.drawPile.length < 3) {
         return showdown(next, context, null);
       }
       const fresh = next.table.drawPile.slice(0, 3);
-      next = appendLog3(writeExtra({
+      next = appendLog2(writeExtra({
         ...next,
         table: {
           ...next.table,
@@ -36588,7 +34871,7 @@ function finishDeal3(state, context) {
     const bid = bidOf(state, playerId);
     const tricks = tricksOf(state, playerId);
     const points2 = bid === tricks ? 20 + 10 * tricks : -10 * Math.abs(bid - tricks);
-    next = appendLog3(next, playerName(context, playerId), `${bid === tricks ? text3.hit : text3.missed} (${tricks}/${bid}) ${points2 > 0 ? "+" : ""}${points2}`);
+    next = appendLog2(next, playerName(context, playerId), `${bid === tricks ? text3.hit : text3.missed} (${tricks}/${bid}) ${points2 > 0 ? "+" : ""}${points2}`);
     if (points2 > bestPoints) {
       bestPoints = points2;
       bestPlayerId = playerId;
@@ -36822,7 +35105,7 @@ var trickBetRuleset = {
     if (leadSuitId === noLead3) {
       leadSuitId = isCrownCard(card) ? crownLead : isFeatherCard(card) ? noLead3 : card.suitId ?? noLead3;
     }
-    let next = appendLog3(clearError(writeExtra({
+    let next = appendLog2(clearError(writeExtra({
       ...state,
       table,
       turnNumber: state.turnNumber + 1,
@@ -36841,7 +35124,7 @@ var trickBetRuleset = {
     const winnerIndex = Math.max(0, next.table.turnOrder.indexOf(winnerId));
     const played = trickCardIds3(next);
     const trickCount = readNumber2(next, trickCountKey3) + 1;
-    next = appendLog3(writeExtra({
+    next = appendLog2(writeExtra({
       ...next,
       table: { ...next.table, activeIndex: winnerIndex }
     }, {
@@ -36881,7 +35164,7 @@ var trickBetRuleset = {
     if (!Number.isFinite(bid) || bid < 0 || bid > dealSize) {
       return state;
     }
-    let next = appendLog3(clearError(writeExtra(state, { [bidKey(playerId)]: bid })), playerName(context, playerId), `${text3.announced} ${bid}`);
+    let next = appendLog2(clearError(writeExtra(state, { [bidKey(playerId)]: bid })), playerName(context, playerId), `${text3.announced} ${bid}`);
     const allBid = next.table.turnOrder.every((entry) => bidOf(next, entry) >= 0);
     if (allBid) {
       return writeExtra({
@@ -37422,7 +35705,7 @@ var numberRowsRuleset = {
     const value = rankValue(card);
     const face = toCardFace(context.deck, card);
     const table = moveCard(state.table, cardId, { kind: "zone", zoneId: suitId }, !ends || value < ends.low ? "top" : "bottom");
-    const played = appendLog3(clearError(writeExtra({ ...state, table, updatedAt: context.now }, { [laidKey]: readNumber2(state, laidKey) + 1, [openingKey]: null })), playerName(context, playerId), `${ends ? text3.plays : text3.opens} ${face.rankLabel} ${face.suitSymbol}`);
+    const played = appendLog2(clearError(writeExtra({ ...state, table, updatedAt: context.now }, { [laidKey]: readNumber2(state, laidKey) + 1, [openingKey]: null })), playerName(context, playerId), `${ends ? text3.plays : text3.opens} ${face.rankLabel} ${face.suitSymbol}`);
     if (handOf(table, playerId).length === 0) {
       return finishGame(played, playerId, playerName(context, playerId), `${playerName(context, playerId)} ${text3.wins}`);
     }
@@ -37443,7 +35726,7 @@ var numberRowsRuleset = {
     }
     const result = drawCards2(state.table, playerId, 1);
     if (result.exhausted) {
-      return appendLog3(clearError(endTurn2(state, context)), playerName(context, playerId), text3.noDraw);
+      return appendLog2(clearError(endTurn2(state, context)), playerName(context, playerId), text3.noDraw);
     }
     const drawn = clearError({
       ...state,
@@ -37452,9 +35735,9 @@ var numberRowsRuleset = {
       updatedAt: context.now
     });
     if (playableCount(drawn, context, playerId) > 0) {
-      return appendLog3(drawn, playerName(context, playerId), text3.drew);
+      return appendLog2(drawn, playerName(context, playerId), text3.drew);
     }
-    return drawn.drawnThisTurn >= 3 || drawn.table.drawPile.length === 0 ? appendLog3(endTurn2(drawn, context), playerName(context, playerId), `${text3.drew} - ${text3.passed}`) : appendLog3(drawn, playerName(context, playerId), text3.drew);
+    return drawn.drawnThisTurn >= 3 || drawn.table.drawPile.length === 0 ? appendLog2(endTurn2(drawn, context), playerName(context, playerId), `${text3.drew} - ${text3.passed}`) : appendLog2(drawn, playerName(context, playerId), text3.drew);
   },
   runAction(state, context, playerId, actionId) {
     const text3 = words10(context);
@@ -37464,7 +35747,7 @@ var numberRowsRuleset = {
     if (readNumber2(state, laidKey) === 0) {
       return withError(state, text3.nothingYet);
     }
-    return appendLog3(clearError(endTurn2(state, context)), playerName(context, playerId), text3.passed);
+    return appendLog2(clearError(endTurn2(state, context)), playerName(context, playerId), text3.passed);
   },
   controllerActions(state, context, playerId) {
     const text3 = words10(context);
@@ -37814,11 +36097,11 @@ var rommeRuleset = {
     const next = { ...state, table, turnNumber: state.turnNumber + 1, drawnThisTurn: 0, updatedAt: context.now };
     if (phase(state) === "opening-discard") {
       table = { ...table, activeIndex: (table.activeIndex + 1) % table.turnOrder.length };
-      return writeExtra(appendLog3(clearError({ ...next, table }), playerName(context, playerId), context.language !== "de" ? "opened the discard pile." : "er\xF6ffnet den Ablagestapel."), { [phaseKey3]: "draw", [selectedKey]: "" });
+      return writeExtra(appendLog2(clearError({ ...next, table }), playerName(context, playerId), context.language !== "de" ? "opened the discard pile." : "er\xF6ffnet den Ablagestapel."), { [phaseKey3]: "draw", [selectedKey]: "" });
     }
     table = { ...table, activeIndex: (table.activeIndex + 1) % table.turnOrder.length };
     const result = writeExtra({ ...next, table }, { [phaseKey3]: "draw", [selectedKey]: "", [turnKey]: Number(state.extra[turnKey] ?? 0) + 1 });
-    return handOf(table, playerId).length === 0 ? finishDeal4(result, context, playerId) : appendLog3(clearError(result), playerName(context, playerId), context.language !== "de" ? "discarded and ended the turn." : "wirft ab und beendet den Zug.");
+    return handOf(table, playerId).length === 0 ? finishDeal4(result, context, playerId) : appendLog2(clearError(result), playerName(context, playerId), context.language !== "de" ? "discarded and ended the turn." : "wirft ab und beendet den Zug.");
   },
   drawCard(state, context, playerId) {
     if (!active(state, playerId) || phase(state) !== "draw")
@@ -37867,7 +36150,7 @@ var rommeRuleset = {
         for (const id of group.ids)
           table = moveCard(table, id, { kind: "zone", zoneId }, "bottom");
       }
-      return writeExtra(appendLog3(clearError({ ...state, table, updatedAt: context.now }), playerName(context, playerId), context.language !== "de" ? `laid ${groups.length} meld${groups.length === 1 ? "" : "s"}.` : `legt ${groups.length} Kombination${groups.length === 1 ? "" : "en"} aus.`), { [openedKey]: [.../* @__PURE__ */ new Set([...readText(state, openedKey)?.split(",").filter(Boolean) ?? [], playerId])].join(","), [selectedKey]: "", [phaseKey3]: "discard" });
+      return writeExtra(appendLog2(clearError({ ...state, table, updatedAt: context.now }), playerName(context, playerId), context.language !== "de" ? `laid ${groups.length} meld${groups.length === 1 ? "" : "s"}.` : `legt ${groups.length} Kombination${groups.length === 1 ? "" : "en"} aus.`), { [openedKey]: [.../* @__PURE__ */ new Set([...readText(state, openedKey)?.split(",").filter(Boolean) ?? [], playerId])].join(","), [selectedKey]: "", [phaseKey3]: "discard" });
     }
     if (actionId.startsWith("add:") && phase(state) === "meld" && opened(state, playerId)) {
       const index = Number(actionId.slice(4));
@@ -39832,13 +38115,29 @@ var serverGame10 = {
     if (state.phase === "round_intro" && context.now >= state.phaseEndsAt)
       return beginTurn2(transitionRoundState2(state, "playing", context.now, { startedAt: context.now, message: guildCopy(state, "Die erste Person \xF6ffnet die T\xFCr.", "The first player opens the door.") }));
     const changed = state.players.some((p) => p.connected !== Boolean(context.players.find((candidate) => candidate.id === p.id)?.connected));
+    let next = state;
     if (changed) {
-      const next = { ...state, players: state.players.map((p) => ({ ...p, connected: Boolean(context.players.find((candidate) => candidate.id === p.id)?.connected) })) };
+      next = { ...next, players: next.players.map((p) => ({ ...p, connected: Boolean(context.players.find((candidate) => candidate.id === p.id)?.connected) })) };
       if (next.combatPending && next.players.some((p) => p.connected && !p.dead) && !waitingPlayers(next).length)
         return finishCombat(next, context.now);
-      return next;
     }
-    return state;
+    if (next.phase === "playing" && context.now - (next.updatedAt || 0) >= 1100) {
+      const active2 = current(next);
+      const activeIsBot = active2 && (active2.id.startsWith("bot-") || active2.id.startsWith("bot_") || active2.name.includes("\u{1F916}") || !active2.connected);
+      if (activeIsBot) {
+        if (next.stage === "door")
+          return openDoor(next);
+        if (next.stage === "combat" && next.currentMonster) {
+          if (partyStrength(next) > monsterStrength(next) || next.combatPending) {
+            return finishCombat(next, context.now);
+          }
+          return fleeCombat(next, context.now);
+        }
+        if (next.stage === "main")
+          return passTurn2(next);
+      }
+    }
+    return next;
   },
   isRoundFinished(state) {
     return state.phase === "locked";
@@ -43574,7 +41873,6 @@ var serverGame11 = {
 // apps/server/dist/game-engine/.generated/externalGames.js
 var externalServerGameEntries = [
   { manifest: magicArenaServerGame.manifest, serverGame: magicArenaServerGame },
-  { manifest: mageDuel3dServerGame.manifest, serverGame: mageDuel3dServerGame },
   { manifest: serverGame.manifest, serverGame },
   { manifest: serverGame2.manifest, serverGame: serverGame2 },
   { manifest: serverGame3.manifest, serverGame: serverGame3 },

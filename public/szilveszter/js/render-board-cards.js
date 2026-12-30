@@ -450,14 +450,13 @@ function renderRomiStage(el, state, compact) {
 
   el.innerHTML = `
     <div class="casino-felt" style="border-radius:36px;border:10px solid #451a03;box-shadow:inset 0 0 60px rgba(0,0,0,0.65),0 14px 40px rgba(0,0,0,0.6);padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+      <div class="pb-score-strip">
         ${g.seats.map(s => {
           const active = s.id === g.turnSeatId;
-          return `<div class="glass-panel" style="padding:6px 12px;border-width:2px;border-color:${active ? '#FBBF24' : 'rgba(255,255,255,0.16)'};background:${active ? 'rgba(245,158,11,0.22)' : 'rgba(15,23,42,0.72)'};${active ? 'box-shadow:0 0 18px rgba(251,191,36,0.45);transform:translateY(-2px);' : ''}display:flex;align-items:center;gap:8px;">
-            <span style="font-weight:900;font-size:0.84rem;color:${active ? '#FEF08A' : '#F8FAFC'};">${active ? '▶ ' : ''}${esc(s.name)}</span>
-            <span style="font-size:0.75rem;color:#94A3B8;">🃏 ${s.count}</span>
-            ${s.hasOpened ? '<span title="Kipakolt">✅</span>' : ''}
-            ${s.lastAction ? `<span style="font-size:0.7rem;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.18);color:#7DD3FC;font-weight:800;">${esc(s.lastAction)}</span>` : ''}
+          return `<div class="pb-score-card ${active ? 'active' : ''}" style="border-color:${active ? '#FBBF24' : 'rgba(255,255,255,0.22)'};min-width:clamp(108px,12vw,165px);">
+            <div class="pb-score-name">${active ? '▶ ' : ''}${esc(s.name)} ${s.hasOpened ? '✅' : ''}</div>
+            <div class="pb-score-sub">🃏 ${s.count} lap</div>
+            ${s.lastAction ? `<div style="margin-top:2px;font-size:0.74rem;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.22);color:#7DD3FC;font-weight:800;">${esc(s.lastAction)}</div>` : ''}
           </div>`;
         }).join('')}
       </div>
@@ -563,13 +562,13 @@ function renderUnoStage(el, state, compact) {
   const g = state.game;
   el.innerHTML = `
     <div style="height:100%;border-radius:28px;border:8px solid rgba(255,255,255,0.12);padding:14px 18px;background:${UNO_BG[g.activeColor] || UNO_BG.blue};display:flex;flex-direction:column;justify-content:space-between;transition:background 0.4s;box-shadow:inset 0 0 60px rgba(0,0,0,0.45);">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+      <div class="pb-score-strip">
         ${g.seats.map(s => {
           const active = s.id === g.turnSeatId;
-          return `<div class="glass-panel" style="padding:6px 12px;border-width:2px;border-color:${active ? '#FBBF24' : 'rgba(255,255,255,0.2)'};${active ? 'transform:scale(1.06);background:rgba(245,158,11,0.28);box-shadow:0 0 18px rgba(251,191,36,0.45);' : 'background:rgba(15,23,42,0.55);'}display:flex;align-items:center;gap:8px;">
-            <strong style="font-size:0.84rem;">${active ? '▶ ' : ''}${esc(s.name)}</strong>
-            <span class="hud-pill" style="padding:2px 8px;font-size:0.74rem;">🃏 ${s.count}</span>
-            ${s.lastAction ? `<span style="font-size:0.7rem;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.16);color:#FEF08A;font-weight:800;">${esc(s.lastAction)}</span>` : ''}
+          return `<div class="pb-score-card ${active ? 'active' : ''}" style="border-color:${active ? '#FBBF24' : 'rgba(255,255,255,0.24)'};min-width:clamp(108px,12vw,165px);">
+            <div class="pb-score-name">${active ? '▶ ' : ''}${esc(s.name)}</div>
+            <div class="pb-score-sub">🃏 ${s.count} lap</div>
+            ${s.lastAction ? `<div style="margin-top:2px;font-size:0.74rem;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.18);color:#FEF08A;font-weight:800;">${esc(s.lastAction)}</div>` : ''}
           </div>`;
         }).join('')}
       </div>
@@ -706,12 +705,12 @@ function renderPokerStage(el, state, compact, { emit } = {}) {
           ${s.hand ? s.hand.map(c => `<div style="width:${compact ? '30px' : '42px'};filter:drop-shadow(0 4px 8px rgba(0,0,0,0.6));">${VectorGraphics.createPlayingCard(c.suit, c.rank)}</div>`).join('')
             : s.folded ? '' : `<div style="width:${compact ? '22px' : '30px'};transform:rotate(-8deg);">${VectorGraphics.createPlayingCard('', '', true)}</div><div style="width:${compact ? '22px' : '30px'};transform:rotate(8deg);margin-left:-8px;">${VectorGraphics.createPlayingCard('', '', true)}</div>`}
         </div>
-        <div class="glass-panel" style="padding:${compact ? '5px 8px' : '7px 12px'};border-width:2px;border-color:${isTurn ? '#22C55E' : 'rgba(255,255,255,0.2)'};background:${isTurn ? 'rgba(22,101,52,0.88)' : 'rgba(15,23,42,0.88)'};${isTurn ? 'box-shadow:0 0 22px rgba(34,197,94,0.65);' : ''}text-align:center;width:100%;">
-          <div style="display:flex;align-items:center;justify-content:center;gap:4px;font-weight:900;font-size:${compact ? '0.72rem' : '0.84rem'};white-space:nowrap;">
-            ${badge ? `<span style="background:#FBBF24;color:#0F172A;border-radius:999px;padding:0 5px;font-size:0.66rem;font-weight:900;">${badge}</span>` : ''}
+        <div class="glass-panel" style="padding:${compact ? '6px 10px' : '8px 14px'};border-width:2px;border-color:${isTurn ? '#22C55E' : 'rgba(255,255,255,0.26)'};background:${isTurn ? 'rgba(22,101,52,0.94)' : 'rgba(7,11,25,0.94)'};${isTurn ? 'box-shadow:0 0 22px rgba(34,197,94,0.65);' : ''}text-align:center;width:100%;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:5px;font-weight:900;font-size:clamp(0.84rem,1.2vw,1.05rem);color:#FFFFFF;white-space:nowrap;">
+            ${badge ? `<span style="background:#FBBF24;color:#0F172A;border-radius:999px;padding:0 6px;font-size:0.72rem;font-weight:900;">${badge}</span>` : ''}
             <span>${esc(s.name)}</span>
           </div>
-          <div style="font-size:${compact ? '0.7rem' : '0.78rem'};color:#FDE68A;font-weight:800;">🪙 ${s.chips.toLocaleString('hu-HU')}</div>
+          <div style="font-size:clamp(0.82rem,1.15vw,1rem);color:#FDE68A;font-weight:900;">🪙 ${s.chips.toLocaleString('hu-HU')}</div>
         </div>
         ${s.lastAction ? `<span style="padding:2px 8px;border-radius:999px;background:${actColor};color:#0F172A;font-weight:900;font-size:0.68rem;letter-spacing:0.3px;box-shadow:0 2px 8px rgba(0,0,0,0.5);">${esc(s.lastAction)}</span>` : ''}
         ${isTurn ? `<span style="font-size:0.66rem;color:#86EFAC;font-weight:800;">⏳ Lép...</span>` : ''}

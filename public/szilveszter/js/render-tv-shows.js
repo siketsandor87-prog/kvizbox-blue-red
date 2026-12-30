@@ -284,14 +284,14 @@ function renderHonfoglaloStage(el, state, compact, { emit } = {}) {
     }
   }
 
-  const scoreboard = g.contenders.map(u => `
-    <div class="hf-banner" style="border-color:${u.id === g.currentContenderId ? '#FBBF24' : u.color};opacity:${u.eliminated ? 0.35 : 1};">
-      ${u.avatar ? `<img src="${u.avatar}" alt="" />` : ''}
+  const scoreboard = `<div class="pb-score-strip">${g.contenders.map(u => `
+    <div class="pb-score-card ${u.id === g.currentContenderId ? 'active' : ''}" style="border-color:${u.id === g.currentContenderId ? '#FBBF24' : u.color};opacity:${u.eliminated ? 0.35 : 1};flex-direction:row;align-items:center;gap:10px;text-align:left;">
+      ${u.avatar ? `<img src="${u.avatar}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover;" />` : ''}
       <div>
-        <div style="font-size:0.78rem;font-weight:900;color:${u.color};">${esc(u.name)}</div>
-        <div style="font-size:0.82rem;font-weight:900;color:#FBBF24;">🪙 ${u.score} ${u.shields ? '🛡️' : ''}${u.doublers ? '⚡' : ''}</div>
+        <div class="pb-score-name">${u.id === g.currentContenderId ? '▶ ' : ''}${esc(u.name)}</div>
+        <div class="pb-score-val">🪙 ${u.score} ${u.shields ? '🛡️' : ''}${u.doublers ? '⚡' : ''}</div>
       </div>
-    </div>`).join('');
+    </div>`).join('')}</div>`;
 
   // Center-Stage Animated Question / Reveal Modal
   let modalHtml = '';
@@ -575,27 +575,32 @@ function renderSzerencsekerekStage(el, state, compact, { emit } = {}) {
 
   const boardHtml = rows.map(r => `<div class="szk-row">
     ${Array.from(r.join(' ')).map(ch => {
-      if (ch === ' ') return `<div class="szk-tile blank" style="${compact ? 'width:20px;height:26px;' : ''}"></div>`;
-      if (ch === '_') return `<div class="szk-tile hidden-char" style="${compact ? 'width:22px;height:28px;font-size:0.85rem;' : ''}">_</div>`;
-      return `<div class="szk-tile revealed" style="${compact ? 'width:22px;height:28px;font-size:0.85rem;' : ''}">${esc(ch)}</div>`;
+      if (ch === ' ') return `<div class="szk-tile blank"></div>`;
+      if (ch === '_') return `<div class="szk-tile hidden-char">_</div>`;
+      return `<div class="szk-tile revealed">${esc(ch)}</div>`;
     }).join('')}
   </div>`).join('');
 
   el.innerHTML = `
-    <div class="tvshow-studio-bg" style="display:grid;grid-template-columns:${compact ? '1fr' : '370px 1fr'};gap:16px;align-items:center;">
+    <div class="tvshow-studio-bg szk-layout">
       <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
-        <canvas id="szk-wheel" width="${compact ? 140 : 350}" height="${compact ? 140 : 350}" style="cursor:pointer;filter:drop-shadow(0 0 24px rgba(168,85,247,0.5));"></canvas>
+        <canvas id="szk-wheel" class="szk-wheel-canvas" width="350" height="350" style="cursor:pointer;filter:drop-shadow(0 0 24px rgba(168,85,247,0.5));"></canvas>
       </div>
       <div style="display:flex;flex-direction:column;gap:12px;min-width:0;align-items:center;">
         <div style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;width:100%;">
-          <span style="padding:6px 24px;border-radius:999px;background:#38BDF8;color:#070B19;font-family:Montserrat;font-weight:900;font-size:${compact ? '0.82rem' : '1.08rem'};letter-spacing:1px;">${esc(g.kategoria)}</span>
-          <span class="hud-pill hud-pill-gold" style="font-size:${compact ? '0.75rem' : '0.9rem'};">${esc(g.message)}</span>
+          <span style="padding:7px 24px;border-radius:999px;background:#38BDF8;color:#070B19;font-family:Montserrat;font-weight:900;font-size:clamp(0.86rem,1.4vw,1.15rem);letter-spacing:1px;">${esc(g.kategoria)}</span>
+          <span class="hud-pill hud-pill-gold">${esc(g.message)}</span>
         </div>
         <div class="szk-board" style="width:100%;">${boardHtml}</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-          ${g.teams.map(t => `<div class="hud-pill" style="border-color:${t.color};font-size:${compact ? '0.72rem' : '0.88rem'};${t.id === g.turnTeamId ? 'background:rgba(245,158,11,0.24);transform:scale(1.04);' : ''}">
-            <span>${esc(t.name)}</span>: <strong>${fmtFt(t.roundBank)}</strong> <small style="color:#94A3B8;">(Össz: ${fmtFt(t.totalBank)})</small>
-          </div>`).join('')}
+        <div class="pb-score-strip">
+          ${g.teams.map(t => {
+            const active = t.id === g.turnTeamId;
+            return `<div class="pb-score-card ${active ? 'active' : ''}" style="border-color:${active ? '#FBBF24' : t.color};">
+              <div class="pb-score-name">${active ? '▶ ' : ''}${esc(t.name)}</div>
+              <div class="pb-score-val">${fmtFt(t.roundBank)}</div>
+              <div class="pb-score-sub">Össz: ${fmtFt(t.totalBank)}</div>
+            </div>`;
+          }).join('')}
         </div>
       </div>
     </div>`;
@@ -715,7 +720,7 @@ function renderAlkuStage(el, state, compact, { emit } = {}) {
       </div>` : '';
 
   el.innerHTML = `
-    <div class="tvshow-studio-bg" style="display:grid;grid-template-columns:${compact ? '76px 1fr 76px' : '185px 1fr 185px'};gap:12px;align-items:center;position:relative;">
+    <div class="tvshow-studio-bg alku-layout">
       <div style="display:flex;flex-direction:column;gap:4px;height:100%;justify-content:space-between;">${col(left, '#1D4ED8')}</div>
       <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
         <div class="hud-pill hud-pill-gold" style="justify-content:center;">${esc(g.message)}</div>
@@ -799,8 +804,8 @@ function renderMaradjTalponStage(el, state, compact, { emit } = {}) {
     const top = 50 + Math.sin(angle) * ry;
     const cls = c.dropping ? 'dropping' : (!c.alive ? 'eliminated' : '');
     const isTarget = c.id === g.challengerId;
-    return `<button type="button" class="glass-panel mt-ring-disc mt-stage-pick ${cls}" data-id="${c.id}" ${!c.alive || g.phase !== 'PICK_CHALLENGER' || !emit ? 'disabled' : ''} style="left:${left}%;top:${top}%;padding:${compact ? '5px 10px' : '8px 14px'};border:2px solid ${isTarget ? '#EF4444' : '#38BDF8'};background:${isTarget ? 'rgba(220,38,38,0.45)' : 'rgba(15,23,42,0.92)'};color:#F8FAFC;cursor:${c.alive && g.phase === 'PICK_CHALLENGER' ? 'pointer' : 'default'};">
-      <div style="font-size:${compact ? '0.68rem' : '0.84rem'};font-weight:800;white-space:nowrap;color:#F8FAFC;">${esc(c.name)}</div>
+    return `<button type="button" class="glass-panel mt-ring-disc mt-stage-pick ${cls}" data-id="${c.id}" ${!c.alive || g.phase !== 'PICK_CHALLENGER' || !emit ? 'disabled' : ''} style="left:${left}%;top:${top}%;padding:${compact ? '6px 12px' : '9px 16px'};border:2.5px solid ${isTarget ? '#EF4444' : '#38BDF8'};background:${isTarget ? 'rgba(220,38,38,0.65)' : 'rgba(7,11,25,0.95)'};color:#FFFFFF;box-shadow:0 6px 18px rgba(0,0,0,0.65);cursor:${c.alive && g.phase === 'PICK_CHALLENGER' ? 'pointer' : 'default'};">
+      <div style="font-size:clamp(0.82rem,1.25vw,1.05rem);font-weight:900;white-space:nowrap;color:#FFFFFF;">${esc(c.name)}</div>
     </button>`;
   }).join('');
 

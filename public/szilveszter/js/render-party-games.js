@@ -51,6 +51,12 @@ function renderActivityStage(el, state, compact) {
         <strong>${esc(g.lastRoundBanner.text)}</strong> — Feladvány: <span style="color:#FBBF24;font-weight:900;">${esc(g.lastRoundBanner.word)}</span>
       </div>` : ''}
       <div style="display:flex;gap:3px;">${track}</div>
+      <div class="pb-score-strip">
+        ${g.teams.map(t => `<div class="pb-score-card ${t.id === g.turnTeamId ? 'active' : ''}" style="border-color:${t.id === g.turnTeamId ? '#FBBF24' : t.color};min-width:clamp(100px,11vw,155px);padding:5px 10px;">
+          <div class="pb-score-name">${t.id === g.turnTeamId ? '▶ ' : ''}${esc(t.name)}</div>
+          <div class="pb-score-val">${t.pos}/${g.finishLine}</div>
+        </div>`).join('')}
+      </div>
       <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;">
         ${g.tipus === 'RAJZOLÁS'
           ? `<canvas id="act-tv-canvas" width="640" height="360" style="width:100%;height:100%;max-height:100%;object-fit:contain;border-radius:14px;border:3px solid #EC4899;background:#fff;"></canvas>`
@@ -242,8 +248,11 @@ function renderKvizboxStage(el, state, compact, { emit } = {}) {
         ${resultsHtml}
       </div>`}
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:980px;width:100%;margin:0 auto;">
-        ${g.leaderboard.slice(0, 6).map((r, idx) => `<span class="hud-pill" style="background:rgba(15,23,42,0.88);border-color:${idx === 0 ? 'rgba(251,191,36,0.55)' : 'rgba(255,255,255,0.16)'};">${medals[idx] || `${idx + 1}.`} ${esc(r.name)}: <strong style="color:#FBBF24;">${r.score}</strong></span>`).join('')}
+      <div class="pb-score-strip" style="max-width:980px;margin:0 auto;">
+        ${g.leaderboard.slice(0, 6).map((r, idx) => `<div class="pb-score-card ${idx === 0 ? 'active' : ''}" style="border-color:${idx === 0 ? '#FBBF24' : 'rgba(255,255,255,0.22)'};min-width:clamp(110px,12vw,165px);padding:6px 12px;">
+          <div class="pb-score-name">${medals[idx] || `${idx + 1}.`} ${esc(r.name)}</div>
+          <div class="pb-score-val">${r.score} pt</div>
+        </div>`).join('')}
       </div>
     </div>`;
 
