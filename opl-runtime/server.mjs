@@ -27730,6 +27730,11 @@ var craterBrigadeServerGame = {
           fireSelectedWeapon(next, mask, unit, 1, now2);
           return next;
         }
+        if (typeof input.power === "number" && Number.isFinite(input.power)) {
+          const mask = getTerrainMask(next);
+          fireSelectedWeapon(next, mask, unit, clamp4(input.power, 0.12, 1), now2);
+          return next;
+        }
         next.turn.chargeStartedAt = now2;
         next.turn.chargeRatio = 0;
         return next;
