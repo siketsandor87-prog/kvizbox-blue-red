@@ -4,6 +4,8 @@ let ezHelpOpen = false;
 let ezPortfolioOpen = false;
 let ezHoveredTileId = null;
 const ezAnimPos = {};
+const ezHopQueue = {};
+let ezLastMoveSeq = -1;
 let ezRafId = null;
 
 const MW = 1600;
@@ -66,9 +68,73 @@ function sepiaArtSvg(art) {
   return `<svg viewBox="0 0 80 68" style="width:76px;height:62px;display:block;margin:0 auto;">${paths[art] || paths.camp}</svg>`;
 }
 
-function drawEzustToMap(canvas, g, tSec) {
+function enqueueHopAnimation(g) {
+  if (typeof g.moveSeq !== 'number' || g.moveSeq === ezLastMoveSeq) return;
+  ezLastMoveSeq = g.moveSeq;
+  if (!g.lastMoveUnitId || !Array.isArray(g.lastPath) || g.lastPath.length < 2) return;
+
+  const uid = g.lastMoveUnitId;
+  const idx = g.units.findIndex(u => u.id === uid);
+  const spreadAngle = (Math.max(0, idx) / Math.max(1, g.units.length)) * Math.PI * 2;
+  const ox = g.units.length > 1 ? Math.cos(spreadAngle) * 14 : 0;
+  const oy = g.units.length > 1 ? Math.sin(spreadAngle) * 10 : 0;
+
+  const waypoints = g.lastPath.map(tid => {
+    const t = g.tiles[tid] || g.tiles[0];
+    return { x: t.x + ox, y: t.y + oy };
+  });
+
+  ezHopQueue[uid] = {
+    waypoints,
+    segIdx: 0,
+    segStartMs: performance.now(),
+    stepMs: 110
+  };
+}
+
+function getPawnDrawPos(u, idx, g, nowMs) {
+  const tile = g.tiles[u.pos] || g.tiles[0];
+  const spreadAngle = (idx / Math.max(1, g.units.length)) * Math.PI * 2;
+  const ox = g.units.length > 1 ? Math.cos(spreadAngle) * 14 : 0;
+  const oy = g.units.length > 1 ? Math.sin(spreadAngle) * 10 : 0;
+  const tx = tile.x + ox;
+  const ty = tile.y + oy;
+
+  const q = ezHopQueue[u.id];
+  if (q && q.waypoints.length >= 2) {
+    const elapsed = nowMs - q.segStartMs;
+    const t = Math.min(1, elapsed / q.stepMs);
+    const from = q.waypoints[q.segIdx];
+    const to = q.waypoints[q.segIdx + 1];
+    if (from && to) {
+      const px = from.x + (to.x - from.x) * t;
+      const py = from.y + (to.y - from.y) * t;
+      const hopArc = Math.sin(t * Math.PI) * 11;
+      ezAnimPos[u.id] = { x: px, y: py };
+      if (t >= 1) {
+        q.segIdx += 1;
+        q.segStartMs = nowMs;
+        if (q.segIdx >= q.waypoints.length - 1) {
+          delete ezHopQueue[u.id];
+        }
+      }
+      return { x: px, y: py, hopArc };
+    }
+    delete ezHopQueue[u.id];
+  }
+
+  if (!ezAnimPos[u.id]) ezAnimPos[u.id] = { x: tx, y: ty };
+  ezAnimPos[u.id].x += (tx - ezAnimPos[u.id].x) * 0.25;
+  ezAnimPos[u.id].y += (ty - ezAnimPos[u.id].y) * 0.25;
+  return { x: ezAnimPos[u.id].x, y: ezAnimPos[u.id].y, hopArc: 0 };
+}
+
+function drawEzustToMap(canvas, g, nowMs) {
   const ctx = canvas.getContext('2d');
   const img = getBoardImage();
+  const tSec = nowMs / 1000;
+
+  enqueueHopAnimation(g);
 
   ctx.clearRect(0, 0, MW, MH);
   if (ezBoardImgReady && img.naturalWidth > 0) {
@@ -82,7 +148,7 @@ function drawEzustToMap(canvas, g, tSec) {
     ctx.fillText('Tábla betöltése…', MW / 2, MH / 2);
   }
 
-  // Only show owner badges on purchased concession tiles
+  // Owner badges on purchased concession tiles
   for (const t of g.tiles) {
     if (t.type !== 'LICENSE' || !t.licenseId) continue;
     const lic = g.licenses[t.licenseId];
@@ -146,24 +212,16 @@ function drawEzustToMap(canvas, g, tSec) {
 
   // Retro plastic cowboy-hat pawns
   g.units.forEach((u, idx) => {
-    const tile = g.tiles[u.pos] || g.tiles[0];
-    const spreadAngle = (idx / Math.max(1, g.units.length)) * Math.PI * 2;
-    const ox = g.units.length > 1 ? Math.cos(spreadAngle) * 14 : 0;
-    const oy = g.units.length > 1 ? Math.sin(spreadAngle) * 10 : 0;
-    const tx = tile.x + ox;
-    const ty = tile.y + oy;
-
-    if (!ezAnimPos[u.id]) ezAnimPos[u.id] = { x: tx, y: ty };
-    ezAnimPos[u.id].x += (tx - ezAnimPos[u.id].x) * 0.22;
-    ezAnimPos[u.id].y += (ty - ezAnimPos[u.id].y) * 0.22;
-
-    const px = ezAnimPos[u.id].x;
-    const py = ezAnimPos[u.id].y;
+    if (u.bankrupt) return;
+    const pos = getPawnDrawPos(u, idx, g, nowMs);
+    const px = pos.x;
+    const py = pos.y;
     const isTurn = u.id === g.turnUnitId;
-    const bob = isTurn ? Math.sin(tSec * 5) * 3.5 : 0;
+    const idleBob = isTurn && pos.hopArc === 0 ? Math.sin(tSec * 5) * 3 : 0;
+    const lift = -(pos.hopArc || 0) + idleBob;
 
     ctx.save();
-    // Shadow
+    // Shadow stays on ground
     ctx.fillStyle = 'rgba(0,0,0,0.48)';
     ctx.beginPath();
     ctx.ellipse(px, py + 13, 13, 5, 0, 0, Math.PI * 2);
@@ -174,7 +232,7 @@ function drawEzustToMap(canvas, g, tSec) {
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.arc(px, py + bob, 19, 0, Math.PI * 2);
+      ctx.arc(px, py + lift, 19, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -183,38 +241,55 @@ function drawEzustToMap(canvas, g, tSec) {
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(px - 9, py - 6 + bob, 18, 17, 4);
+    ctx.roundRect(px - 9, py - 6 + lift, 18, 17, 4);
     ctx.fill();
     ctx.stroke();
 
     // Cowboy hat brim & crown
     ctx.fillStyle = u.hatColor || u.color;
     ctx.beginPath();
-    ctx.ellipse(px, py - 7 + bob, 14, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, py - 7 + lift, 14, 5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(px, py - 9 + bob, 6.5, Math.PI, 0);
+    ctx.arc(px, py - 9 + lift, 6.5, Math.PI, 0);
     ctx.fill();
     ctx.stroke();
 
-    // Gold nugget badge if carrying gold
+    // Gold nugget badge
     if (u.nuggets > 0) {
       ctx.fillStyle = '#f59e0b';
       ctx.strokeStyle = '#451a03';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(px + 13, py - 12 + bob, 7.5, 0, Math.PI * 2);
+      ctx.arc(px + 13, py - 12 + lift, 7.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#451a03';
       ctx.font = 'bold 10px system-ui';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(u.nuggets), px + 13, py - 12 + bob);
+      ctx.fillText(String(u.nuggets), px + 13, py - 12 + lift);
     }
     ctx.restore();
   });
+}
+
+function renderDiceBadgeHtml(lastDice) {
+  if (!lastDice || !lastDice[0]) return '';
+  const faces = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+  const d1 = lastDice[0];
+  const d2 = lastDice[1];
+  const isDouble = d1 === d2;
+  const dieBox = (v) => `<span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:#fef3c7;color:#29170a;border:1.5px solid #92400e;font-size:1.25rem;line-height:1;box-shadow:0 2px 4px rgba(0,0,0,0.35);">${faces[v] || v}</span>`;
+  return `
+    <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;">
+      ${dieBox(d1)}
+      ${dieBox(d2)}
+      <span style="font-weight:900;font-size:0.86rem;color:#fde68a;">= ${d1 + d2}</span>
+      ${isDouble ? `<span style="background:#dc2626;color:#fff;font-weight:900;font-size:0.68rem;padding:2px 7px;border-radius:999px;">DUPLA!</span>` : ''}
+    </div>
+  `;
 }
 
 function renderLicenseCardHtml(lic, canMortgageAction = false) {
@@ -239,15 +314,17 @@ function renderLicenseCardHtml(lic, canMortgageAction = false) {
   `;
 }
 
-function renderLuckCardHtml(card) {
+function renderRevealedCardHtml(card) {
+  const title = card.title || 'SZERENCSEKÁRTYA';
   return `
-    <div style="background:#f5ecd5;color:#29170a;border:2.5px solid #5c3317;border-radius:10px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,0.45);max-width:260px;margin:0 auto;">
+    <div style="background:#f5ecd5;color:#29170a;border:2.5px solid #5c3317;border-radius:10px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,0.45);max-width:290px;margin:0 auto;">
       <div style="border:1.5px solid #78350f;border-radius:6px;padding:8px;background:#fbf4e2;">
-        ${sepiaArtSvg(card.art)}
+        <div style="text-align:center;font-size:0.7rem;font-weight:900;color:#78350f;letter-spacing:0.6px;margin-bottom:4px;">${esc(title)}</div>
+        ${sepiaArtSvg(card.art || 'camp')}
         <div style="border-top:1.5px solid #78350f;margin-top:6px;padding-top:6px;text-align:center;font-family:Georgia,serif;font-size:0.84rem;font-weight:700;line-height:1.35;">
           ${esc(card.text)}
         </div>
-        ${card.drawnBy ? `<div style="text-align:center;font-size:0.68rem;color:#78350f;margin-top:4px;">Húzta: ${esc(card.drawnBy)}</div>` : ''}
+        ${card.drawnBy ? `<div style="text-align:center;font-size:0.68rem;color:#78350f;margin-top:4px;">Érintett: ${esc(card.drawnBy)}</div>` : ''}
       </div>
     </div>
   `;
@@ -262,28 +339,39 @@ function renderEzustActionPanel(g, p, activeUnit, myUnit) {
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
           ${ranked.map((u, i) => `<div style="display:flex;justify-content:space-between;font-size:0.84rem;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,0.06);">
             <span>${i + 1}. ${esc(u.name)}</span>
-            <b style="color:#FBBF24;">${u.score} $</b>
+            <b style="color:#FBBF24;">${u.bankrupt ? 'Csőd' : `${u.score} $`}</b>
           </div>`).join('')}
         </div>
       </div>
     `;
   }
 
-  const diceStr = g.lastDice && g.lastDice[0] ? `🎲 ${g.lastDice[0]} + ${g.lastDice[1]} = ${g.lastDice[0] + g.lastDice[1]}` : '';
-  const cardBlock = g.activeCard ? `<div style="margin-bottom:8px;">${renderLuckCardHtml(g.activeCard)}</div>` : '';
+  const diceHtml = renderDiceBadgeHtml(g.lastDice);
+  const cardBlock = g.phase === 'CARD_REVEAL' && g.pendingCard ? `<div style="margin-bottom:8px;">${renderRevealedCardHtml(g.pendingCard)}</div>` : '';
 
   if (!p.isMyTurn) {
     return `
+      ${diceHtml}
       ${cardBlock}
       <div class="glass-panel" style="padding:10px;text-align:center;font-size:0.84rem;color:#CBD5E1;">
-        ⏳ Most <b>${esc(activeUnit?.name)}</b> lép… ${diceStr}
+        ⏳ Most <b>${esc(activeUnit?.name)}</b> lép…
       </div>
+    `;
+  }
+
+  if (g.phase === 'CARD_REVEAL' && g.pendingCard) {
+    return `
+      ${diceHtml}
+      ${cardBlock}
+      <button type="button" id="ez-ack-card" class="btn btn-gold btn-lg" style="width:100%;font-size:0.95rem;">
+        ✅ Rendben / Tovább
+      </button>
     `;
   }
 
   if (g.phase === 'ROLL') {
     return `
-      ${cardBlock}
+      ${diceHtml}
       <div style="display:flex;flex-direction:column;gap:8px;">
         <button type="button" id="ez-roll-btn" class="btn btn-gold btn-lg" style="width:100%;font-size:1rem;">
           🎲 DOBÁS (2 KOCKA)
@@ -295,6 +383,7 @@ function renderEzustActionPanel(g, p, activeUnit, myUnit) {
 
   if (g.phase === 'CHOOSE_BRANCH') {
     return `
+      ${diceHtml}
       <div class="glass-panel" style="padding:10px;border-color:#FBBF24;">
         <div style="font-weight:800;font-size:0.86rem;color:#FBBF24;margin-bottom:6px;">🧭 Válaszút Eagle után (${g.pendingSteps} lépés maradt):</div>
         <div style="display:flex;flex-direction:column;gap:6px;">
@@ -309,6 +398,7 @@ function renderEzustActionPanel(g, p, activeUnit, myUnit) {
   if (g.phase === 'LICENSE_OFFER' && g.pendingOffer) {
     const lic = g.licenses[g.pendingOffer.licenseId];
     return `
+      ${diceHtml}
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${lic ? renderLicenseCardHtml(lic, false) : ''}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
@@ -322,6 +412,7 @@ function renderEzustActionPanel(g, p, activeUnit, myUnit) {
   if (g.phase === 'EXPLOIT_OFFER' && g.pendingOffer) {
     const lic = g.licenses[g.pendingOffer.licenseId];
     return `
+      ${diceHtml}
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${lic ? renderLicenseCardHtml(lic, false) : ''}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
@@ -332,7 +423,7 @@ function renderEzustActionPanel(g, p, activeUnit, myUnit) {
     `;
   }
 
-  return '';
+  return diceHtml;
 }
 
 function bindEzustActions(el, emit, rerender) {
@@ -344,6 +435,9 @@ function bindEzustActions(el, emit, rerender) {
   });
   const rollBtn = el.querySelector('#ez-roll-btn');
   if (rollBtn) rollBtn.onclick = () => { vibrate(40); emit('game_action', { type: 'roll_dice' }); };
+
+  const ackBtn = el.querySelector('#ez-ack-card');
+  if (ackBtn) ackBtn.onclick = () => { vibrate(30); emit('game_action', { type: 'ack_card' }); };
 
   el.querySelectorAll('.ez-branch-btn').forEach(btn => {
     btn.onclick = () => { vibrate(30); emit('game_action', { type: 'choose_branch', nodeId: Number(btn.dataset.node) }); };
@@ -367,7 +461,7 @@ function renderPortfolioModal(g, myUnit) {
   if (!ezPortfolioOpen || !myUnit) return '';
   const owned = Object.values(g.licenses).filter(l => l.ownerId === myUnit.id);
   return `
-    <div class="glass-panel" style="padding:10px;border:2px solid #F59E0B;background:rgba(15,23,42,0.96);max-height:290px;overflow-y:auto;">
+    <div class="glass-panel" style="padding:10px;border:2px solid #F59E0B;background:rgba(15,23,42,0.96);max-height:290px;overflow-y:auto;margin-bottom:8px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <strong style="color:#FBBF24;">📜 Saját Engedélyeid (${owned.length}/24)</strong>
         <button type="button" class="btn btn-sm ez-portfolio-toggle">✕ Bezár</button>
@@ -421,14 +515,14 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
       </div>
 
       ${!compact ? `<div class="mono-sidebar">
-        ${emit ? renderEzustActionPanel(g, p, activeUnit, myUnit) : (g.activeCard ? renderLuckCardHtml(g.activeCard) : '')}
+        ${emit ? renderEzustActionPanel(g, p, activeUnit, myUnit) : (g.phase === 'CARD_REVEAL' && g.pendingCard ? renderRevealedCardHtml(g.pendingCard) : '')}
         <div style="display:flex;flex-direction:column;gap:6px;">
           ${g.units.map(u => {
             const licCount = Object.values(g.licenses).filter(l => l.ownerId === u.id).length;
-            return `<div class="glass-panel" style="padding:7px 10px;border-color:${u.id === g.turnUnitId ? '#FBBF24' : u.color};background:${u.id === g.turnUnitId ? 'rgba(245,158,11,0.16)' : 'rgba(15,23,42,0.78)'};">
+            return `<div class="glass-panel" style="padding:7px 10px;border-color:${u.id === g.turnUnitId ? '#FBBF24' : u.color};background:${u.id === g.turnUnitId ? 'rgba(245,158,11,0.16)' : 'rgba(15,23,42,0.78)'};opacity:${u.bankrupt ? 0.5 : 1};">
               <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:0.84rem;">
                 <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${u.color};border:1px solid #fff;margin-right:5px;"></span>${esc(u.name)}</span>
-                <span style="color:#FBBF24;">💵 ${u.cash} $</span>
+                <span style="color:#FBBF24;">${u.bankrupt ? '💀 Csőd' : `💵 ${u.cash} $`}</span>
               </div>
               <div style="font-size:0.72rem;color:#CBD5E1;display:flex;justify-content:space-between;margin-top:2px;">
                 <span>🏁 ${u.laps}/${g.targetLaps} kör • 📜 ${licCount} engedély</span>
@@ -449,7 +543,7 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
     if (ezRafId) cancelAnimationFrame(ezRafId);
     const loop = () => {
       if (!document.body.contains(canvas)) return;
-      drawEzustToMap(canvas, g, performance.now() / 1000);
+      drawEzustToMap(canvas, g, performance.now());
       ezRafId = requestAnimationFrame(loop);
     };
     loop();
@@ -462,7 +556,7 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
       const mx = (e.clientX - rect.left - offX) / scale;
       const my = (e.clientY - rect.top - offY) / scale;
       let bestId = null;
-      let bestD = 32;
+      let bestD = 34;
       for (const t of g.tiles) {
         const d = Math.hypot(mx - t.x, my - t.y);
         if (d < bestD) { bestD = d; bestId = t.id; }
@@ -526,13 +620,32 @@ function renderEzustToCtrl(el, state, { emit }) {
   const myUnit = p.myUnit || null;
   const myLicCount = myUnit ? Object.values(g.licenses).filter(l => l.ownerId === myUnit.id).length : 0;
 
+  const standingsStrip = `
+    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;">
+      ${g.units.map(u => `
+        <div style="flex:0 0 auto;padding:4px 8px;border-radius:8px;border:1.5px solid ${u.id === g.turnUnitId ? '#FBBF24' : u.color};background:${u.id === g.turnUnitId ? 'rgba(245,158,11,0.18)' : 'rgba(15,23,42,0.7)'};font-size:0.72rem;white-space:nowrap;">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${u.color};border:1px solid #fff;margin-right:4px;"></span>
+          <b>${esc(u.name)}</b>: ${u.bankrupt ? '💀' : `${u.cash}$`} • ${u.laps}/${g.targetLaps}k ${u.nuggets ? `🪙${u.nuggets}` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  const miniLog = g.log?.length ? `
+    <div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.65);font-size:0.7rem;color:#CBD5E1;display:flex;flex-direction:column;gap:2px;">
+      ${g.log.slice(0, 2).map(l => `<div>${esc(l)}</div>`).join('')}
+    </div>
+  ` : '';
+
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
       ${myUnit ? `<span class="hud-pill hud-pill-gold">💵 ${myUnit.cash} $ • 🏁 ${myUnit.laps}/${g.targetLaps} kör</span>` : ''}
       ${myUnit ? `<span class="hud-pill">📜 ${myLicCount} engedély ${myUnit.nuggets ? `• 🪙 ${myUnit.nuggets}` : ''}</span>` : ''}
     </div>
+    ${standingsStrip}
     ${renderPortfolioModal(g, myUnit)}
     ${renderEzustActionPanel(g, p, activeUnit, myUnit)}
+    ${miniLog}
   `;
   bindEzustActions(el, emit, () => renderEzustToCtrl(el, state, { emit }));
 }

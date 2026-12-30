@@ -47,59 +47,101 @@ const LICENSES = {
   mine_8: { id: 'mine_8', kind: 'mine', num: 8, name: 'Kísértet bánya', price: 420, rent: 630, mortgage: 210 }
 };
 
-// 45 directed tiles mapped onto the real 1600 x 760 Novoplast (1988) board image
+// 86 directed tiles mapped densely onto the real 1600 x 760 Novoplast (1988) board image
 const BOARD_TILES = [
-  { id: 0, x: 1555, y: 700, next: [1], prev: 44, type: 'START', name: 'NEW ORLEANS', label: 'START • BANK' },
-  { id: 1, x: 1355, y: 490, next: [2], prev: 0, type: 'EVENT', name: 'Gőzhajó kikötő', bubble: 'Hajólapáttörés: 2 dobásig kimarad', effect: { kind: 'skip', turns: 2 } },
-  { id: 2, x: 1280, y: 445, next: [3], prev: 1, type: 'LICENSE', name: 'Mississippi torkolat', licenseId: 'fish_1' },
-  { id: 3, x: 1240, y: 325, next: [4], prev: 2, type: 'CITY', name: 'MEMPHIS', cityBonus: 100 },
-  { id: 4, x: 1355, y: 275, next: [5], prev: 3, type: 'LUCK', name: 'Szerencsekártya' },
-  { id: 5, x: 1490, y: 240, next: [6], prev: 4, type: 'EVENT', name: 'Hajóállomás', bubble: 'Útrövidítés: előre a következő hajóállomásra', effect: { kind: 'forward', steps: 4 } },
-  { id: 6, x: 1555, y: 165, next: [7], prev: 5, type: 'LICENSE', name: 'Memphis öböl', licenseId: 'fish_2' },
-  { id: 7, x: 1455, y: 70, next: [8], prev: 6, type: 'LICENSE', name: 'Mókus völgy', licenseId: 'hunt_1' },
-  { id: 8, x: 1315, y: 70, next: [9], prev: 7, type: 'LICENSE', name: 'Arany patak', licenseId: 'mine_1' },
-  { id: 9, x: 1185, y: 150, next: [10], prev: 8, type: 'CITY', name: 'ST. LOUIS', cityBonus: 100 },
-  { id: 10, x: 1060, y: 175, next: [11], prev: 9, type: 'LUCK', name: 'Szerencsekártya' },
-  { id: 11, x: 955, y: 75, next: [12], prev: 10, type: 'LICENSE', name: 'Nuget völgy', licenseId: 'mine_2' },
-  { id: 12, x: 845, y: 65, next: [13], prev: 11, type: 'LICENSE', name: 'Bölény préri', licenseId: 'hunt_2' },
-  { id: 13, x: 695, y: 210, next: [14], prev: 12, type: 'LICENSE', name: 'Missouri folyó', licenseId: 'fish_3' },
-  { id: 14, x: 575, y: 225, next: [15], prev: 13, type: 'CITY', name: 'KANSAS CITY', cityBonus: 150 },
-  { id: 15, x: 505, y: 165, next: [16], prev: 14, type: 'LICENSE', name: 'Vörös szikla', licenseId: 'mine_3' },
-  { id: 16, x: 575, y: 45, next: [17], prev: 15, type: 'LUCK', name: 'Szerencsekártya' },
-  { id: 17, x: 495, y: 110, next: [18], prev: 16, type: 'LICENSE', name: 'Farkas szurdok', licenseId: 'hunt_3' },
-  { id: 18, x: 445, y: 95, next: [19], prev: 17, type: 'LICENSE', name: 'Hód gát', licenseId: 'fish_4' },
-  { id: 19, x: 340, y: 130, next: [20], prev: 18, type: 'LICENSE', name: 'Fekete tárna', licenseId: 'mine_4' },
-  { id: 20, x: 385, y: 125, next: [21], prev: 19, type: 'CITY', name: 'DENVER', cityBonus: 200 },
-  { id: 21, x: 295, y: 85, next: [22], prev: 20, type: 'LICENSE', name: 'Denver bánya', licenseId: 'mine_5' },
-  { id: 22, x: 215, y: 50, next: [23], prev: 21, type: 'LICENSE', name: 'Sas szirt', licenseId: 'hunt_4' },
-  { id: 23, x: 130, y: 120, next: [24], prev: 22, type: 'LUCK', name: 'Szerencsekártya' },
-  { id: 24, x: 65, y: 180, next: [25, 31], prev: 23, type: 'CITY', name: 'EAGLE', cityBonus: 200, isFork: true },
+  { id: 0, x: 1555, y: 700, next: [1], prev: 85, type: 'START', name: 'NEW ORLEANS', label: 'START • BANK' },
+  { id: 1, x: 1505, y: 620, next: [2], prev: 0, type: 'ROAD', name: 'New Orleans kikötő' },
+  { id: 2, x: 1445, y: 550, next: [3], prev: 1, type: 'EVENT', name: 'Préri elágazás', bubble: 'Eltévedt: 2 mezőt vissza!', effect: { kind: 'back', steps: 2 } },
+  { id: 3, x: 1355, y: 490, next: [4], prev: 2, type: 'EVENT', name: 'Gőzhajó kikötő', bubble: 'Hajólapáttörés: 2 dobásig kimarad', effect: { kind: 'skip', turns: 2 } },
+  { id: 4, x: 1280, y: 445, next: [5], prev: 3, type: 'LICENSE', name: 'Mississippi torkolat', licenseId: 'fish_1' },
+  { id: 5, x: 1245, y: 385, next: [6], prev: 4, type: 'ROAD', name: 'Folyópart' },
+  { id: 6, x: 1240, y: 325, next: [7], prev: 5, type: 'CITY', name: 'MEMPHIS', cityBonus: 100 },
+  { id: 7, x: 1295, y: 290, next: [8], prev: 6, type: 'ROAD', name: 'Memphis út' },
+  { id: 8, x: 1355, y: 275, next: [9], prev: 7, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 9, x: 1425, y: 265, next: [10], prev: 8, type: 'ROAD', name: 'Gátőrház' },
+  { id: 10, x: 1490, y: 240, next: [11], prev: 9, type: 'EVENT', name: 'Hajóállomás', bubble: 'Útrövidítés: előre a következő hajóállomásra', effect: { kind: 'forward', steps: 4 } },
+  { id: 11, x: 1545, y: 200, next: [12], prev: 10, type: 'ROAD', name: 'Öbölpart' },
+  { id: 12, x: 1555, y: 155, next: [13], prev: 11, type: 'LICENSE', name: 'Memphis öböl', licenseId: 'fish_2' },
+  { id: 13, x: 1515, y: 105, next: [14], prev: 12, type: 'ROAD', name: 'Északi kanyar' },
+  { id: 14, x: 1455, y: 70, next: [15], prev: 13, type: 'LICENSE', name: 'Mókus völgy', licenseId: 'hunt_1' },
+  { id: 15, x: 1385, y: 68, next: [16], prev: 14, type: 'ROAD', name: 'Fenyő-szoros' },
+  { id: 16, x: 1315, y: 70, next: [17], prev: 15, type: 'LICENSE', name: 'Arany patak', licenseId: 'mine_1' },
+  { id: 17, x: 1245, y: 110, next: [18], prev: 16, type: 'ROAD', name: 'Kompátkelő' },
+  { id: 18, x: 1185, y: 150, next: [19], prev: 17, type: 'CITY', name: 'ST. LOUIS', cityBonus: 100 },
 
-  // Branch A: Ezüst-tó hídjai (25..30 -> 35)
-  { id: 25, x: 75, y: 445, next: [26], prev: 24, type: 'EVENT', name: 'Sziklás ösvény', bubble: 'Menjen vissza Eagle-be!', effect: { kind: 'goto', target: 24 } },
-  { id: 26, x: 165, y: 485, next: [27], prev: 25, type: 'LICENSE', name: 'Ezüst-tó sziget', licenseId: 'fish_7' },
-  { id: 27, x: 350, y: 485, next: [28], prev: 26, type: 'TREASURE', name: 'EZÜST-TÓ KINCSE', bubble: 'Az Ezüst-tó kincsének értékes darabjára lel. A bank 500 $-t fizet érte New Orleansban!' },
-  { id: 28, x: 345, y: 565, next: [29], prev: 27, type: 'LICENSE', name: 'Ezüst-tó tárna', licenseId: 'mine_6' },
-  { id: 29, x: 425, y: 625, next: [30], prev: 28, type: 'LICENSE', name: 'Ezüst-parti erdő', licenseId: 'hunt_6' },
-  { id: 30, x: 555, y: 685, next: [35], prev: 29, type: 'LICENSE', name: 'Kristály zuhatag', licenseId: 'fish_6' },
+  { id: 19, x: 1120, y: 175, next: [20], prev: 18, type: 'ROAD', name: 'St. Louis határ' },
+  { id: 20, x: 1060, y: 175, next: [21], prev: 19, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 21, x: 1015, y: 125, next: [22], prev: 20, type: 'ROAD', name: 'Dombság' },
+  { id: 22, x: 955, y: 75, next: [23], prev: 21, type: 'LICENSE', name: 'Nuget völgy', licenseId: 'mine_2' },
+  { id: 23, x: 900, y: 62, next: [24], prev: 22, type: 'ROAD', name: 'Magaslat' },
+  { id: 24, x: 845, y: 65, next: [25], prev: 23, type: 'LICENSE', name: 'Bölény préri', licenseId: 'hunt_2' },
+  { id: 25, x: 785, y: 110, next: [26], prev: 24, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 26, x: 740, y: 160, next: [27], prev: 25, type: 'ROAD', name: 'Missouri part' },
+  { id: 27, x: 695, y: 210, next: [28], prev: 26, type: 'LICENSE', name: 'Missouri folyó', licenseId: 'fish_3' },
+  { id: 28, x: 635, y: 225, next: [29], prev: 27, type: 'ROAD', name: 'Vasúti híd' },
+  { id: 29, x: 575, y: 225, next: [30], prev: 28, type: 'CITY', name: 'KANSAS CITY', cityBonus: 150 },
+  { id: 30, x: 515, y: 200, next: [31], prev: 29, type: 'ROAD', name: 'Kansas határ' },
+  { id: 31, x: 505, y: 155, next: [32], prev: 30, type: 'LICENSE', name: 'Vörös szikla', licenseId: 'mine_3' },
+  { id: 32, x: 545, y: 95, next: [33], prev: 31, type: 'ROAD', name: 'Hegyláb' },
+  { id: 33, x: 575, y: 45, next: [34], prev: 32, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 34, x: 520, y: 65, next: [35], prev: 33, type: 'ROAD', name: 'Szirtfok' },
+  { id: 35, x: 475, y: 95, next: [36], prev: 34, type: 'LICENSE', name: 'Farkas szurdok', licenseId: 'hunt_3' },
+  { id: 36, x: 430, y: 108, next: [37], prev: 35, type: 'LICENSE', name: 'Hód gát', licenseId: 'fish_4' },
+  { id: 37, x: 385, y: 125, next: [38], prev: 36, type: 'CITY', name: 'DENVER', cityBonus: 200 },
+  { id: 38, x: 340, y: 115, next: [39], prev: 37, type: 'LICENSE', name: 'Fekete tárna', licenseId: 'mine_4' },
+  { id: 39, x: 295, y: 85, next: [40], prev: 38, type: 'LICENSE', name: 'Denver bánya', licenseId: 'mine_5' },
+  { id: 40, x: 255, y: 60, next: [41], prev: 39, type: 'ROAD', name: 'Hegyi hágó' },
+  { id: 41, x: 215, y: 50, next: [42], prev: 40, type: 'LICENSE', name: 'Sas szirt', licenseId: 'hunt_4' },
+  { id: 42, x: 170, y: 82, next: [43], prev: 41, type: 'ROAD', name: 'Sziklás lejtő' },
+  { id: 43, x: 130, y: 120, next: [44], prev: 42, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 44, x: 95, y: 148, next: [45], prev: 43, type: 'ROAD', name: 'Eagle kapu' },
+  { id: 45, x: 65, y: 180, next: [46], prev: 44, type: 'CITY', name: 'EAGLE', cityBonus: 200 },
+  { id: 46, x: 115, y: 240, next: [47], prev: 45, type: 'ROAD', name: 'Eagle-ösvény' },
+  { id: 47, x: 185, y: 275, next: [48, 59], prev: 46, type: 'ROAD', name: 'Válaszút', isFork: true },
 
-  // Branch B: Felső Kanyon-út (31..34 -> 35)
-  { id: 31, x: 185, y: 275, next: [32], prev: 24, type: 'LICENSE', name: 'Medve barlang', licenseId: 'hunt_5' },
-  { id: 32, x: 270, y: 275, next: [33], prev: 31, type: 'LUCK', name: 'Szerencsekártya' },
-  { id: 33, x: 365, y: 315, next: [34], prev: 32, type: 'LICENSE', name: 'Pueblo mocsár', licenseId: 'fish_5' },
-  { id: 34, x: 595, y: 375, next: [35], prev: 33, type: 'LICENSE', name: 'Santa Fe aranyér', licenseId: 'mine_7' },
+  // Branch A: Az Ezüst-tó hídjai (48..58 -> 66)
+  { id: 48, x: 115, y: 295, next: [49], prev: 47, type: 'ROAD', name: 'Tóparti ösvény' },
+  { id: 49, x: 55, y: 330, next: [50], prev: 48, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 50, x: 35, y: 385, next: [51], prev: 49, type: 'ROAD', name: 'Meredek szirt' },
+  { id: 51, x: 75, y: 445, next: [52], prev: 50, type: 'EVENT', name: 'Sziklás ösvény', bubble: 'Menjen vissza Eagle-be!', effect: { kind: 'goto', target: 45 } },
+  { id: 52, x: 120, y: 468, next: [53], prev: 51, type: 'ROAD', name: 'Nyugati fahíd' },
+  { id: 53, x: 165, y: 485, next: [54], prev: 52, type: 'LICENSE', name: 'Ezüst-tó sziget', licenseId: 'fish_7' },
+  { id: 54, x: 230, y: 505, next: [55], prev: 53, type: 'ROAD', name: 'Középső híd' },
+  { id: 55, x: 295, y: 505, next: [56], prev: 54, type: 'ROAD', name: 'Ezüst-part' },
+  { id: 56, x: 350, y: 485, next: [57], prev: 55, type: 'TREASURE', name: 'EZÜST-TÓ KINCSE', bubble: 'Az Ezüst-tó kincsének értékes darabjára lel. A bank 500 $-t fizet érte New Orleansban!' },
+  { id: 57, x: 345, y: 545, next: [58], prev: 56, type: 'LICENSE', name: 'Ezüst-tó tárna', licenseId: 'mine_6' },
+  { id: 58, x: 380, y: 590, next: [66], prev: 57, type: 'LICENSE', name: 'Ezüst-parti erdő', licenseId: 'hunt_6' },
 
-  // Bottom / Santa Fe Canyon leg (35..44 -> 0)
-  { id: 35, x: 665, y: 665, next: [36], prev: 30, type: 'LUCK', name: 'Szerencsekártya' },
-  { id: 36, x: 750, y: 565, next: [37], prev: 35, type: 'LICENSE', name: 'Kanyon vadon', licenseId: 'hunt_7' },
-  { id: 37, x: 895, y: 505, next: [38], prev: 36, type: 'CITY', name: 'SANTA FE', cityBonus: 200 },
-  { id: 38, x: 1035, y: 525, next: [39], prev: 37, type: 'LICENSE', name: 'Kísértet bánya', licenseId: 'mine_8' },
-  { id: 39, x: 1025, y: 635, next: [40], prev: 38, type: 'EVENT', name: 'Vörös szurdok', bubble: 'Kígyómarás: 1 dobásig kimarad', effect: { kind: 'skip', turns: 1 } },
-  { id: 40, x: 1135, y: 685, next: [41], prev: 39, type: 'LUCK', name: 'Szerencsekártya' },
-  { id: 41, x: 1265, y: 700, next: [42], prev: 40, type: 'LICENSE', name: 'Apacs tisztás', licenseId: 'hunt_8' },
-  { id: 42, x: 1445, y: 690, next: [43], prev: 41, type: 'LICENSE', name: 'Rio Grande gázló', licenseId: 'fish_8' },
-  { id: 43, x: 1445, y: 550, next: [44], prev: 42, type: 'EVENT', name: 'Préri elágazás', bubble: 'Eltévedt: 3 mezőt vissza!', effect: { kind: 'back', steps: 3 } },
-  { id: 44, x: 1505, y: 620, next: [0], prev: 43, type: 'LUCK', name: 'Szerencsekártya' }
+  // Branch B: Felső Kanyon-út (59..65 -> 70)
+  { id: 59, x: 270, y: 275, next: [60], prev: 47, type: 'LICENSE', name: 'Medve barlang', licenseId: 'hunt_5' },
+  { id: 60, x: 345, y: 305, next: [61], prev: 59, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 61, x: 425, y: 330, next: [62], prev: 60, type: 'LICENSE', name: 'Pueblo mocsár', licenseId: 'fish_5' },
+  { id: 62, x: 510, y: 355, next: [63], prev: 61, type: 'ROAD', name: 'Kanyon átjáró' },
+  { id: 63, x: 595, y: 375, next: [64], prev: 62, type: 'LICENSE', name: 'Santa Fe aranyér', licenseId: 'mine_7' },
+  { id: 64, x: 625, y: 455, next: [65], prev: 63, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 65, x: 650, y: 560, next: [70], prev: 64, type: 'ROAD', name: 'Vörös kanyon' },
+
+  // Bottom / Santa Fe Canyon leg (66..85 -> 0)
+  { id: 66, x: 425, y: 625, next: [67], prev: 58, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 67, x: 485, y: 665, next: [68], prev: 66, type: 'ROAD', name: 'Déli völgy' },
+  { id: 68, x: 555, y: 685, next: [69], prev: 67, type: 'LICENSE', name: 'Kristály zuhatag', licenseId: 'fish_6' },
+  { id: 69, x: 615, y: 680, next: [70], prev: 68, type: 'ROAD', name: 'Sziklakapu' },
+  { id: 70, x: 665, y: 665, next: [71], prev: 69, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 71, x: 710, y: 615, next: [72], prev: 70, type: 'ROAD', name: 'Kaktuszos' },
+  { id: 72, x: 750, y: 565, next: [73], prev: 71, type: 'LICENSE', name: 'Kanyon vadon', licenseId: 'hunt_7' },
+  { id: 73, x: 820, y: 530, next: [74], prev: 72, type: 'ROAD', name: 'Santa Fe bejárat' },
+  { id: 74, x: 895, y: 505, next: [75], prev: 73, type: 'CITY', name: 'SANTA FE', cityBonus: 200 },
+  { id: 75, x: 970, y: 508, next: [76], prev: 74, type: 'ROAD', name: 'Santa Fe kelet' },
+  { id: 76, x: 1035, y: 525, next: [77], prev: 75, type: 'LICENSE', name: 'Kísértet bánya', licenseId: 'mine_8' },
+  { id: 77, x: 1030, y: 580, next: [78], prev: 76, type: 'ROAD', name: 'Poros szurdok' },
+  { id: 78, x: 1025, y: 635, next: [79], prev: 77, type: 'EVENT', name: 'Vörös szurdok', bubble: 'Kígyómarás: 1 dobásig kimarad', effect: { kind: 'skip', turns: 1 } },
+  { id: 79, x: 1075, y: 665, next: [80], prev: 78, type: 'ROAD', name: 'Sivatagi út' },
+  { id: 80, x: 1135, y: 685, next: [81], prev: 79, type: 'LUCK', name: 'Szerencsekártya' },
+  { id: 81, x: 1200, y: 695, next: [82], prev: 80, type: 'ROAD', name: 'Mocsárpart' },
+  { id: 82, x: 1265, y: 700, next: [83], prev: 81, type: 'LICENSE', name: 'Apacs tisztás', licenseId: 'hunt_8' },
+  { id: 83, x: 1355, y: 698, next: [84], prev: 82, type: 'ROAD', name: 'Gázló előtt' },
+  { id: 84, x: 1445, y: 690, next: [85], prev: 83, type: 'LICENSE', name: 'Rio Grande gázló', licenseId: 'fish_8' },
+  { id: 85, x: 1505, y: 695, next: [0], prev: 84, type: 'ROAD', name: 'New Orleans kapu' }
 ];
 
 const LUCK_CARDS = [
@@ -168,7 +210,7 @@ const ezust_to = {
 
     return {
       gameId: 'ezust_to',
-      phase: 'ROLL', // ROLL | CHOOSE_BRANCH | LICENSE_OFFER | EXPLOIT_OFFER | GAME_OVER
+      phase: 'ROLL', // ROLL | CHOOSE_BRANCH | LICENSE_OFFER | EXPLOIT_OFFER | CARD_REVEAL | GAME_OVER
       targetLaps,
       round: 1,
       turnIdx: 0,
@@ -176,12 +218,14 @@ const ezust_to = {
       tiles: BOARD_TILES,
       licenses,
       luckDeck: shuffle(LUCK_CARDS.map(c => c.id)),
-      activeCard: null,
+      pendingCard: null,
       pendingOffer: null,
       pendingSteps: 0,
       branchOptions: [],
       lastDice: [0, 0],
-      lastPath: [],
+      lastPath: [0],
+      lastMoveUnitId: null,
+      moveSeq: 0,
       nextBotAt: 0,
       log: [`🤠 Indul a vadnyugati kaland New Orleansból! Kezdőtőke: ${startCash} $, Cél: ${targetLaps} kör.`],
       message: `${units[0]?.name || 'Játékos'} dob két kockával!`
@@ -194,6 +238,7 @@ const ezust_to = {
   },
 
   calcNetWorth(st, unit) {
+    if (unit.bankrupt) return -1;
     let val = unit.cash + unit.nuggets * 500;
     for (const lic of Object.values(st.licenses)) {
       if (lic.ownerId === unit.id) {
@@ -201,6 +246,35 @@ const ezust_to = {
       }
     }
     return val;
+  },
+
+  enforceSolvent(room, st, events, unit) {
+    if (unit.cash >= 0 || unit.bankrupt) return false;
+    // Auto-mortgage unmortgaged licenses to cover debt
+    const owned = Object.values(st.licenses).filter(l => l.ownerId === unit.id && !l.mortgaged);
+    for (const lic of owned) {
+      if (unit.cash >= 0) break;
+      lic.mortgaged = true;
+      unit.cash += lic.mortgage;
+      this.addLog(st, `🏦 ${unit.name} adósság miatt elzálogosította: ${lic.name} (+${lic.mortgage} $).`);
+    }
+    if (unit.cash < 0) {
+      unit.bankrupt = true;
+      for (const lic of Object.values(st.licenses)) {
+        if (lic.ownerId === unit.id) {
+          lic.ownerId = null;
+          lic.mortgaged = false;
+        }
+      }
+      this.addLog(st, `💀 ${unit.name} csődbe ment! Engedélyei visszakerültek a Bankhoz.`);
+      soundEv(events, 'bad');
+      const alive = st.units.filter(u => !u.bankrupt);
+      if (alive.length <= 1) {
+        this.finishGame(room, st, events, 'Csak egy utazó maradt talpon!');
+        return true;
+      }
+    }
+    return false;
   },
 
   finishGame(room, st, events, reason) {
@@ -216,47 +290,72 @@ const ezust_to = {
       }
     });
 
-    st.message = `🏆 ${ranked[0]?.name} nyerte Az Ezüst-tó kincsét (${ranked[0]?.score} $ vagyonnal)!`;
+    st.message = `🏆 ${ranked[0]?.name} nyerte Az Ezüst-tó kincsét (${Math.max(0, ranked[0]?.score || 0)} $ vagyonnal)!`;
     this.addLog(st, `${reason} ${st.message}`);
     soundEv(events, 'victory');
   },
 
   advanceTurn(room, st, events) {
+    if (st.phase === 'GAME_OVER') return;
     st.pendingOffer = null;
+    st.pendingCard = null;
     st.pendingSteps = 0;
     st.branchOptions = [];
 
-    if (st.units.every(u => u.bankrupt)) {
-      this.finishGame(room, st, events, 'Mindenki csődbe ment.');
+    const alive = st.units.filter(u => !u.bankrupt);
+    if (alive.length === 0 || (st.units.length > 1 && alive.length === 1)) {
+      this.finishGame(room, st, events, 'A játék véget ért.');
       return;
     }
 
     let nextIdx = st.turnIdx;
-    let wrapped = false;
-    for (let k = 0; k < st.units.length; k++) {
+    for (let guard = 0; guard < st.units.length * 3; guard++) {
       nextIdx = (nextIdx + 1) % st.units.length;
-      if (nextIdx === 0) wrapped = true;
-      if (!st.units[nextIdx].bankrupt) break;
+      if (nextIdx === 0) st.round += 1;
+      const cand = st.units[nextIdx];
+      if (cand.bankrupt) continue;
+      if (cand.skipTurns > 0) {
+        cand.skipTurns -= 1;
+        this.addLog(st, `⏳ ${cand.name} kimarad ebből a körből (hátralévő pihenő: ${cand.skipTurns}).`);
+        continue;
+      }
+      st.turnIdx = nextIdx;
+      cand.doublesCount = 0;
+      st.phase = 'ROLL';
+      st.message = `${cand.name} következik — dobj 2 kockával!`;
+      st.nextBotAt = Date.now() + 950;
+      return;
     }
-    if (wrapped) st.round += 1;
 
-    st.turnIdx = nextIdx;
-    const u = st.units[st.turnIdx];
-    u.doublesCount = 0;
+    // Fallback if all alive players were skipped simultaneously
+    st.turnIdx = (st.turnIdx + 1) % st.units.length;
+    st.units[st.turnIdx].skipTurns = 0;
+    st.units[st.turnIdx].doublesCount = 0;
     st.phase = 'ROLL';
-    st.message = `${u.name} következik — dobj 2 kockával!`;
-    st.nextBotAt = Date.now() + 1000;
+    st.message = `${st.units[st.turnIdx].name} következik — dobj 2 kockával!`;
+    st.nextBotAt = Date.now() + 950;
   },
 
   finishTurnOrDouble(room, st, events, unit, rolledDouble) {
     if (st.phase === 'GAME_OVER') return;
+    if (this.enforceSolvent(room, st, events, unit)) return;
+    if (unit.bankrupt) {
+      this.advanceTurn(room, st, events);
+      return;
+    }
     if (rolledDouble && unit.skipTurns === 0 && unit.doublesCount < 3) {
       st.phase = 'ROLL';
       st.message = `🎲 Dupla dobás! ${unit.name} újra dobhat!`;
-      st.nextBotAt = Date.now() + 1000;
+      st.nextBotAt = Date.now() + 950;
       return;
     }
     this.advanceTurn(room, st, events);
+  },
+
+  recordMove(st, unit, path) {
+    st.lastPath = path;
+    st.lastMoveUnitId = unit.id;
+    st.moveSeq += 1;
   },
 
   stepForward(room, st, events, unit, steps, rolledDouble) {
@@ -265,16 +364,15 @@ const ezust_to = {
     while (remaining > 0) {
       const curTile = st.tiles[unit.pos];
       if (curTile.next.length > 1) {
-        // Pause at fork!
-        st.lastPath = path;
+        this.recordMove(st, unit, path);
         st.pendingSteps = remaining;
         st.branchOptions = curTile.next.map(id => ({
           nodeId: id,
-          label: id === 25 ? '💎 Ezüst-tó hídjai (Aranyrög út)' : '🏜️ Felső Kanyon-út (Gyorsabb)'
+          label: id === 48 ? '💎 Ezüst-tó hídjai (Aranyrög út)' : '🏜️ Felső Kanyon-út (Gyorsabb)'
         }));
         st.phase = 'CHOOSE_BRANCH';
-        st.message = `🧭 Válaszút Eagle után! ${unit.name}, merre indulsz tovább (${remaining} lépés maradt)?`;
-        st.nextBotAt = Date.now() + 1100;
+        st.message = `🧭 Válaszút Eagle után! ${unit.name}, merre indulsz (${remaining} lépés maradt)?`;
+        st.nextBotAt = Date.now() + 1050;
         return;
       }
 
@@ -284,7 +382,6 @@ const ezust_to = {
       remaining -= 1;
 
       const landedTile = st.tiles[nxt];
-      // Passing New Orleans (Start)
       if (nxt === 0 && remaining > 0) {
         unit.laps += 1;
         unit.cash += 500;
@@ -298,7 +395,7 @@ const ezust_to = {
         this.addLog(st, `🏛️ ${unit.name} áthaladt New Orleanson (${unit.laps}. kör): +500 $${nuggetMsg}!`);
         soundEv(events, 'cash');
         if (unit.laps >= st.targetLaps) {
-          st.lastPath = path;
+          this.recordMove(st, unit, path);
           this.finishGame(room, st, events, `🏁 ${unit.name} teljesítette a ${st.targetLaps}. kört New Orleansban!`);
           return;
         }
@@ -308,7 +405,7 @@ const ezust_to = {
       }
     }
 
-    st.lastPath = path;
+    this.recordMove(st, unit, path);
     this.resolveLanding(room, st, events, unit, rolledDouble);
   },
 
@@ -320,12 +417,12 @@ const ezust_to = {
       unit.pos = prevId;
       path.push(prevId);
     }
-    st.lastPath = path;
+    this.recordMove(st, unit, path);
   },
 
   resolveLanding(room, st, events, unit, rolledDouble) {
     const tile = st.tiles[unit.pos];
-    st.activeCard = null;
+    st.pendingCard = null;
 
     if (tile.type === 'START') {
       unit.laps += 1;
@@ -357,10 +454,56 @@ const ezust_to = {
     }
 
     if (tile.type === 'TREASURE') {
-      unit.nuggets += 1;
-      this.addLog(st, `💎 ${unit.name} aranyrögre lelt az Ezüst-tónál! Vidd el New Orleansba (+500 $)!`);
+      st.phase = 'CARD_REVEAL';
+      st.pendingCard = {
+        kind: 'TREASURE',
+        art: 'gold',
+        title: 'EZÜST-TÓ KINCSE',
+        text: tile.bubble,
+        drawnBy: unit.name,
+        rolledDouble
+      };
+      st.message = `💎 ${unit.name} rálépett az Ezüst-tó kincsére!`;
+      st.nextBotAt = Date.now() + 1800;
       soundEv(events, 'treasure');
-      this.finishTurnOrDouble(room, st, events, unit, rolledDouble);
+      return;
+    }
+
+    if (tile.type === 'EVENT' && tile.effect) {
+      st.phase = 'CARD_REVEAL';
+      st.pendingCard = {
+        kind: 'EVENT',
+        art: tile.effect.kind === 'forward' ? 'boat' : 'camp',
+        title: tile.name,
+        text: tile.bubble,
+        effectObj: tile.effect,
+        drawnBy: unit.name,
+        rolledDouble
+      };
+      st.message = `⚠️ ${unit.name}: ${tile.bubble}`;
+      st.nextBotAt = Date.now() + 1800;
+      soundEv(events, tile.effect.kind === 'forward' ? 'move' : 'bad');
+      return;
+    }
+
+    if (tile.type === 'LUCK') {
+      if (st.luckDeck.length === 0) {
+        st.luckDeck = shuffle(LUCK_CARDS.map(c => c.id));
+      }
+      const cardId = st.luckDeck.shift();
+      st.luckDeck.push(cardId);
+      const card = LUCK_CARDS.find(c => c.id === cardId) || LUCK_CARDS[0];
+      st.phase = 'CARD_REVEAL';
+      st.pendingCard = {
+        kind: 'LUCK',
+        ...card,
+        title: 'SZERENCSEKÁRTYA',
+        drawnBy: unit.name,
+        rolledDouble
+      };
+      st.message = `🃏 ${unit.name} szerencsekártyát húzott!`;
+      st.nextBotAt = Date.now() + 2000;
+      soundEv(events, 'click');
       return;
     }
 
@@ -371,7 +514,7 @@ const ezust_to = {
           st.phase = 'LICENSE_OFFER';
           st.pendingOffer = { licenseId: lic.id, rolledDouble };
           st.message = `📜 ${unit.name} megvásárolhatod: ${lic.name} (${lic.price} $)?`;
-          st.nextBotAt = Date.now() + 1000;
+          st.nextBotAt = Date.now() + 1050;
           return;
         }
         this.addLog(st, `📜 ${unit.name} rálépett: ${lic.name}, de nincs elég pénze (${lic.price} $).`);
@@ -384,7 +527,7 @@ const ezust_to = {
           st.phase = 'EXPLOIT_OFFER';
           st.pendingOffer = { licenseId: lic.id, rolledDouble };
           st.message = `⛏️ Saját területed (${lic.name})! Kiaknázod (2 kocka × 10 $)?`;
-          st.nextBotAt = Date.now() + 1000;
+          st.nextBotAt = Date.now() + 1050;
           return;
         }
         this.addLog(st, `📜 ${unit.name} saját, elzálogosított területén áll (${lic.name}).`);
@@ -392,12 +535,11 @@ const ezust_to = {
         return;
       }
 
-      // Owned by another player
       const owner = st.units.find(u => u.id === lic.ownerId);
       if (lic.mortgaged || !owner || owner.bankrupt) {
         this.addLog(st, `📜 ${unit.name} elzálogosított területre lépett (${lic.name}) — nincs használati díj.`);
       } else {
-        const pay = Math.min(unit.cash, lic.rent);
+        const pay = Math.max(0, Math.min(unit.cash, lic.rent));
         unit.cash -= lic.rent;
         owner.cash += pay;
         this.addLog(st, `💸 ${unit.name} ${lic.rent} $ használati díjat fizetett ${owner.name} részére (${lic.name})!`);
@@ -407,55 +549,52 @@ const ezust_to = {
       return;
     }
 
-    if (tile.type === 'EVENT' && tile.effect) {
-      const ef = tile.effect;
+    this.finishTurnOrDouble(room, st, events, unit, rolledDouble);
+  },
+
+  applyPendingCard(room, st, events, unit) {
+    const card = st.pendingCard;
+    if (!card) return;
+    st.pendingCard = null;
+    const rolledDouble = Boolean(card.rolledDouble);
+
+    if (card.kind === 'TREASURE') {
+      unit.nuggets += 1;
+      this.addLog(st, `💎 ${unit.name} aranyrögre lelt az Ezüst-tónál! Vidd el New Orleansba (+500 $)!`);
+      this.finishTurnOrDouble(room, st, events, unit, rolledDouble);
+      return;
+    }
+
+    if (card.kind === 'EVENT' && card.effectObj) {
+      const ef = card.effectObj;
       if (ef.kind === 'skip') {
         unit.skipTurns += ef.turns;
-        this.addLog(st, `⚠️ ${unit.name}: ${tile.bubble}`);
-        soundEv(events, 'bad');
+        this.addLog(st, `⚠️ ${unit.name}: ${card.text}`);
         this.advanceTurn(room, st, events);
         return;
       }
       if (ef.kind === 'forward') {
-        this.addLog(st, `🚢 ${unit.name}: ${tile.bubble}`);
-        soundEv(events, 'move');
+        this.addLog(st, `🚢 ${unit.name}: ${card.text}`);
         this.stepForward(room, st, events, unit, ef.steps, rolledDouble);
         return;
       }
       if (ef.kind === 'back') {
-        this.addLog(st, `🧭 ${unit.name}: ${tile.bubble}`);
-        soundEv(events, 'bad');
+        this.addLog(st, `🧭 ${unit.name}: ${card.text}`);
         this.stepBackward(st, unit, ef.steps);
         this.finishTurnOrDouble(room, st, events, unit, rolledDouble);
         return;
       }
       if (ef.kind === 'goto') {
+        const fromId = unit.pos;
         unit.pos = ef.target;
-        st.lastPath = [tile.id, ef.target];
-        this.addLog(st, `🦅 ${unit.name}: ${tile.bubble}`);
-        soundEv(events, 'bad');
+        this.recordMove(st, unit, [fromId, ef.target]);
+        this.addLog(st, `🦅 ${unit.name}: ${card.text}`);
         this.finishTurnOrDouble(room, st, events, unit, rolledDouble);
         return;
       }
     }
 
-    if (tile.type === 'LUCK') {
-      if (st.luckDeck.length === 0) {
-        st.luckDeck = shuffle(LUCK_CARDS.map(c => c.id));
-      }
-      const cardId = st.luckDeck.shift();
-      st.luckDeck.push(cardId);
-      const card = LUCK_CARDS.find(c => c.id === cardId) || LUCK_CARDS[0];
-      st.activeCard = { ...card, drawnBy: unit.name };
-
-      this.applyLuckCard(room, st, events, unit, card, rolledDouble);
-      return;
-    }
-
-    this.finishTurnOrDouble(room, st, events, unit, rolledDouble);
-  },
-
-  applyLuckCard(room, st, events, unit, card, rolledDouble) {
+    // LUCK card
     this.addLog(st, `🃏 ${unit.name} kártyája: „${card.text}”`);
 
     if (card.effect === 'cash') {
@@ -477,11 +616,8 @@ const ezust_to = {
       return;
     }
     if (card.effect === 'steal_nugget') {
-      if (unit.nuggets > 0) {
-        unit.nuggets -= 1;
-      } else {
-        unit.cash -= card.amount;
-      }
+      if (unit.nuggets > 0) unit.nuggets -= 1;
+      else unit.cash -= card.amount;
       soundEv(events, 'bad');
       this.finishTurnOrDouble(room, st, events, unit, rolledDouble);
       return;
@@ -517,11 +653,13 @@ const ezust_to = {
       return;
     }
     if (card.effect === 'goto_start') {
+      const fromId = unit.pos;
       unit.pos = 0;
-      st.lastPath = [0];
+      this.recordMove(st, unit, [fromId, 0]);
       this.resolveLanding(room, st, events, unit, rolledDouble);
       return;
     }
+
     this.finishTurnOrDouble(room, st, events, unit, rolledDouble);
   },
 
@@ -550,14 +688,12 @@ const ezust_to = {
       return;
     }
 
-    if (action.type === 'roll_dice' && st.phase === 'ROLL') {
-      if (unit.skipTurns > 0) {
-        unit.skipTurns -= 1;
-        this.addLog(st, `⏳ ${unit.name} kimarad ebből a dobásból (hátravan: ${unit.skipTurns}).`);
-        this.advanceTurn(room, st, events);
-        return;
-      }
+    if (action.type === 'ack_card' && st.phase === 'CARD_REVEAL') {
+      this.applyPendingCard(room, st, events, unit);
+      return;
+    }
 
+    if (action.type === 'roll_dice' && st.phase === 'ROLL') {
       const d1 = 1 + Math.floor(Math.random() * 6);
       const d2 = 1 + Math.floor(Math.random() * 6);
       const rolledDouble = d1 === d2;
@@ -565,7 +701,7 @@ const ezust_to = {
       else unit.doublesCount = 0;
 
       st.lastDice = [d1, d2];
-      st.activeCard = null;
+      st.pendingCard = null;
       soundEv(events, 'dice');
 
       if (rolledDouble && unit.doublesCount >= 3) {
@@ -582,17 +718,17 @@ const ezust_to = {
 
     if (action.type === 'choose_branch' && st.phase === 'CHOOSE_BRANCH') {
       const chosen = Number(action.nodeId);
-      const valid = st.branchOptions.some(o => o.nodeId === chosen);
-      if (!valid) return;
+      if (!st.branchOptions.some(o => o.nodeId === chosen)) return;
       const stepsLeft = st.pendingSteps;
       const rolledDouble = st.lastDice[0] === st.lastDice[1] && unit.doublesCount > 0;
       st.branchOptions = [];
       st.pendingSteps = 0;
 
+      const prevPos = unit.pos;
       unit.pos = chosen;
-      st.lastPath.push(chosen);
+      this.recordMove(st, unit, [prevPos, chosen]);
       const rem = stepsLeft - 1;
-      this.addLog(st, `🧭 ${unit.name} választása: ${chosen === 25 ? 'Ezüst-tó hídjai' : 'Felső Kanyon-út'}.`);
+      this.addLog(st, `🧭 ${unit.name} választása: ${chosen === 48 ? 'Ezüst-tó hídjai' : 'Felső Kanyon-út'}.`);
       soundEv(events, 'move');
       if (rem > 0) {
         this.stepForward(room, st, events, unit, rem, rolledDouble);
@@ -649,23 +785,21 @@ const ezust_to = {
     const bot = room.teams.find(t => t.id === unit.id && t.isBot);
     if (!bot) return false;
 
-    st.nextBotAt = now + 1150;
+    st.nextBotAt = now + 1100;
+
+    if (st.phase === 'CARD_REVEAL') {
+      this.onAction(room, bot, { type: 'ack_card' }, events);
+      return true;
+    }
 
     if (st.phase === 'ROLL') {
-      if (unit.cash < 0) {
-        const owned = Object.values(st.licenses).find(l => l.ownerId === unit.id && !l.mortgaged);
-        if (owned) {
-          this.onAction(room, bot, { type: 'toggle_mortgage', licenseId: owned.id }, events);
-          return true;
-        }
-      }
       this.onAction(room, bot, { type: 'roll_dice' }, events);
       return true;
     }
 
     if (st.phase === 'CHOOSE_BRANCH' && st.branchOptions.length > 0) {
       const preferLake = unit.nuggets === 0 && unit.laps < st.targetLaps - 1;
-      const nodeId = preferLake ? 25 : 31;
+      const nodeId = preferLake ? 48 : 59;
       this.onAction(room, bot, { type: 'choose_branch', nodeId }, events);
       return true;
     }
@@ -703,12 +837,14 @@ const ezust_to = {
       units: st.units.map(u => ({ ...u, score: this.calcNetWorth(st, u) })),
       tiles: st.tiles,
       licenses: st.licenses,
-      activeCard: st.activeCard,
+      pendingCard: st.pendingCard,
       pendingOffer: st.pendingOffer,
       pendingSteps: st.pendingSteps,
       branchOptions: st.branchOptions,
       lastDice: st.lastDice,
       lastPath: st.lastPath,
+      lastMoveUnitId: st.lastMoveUnitId,
+      moveSeq: st.moveSeq,
       log: st.log,
       message: st.message
     };
