@@ -776,16 +776,21 @@ const ezust_to = {
     }
   },
 
-  onTick(room, now, events) {
+  onTick(room, _dt, events) {
     const st = room.gameState;
+    const now = Date.now();
     if (st.phase === 'GAME_OVER' || now < st.nextBotAt) return false;
 
     const unit = st.units[st.turnIdx];
     if (!unit) return false;
-    const bot = room.teams.find(t => t.id === unit.id && t.isBot);
+    const bot = (room.players ? Array.from(room.players.values()).find(p => p.isBot && p.teamId === unit.id) : null) ||
+      (() => {
+        const t = room.teams?.find(tm => tm.id === unit.id && tm.isBot);
+        return t ? { teamId: t.id, isBot: true } : null;
+      })();
     if (!bot) return false;
 
-    st.nextBotAt = now + 1100;
+    st.nextBotAt = now + 950;
 
     if (st.phase === 'CARD_REVEAL') {
       this.onAction(room, bot, { type: 'ack_card' }, events);
