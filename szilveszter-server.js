@@ -6,6 +6,7 @@ const { getCounts } = require('./szilveszter/datasets');
 const tvShows = require('./szilveszter/games/tvShows');
 const boardCards = require('./szilveszter/games/boardCards');
 const partyGames = require('./szilveszter/games/partyGames');
+const ezustTo = require('./szilveszter/games/ezustTo');
 
 const GAME_MODULES = {
   milliomos: tvShows.milliomos,
@@ -14,6 +15,7 @@ const GAME_MODULES = {
   all_az_alku: tvShows.all_az_alku,
   maradj_talpon: tvShows.maradj_talpon,
   monopoly: boardCards.monopoly,
+  ezust_to: ezustTo.ezust_to,
   romi: boardCards.romi,
   uno: boardCards.uno,
   poker: boardCards.poker,

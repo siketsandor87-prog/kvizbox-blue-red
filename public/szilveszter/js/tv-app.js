@@ -5,8 +5,9 @@ import { initThemeSwitcher } from './ThemeEngine.js';
 import { tvShowRenderers } from './render-tv-shows.js';
 import { boardCardRenderers } from './render-board-cards.js';
 import { partyGameRenderers } from './render-party-games.js';
+import { ezustToRenderer } from './render-ezust-to.js';
 
-const ALL_RENDERERS = { ...tvShowRenderers, ...boardCardRenderers, ...partyGameRenderers };
+const ALL_RENDERERS = { ...tvShowRenderers, ...boardCardRenderers, ...partyGameRenderers, ezust_to: ezustToRenderer };
 
 const socket = io('/szilveszter');
 const stageEl = document.getElementById('tv-stage');
