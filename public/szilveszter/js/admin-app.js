@@ -303,9 +303,8 @@ function renderGameConfigFields(gameId, lb) {
               <div class="cfg-row"><span>START mező jutalom:</span><select id="opt-passGoBonus"><option value="20000" selected>20.000 Ft</option><option value="30000">30.000 Ft</option><option value="50000">50.000 Ft</option></select></div>
               <div class="cfg-row"><span>Bérleti díj szorzó:</span><select id="opt-rentMultiplier"><option value="1" selected>1× (Normál)</option><option value="1.5">1.5× (Pörgős)</option><option value="2">2× (Brutális)</option></select></div>`;
     case 'ezust_to':
-      return `<div class="cfg-row"><span>Cél aranyrögök száma:</span><select id="opt-targetTreasures"><option value="2">2 aranyrög (Gyors)</option><option value="3" selected>3 aranyrög (Normál)</option><option value="4">4 aranyrög (Hosszú)</option></select></div>
-              <div class="cfg-row"><span>Körlimit:</span><select id="opt-maxRounds"><option value="10">10 kör</option><option value="14" selected>14 kör</option><option value="20">20 kör</option></select></div>
-              <div class="cfg-row"><span>Kezdő arany:</span><select id="opt-startGold"><option value="40">40 arany</option><option value="60" selected>60 arany</option><option value="100">100 arany</option></select></div>`;
+      return `<div class="cfg-row"><span>Cél körök száma:</span><select id="opt-targetLaps"><option value="3">3 kör (Gyors)</option><option value="5" selected>5 kör (Klasszikus)</option><option value="6">6 kör (Hosszú)</option></select></div>
+              <div class="cfg-row"><span>Kezdőtőke:</span><select id="opt-startCash"><option value="1000" selected>1 000 $ (Klasszikus)</option><option value="1500">1 500 $</option><option value="2000">2 000 $</option></select></div>`;
     case 'romi':
       return `<div class="cfg-row"><span>Kezdő csapat / játékos:</span><select id="opt-startTeamId">${teamOpts}</select></div>
               <div class="cfg-row"><span>Nyitási ponthatár:</span><select id="opt-openPoints"><option value="30">30 pont (Könnyű)</option><option value="40">40 pont</option><option value="51" selected>51 pont (Klasszikus)</option><option value="60">60 pont (Nehéz)</option></select></div>

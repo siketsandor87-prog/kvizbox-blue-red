@@ -5,7 +5,7 @@ export const GAME_CATALOG = [
   { id: 'all_az_alku', icon: '💼', title: 'Áll az alku', tag: 'TV Show', desc: '22 ezüst táska, táskaőr blöffök & Bankár hívás', color: '#F59E0B' },
   { id: 'maradj_talpon', icon: '⏱️', title: 'Maradj talpon!', tag: 'TV Show', desc: 'Kör aréna, 20 mp szófejtés & csapóajtó zuhanás', color: '#06B6D4' },
   { id: 'monopoly', icon: '🎩', title: 'Monopoly', tag: 'Társas', desc: '28 mező, házak, szállodák, élő árverés & csere', color: '#22C55E' },
-  { id: 'ezust_to', icon: '🏔️', title: 'Az Ezüst-tó kincse', tag: 'Kaland', desc: 'Western térkép, 6 hős, aranyrögök, kártyák & párbaj', color: '#F59E0B' },
+  { id: 'ezust_to', icon: '🏔️', title: 'Az Ezüst-tó kincse', tag: 'Kaland', desc: 'Klasszikus Novoplast kiadás: New Orleans, engedélyek, aranyrögök & szerencsekártyák', color: '#F59E0B' },
   { id: 'romi', icon: '🃏', title: 'Römi (106 lap)', tag: 'Kártya', desc: 'Valódi pakli, legyező-kéz & 51 pontos nyitás', color: '#16A34A' },
   { id: 'uno', icon: '🌈', title: 'UNO Káosz', tag: 'Kártya', desc: 'Halmozható +2/+4, UNO! & Lebuktatás gomb', color: '#EF4444' },
   { id: 'poker', icon: '♠️', title: "Texas Hold'em Póker", tag: 'Kaszinó', desc: 'Kártyaleső gesztus, licitcsúszka & kiértékelés', color: '#A855F7' },

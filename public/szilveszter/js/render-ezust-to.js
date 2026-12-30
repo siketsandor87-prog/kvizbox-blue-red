@@ -1,557 +1,751 @@
 import { esc, vibrate } from './fx.js';
 
 let ezHelpOpen = false;
+let ezPortfolioOpen = false;
+let ezHoveredTileId = null;
+let ezTerrainCache = null;
 const ezAnimPos = {};
 let ezRafId = null;
 
-const NODE_STYLE = {
-  TOWN: { fill: '#f59e0b', stroke: '#451a03', icon: '🏘️', r: 16 },
-  FORT: { fill: '#fbbf24', stroke: '#78350f', icon: '🏰', r: 16 },
-  STATION: { fill: '#38bdf8', stroke: '#0c4a6e', icon: '🚂', r: 13 },
-  MINE: { fill: '#eab308', stroke: '#713f12', icon: '⛏️', r: 13 },
-  SPRING: { fill: '#2dd4bf', stroke: '#134e4a', icon: '💧', r: 13 },
-  CAMP: { fill: '#22c55e', stroke: '#14532d', icon: '⛺', r: 13 },
-  AMBUSH: { fill: '#ef4444', stroke: '#7f1d1d', icon: '🏴‍☠️', r: 13 },
-  EVENT: { fill: '#a855f7', stroke: '#4c1d95', icon: '🃏', r: 12 },
-  TRAIL: { fill: '#e2c99b', stroke: '#5c3a1e', icon: '', r: 10 }
+const MW = 1280;
+const MH = 680;
+
+const KIND_CARD_STYLE = {
+  hunt: {
+    title: 'VADÁSZATI ENGEDÉLY',
+    bg: '#f3e69b',
+    border: '#5a4a18',
+    accent: '#4a3d10',
+    badgeBg: '#5a4a18',
+    badgeFg: '#fef3c7',
+    icon: '🦌'
+  },
+  fish: {
+    title: 'HALÁSZATI ENGEDÉLY',
+    bg: '#d7ecf8',
+    border: '#1d4ed8',
+    accent: '#1e3a8a',
+    badgeBg: '#1d4ed8',
+    badgeFg: '#eff6ff',
+    icon: '🐟'
+  },
+  mine: {
+    title: 'BÁNYÁSZATI ENGEDÉLY',
+    bg: '#eed8b4',
+    border: '#991b1b',
+    accent: '#7f1d1d',
+    badgeBg: '#991b1b',
+    badgeFg: '#fef2f2',
+    icon: '⛏️'
+  }
 };
 
-function drawCactus(ctx, x, y, s = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  ctx.fillStyle = '#15803d';
-  ctx.strokeStyle = '#052e16';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.roundRect(-3.5, -22, 7, 22, 3.5);
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.roundRect(-10, -16, 7, 4, 2);
-  ctx.roundRect(-10, -21, 4, 9, 2);
-  ctx.roundRect(3, -13, 7, 4, 2);
-  ctx.roundRect(6, -19, 4, 10, 2);
-  ctx.fill();
-  ctx.restore();
+function sepiaArtSvg(art) {
+  const stroke = '#5c3317';
+  const fill = '#e7d2aa';
+  const paths = {
+    mine: `<path d="M18 58 L36 16 L54 58 M24 42 H48 M36 16 V58 M10 58 H70 M56 48 L66 38 M63 35 L69 41" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round"/><rect x="14" y="46" width="16" height="10" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`,
+    horse: `<path d="M18 56 L22 36 L34 32 L46 22 L54 24 L50 32 L58 38 L56 56 M24 42 H48 M30 34 L34 22 L40 24" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="26" r="1.5" fill="${stroke}"/>`,
+    bandit: `<path d="M18 32 H62 M26 32 L30 18 H50 L54 32" fill="${fill}" stroke="${stroke}" stroke-width="2.3"/><path d="M26 42 C26 52 54 52 54 42 L50 36 H30 Z" fill="${stroke}"/><circle cx="34" cy="36" r="2" fill="${stroke}"/><circle cx="46" cy="36" r="2" fill="${stroke}"/>`,
+    gold: `<polygon points="20,52 28,32 42,28 58,36 62,52 46,58 26,56" fill="#eab308" stroke="${stroke}" stroke-width="2.4"/><polygon points="30,44 38,34 48,38 44,48" fill="#fef08a"/>`,
+    boat: `<path d="M12 46 H68 L60 56 H20 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.3"/><rect x="22" y="32" width="34" height="14" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M32 32 V16 M42 32 V16 M10 58 Q25 54 40 58 T70 58" fill="none" stroke="${stroke}" stroke-width="2.2"/>`,
+    indian: `<path d="M24 56 L40 16 L56 56 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.3"/><path d="M36 16 L44 10 M44 16 L36 10 M35 56 V44 H45 V56" fill="none" stroke="${stroke}" stroke-width="2.2"/>`,
+    bank: `<path d="M14 28 L40 14 L66 28 Z M18 28 V54 M30 28 V54 M50 28 V54 M62 28 V54 M12 54 H68" fill="${fill}" stroke="${stroke}" stroke-width="2.3"/><text x="40" y="45" text-anchor="middle" font-size="14" font-weight="bold" fill="${stroke}">$</text>`,
+    camp: `<circle cx="40" cy="40" r="16" fill="none" stroke="${stroke}" stroke-width="2" stroke-dasharray="4 3"/><path d="M28 54 L40 30 L52 54 M34 50 Q40 36 46 50" fill="none" stroke="${stroke}" stroke-width="2.4"/>`
+  };
+  return `<svg viewBox="0 0 80 68" style="width:76px;height:62px;display:block;margin:0 auto;">${paths[art] || paths.camp}</svg>`;
 }
 
 function drawPine(ctx, x, y, s = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
-  ctx.fillStyle = '#5c3a1e';
-  ctx.fillRect(-2.5, -4, 5, 7);
-  const layers = [[-13, -4, 0, -19, 13, -4], [-11, -12, 0, -26, 11, -12], [-8, -20, 0, -33, 8, -20]];
-  layers.forEach((l, idx) => {
-    ctx.fillStyle = idx === 0 ? '#14532d' : idx === 1 ? '#166534' : '#15803d';
-    ctx.strokeStyle = '#052e16';
-    ctx.lineWidth = 1.3;
+  ctx.fillStyle = '#4a2e14';
+  ctx.fillRect(-2, 0, 4, 6);
+  ctx.fillStyle = '#2d5a27';
+  for (let k = 0; k < 3; k++) {
     ctx.beginPath();
-    ctx.moveTo(l[0], l[1]);
-    ctx.lineTo(l[2], l[3]);
-    ctx.lineTo(l[4], l[5]);
+    ctx.moveTo(0, -17 + k * 4);
+    ctx.lineTo(-8 - k * 2, -4 + k * 3);
+    ctx.lineTo(8 + k * 2, -4 + k * 3);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
-  });
+  }
   ctx.restore();
 }
 
-function drawMesa(ctx, x, y, w, h) {
-  ctx.save();
-  ctx.fillStyle = '#b45309';
-  ctx.strokeStyle = '#451a03';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x - w / 2, y);
-  ctx.lineTo(x - w * 0.34, y - h);
-  ctx.lineTo(x + w * 0.32, y - h);
-  ctx.lineTo(x + w / 2, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#d97706';
-  ctx.beginPath();
-  ctx.moveTo(x - w * 0.34, y - h);
-  ctx.lineTo(x + w * 0.32, y - h);
-  ctx.lineTo(x + w * 0.25, y - h * 0.65);
-  ctx.lineTo(x - w * 0.27, y - h * 0.65);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawTipi(ctx, x, y, s = 1) {
+function drawCactus(ctx, x, y, s = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
-  ctx.strokeStyle = '#78350f';
+  ctx.strokeStyle = '#3f6212';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(0, -18);
+  ctx.moveTo(0, -8); ctx.lineTo(-6, -8); ctx.lineTo(-6, -14);
+  ctx.moveTo(0, -11); ctx.lineTo(6, -11); ctx.lineTo(6, -16);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawHouse(ctx, x, y, w, h, roofColor = '#b91c1c', wallColor = '#f5e6c8') {
+  ctx.save();
+  ctx.fillStyle = wallColor;
+  ctx.strokeStyle = '#451a03';
+  ctx.lineWidth = 1.4;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = roofColor;
+  ctx.beginPath();
+  ctx.moveTo(x - 3, y);
+  ctx.lineTo(x + w / 2, y - h * 0.65);
+  ctx.lineTo(x + w + 3, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSteamboat(ctx, x, y, flip = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  // Hull
+  ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = '#334155';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(-3, -24); ctx.lineTo(4, -29);
-  ctx.moveTo(3, -24); ctx.lineTo(-4, -29);
-  ctx.stroke();
-  ctx.fillStyle = '#fef3c7';
-  ctx.strokeStyle = '#451a03';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(-12, 0); ctx.lineTo(0, -25); ctx.lineTo(12, 0); ctx.closePath();
+  ctx.moveTo(-28, 0); ctx.lineTo(30, 0); ctx.lineTo(22, 11); ctx.lineTo(-24, 11); ctx.closePath();
   ctx.fill(); ctx.stroke();
+  // Cabin decks
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(-16, -9, 32, 9);
+  ctx.strokeRect(-16, -9, 32, 9);
+  ctx.fillRect(-10, -16, 20, 7);
+  ctx.strokeRect(-10, -16, 20, 7);
+  // Paddle wheel
   ctx.fillStyle = '#dc2626';
-  ctx.fillRect(-7, -7, 14, 2.5);
-  ctx.fillStyle = '#451a03';
-  ctx.beginPath(); ctx.arc(0, -1, 3.5, Math.PI, 0); ctx.fill();
+  ctx.beginPath(); ctx.arc(-20, 4, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Smokestacks
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(4, -27, 4, 11);
+  ctx.fillRect(11, -27, 4, 11);
   ctx.restore();
 }
 
 function drawMountain(ctx, x, y, w, h) {
-  ctx.save();
-  ctx.fillStyle = '#475569';
-  ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 2;
+  ctx.fillStyle = '#8b7355';
   ctx.beginPath();
-  ctx.moveTo(x - w / 2, y);
-  ctx.lineTo(x, y - h);
-  ctx.lineTo(x + w / 2, y);
-  ctx.closePath();
+  ctx.moveTo(x, y - h); ctx.lineTo(x - w * 0.5, y); ctx.lineTo(x, y); ctx.closePath();
   ctx.fill();
-  ctx.stroke();
-  // Snow cap
+  ctx.fillStyle = '#5c4936';
+  ctx.beginPath();
+  ctx.moveTo(x, y - h); ctx.lineTo(x + w * 0.5, y); ctx.lineTo(x, y); ctx.closePath();
+  ctx.fill();
   ctx.fillStyle = '#f8fafc';
   ctx.beginPath();
   ctx.moveTo(x, y - h);
-  ctx.lineTo(x - w * 0.17, y - h * 0.62);
-  ctx.lineTo(x - w * 0.04, y - h * 0.68);
-  ctx.lineTo(x + w * 0.07, y - h * 0.58);
-  ctx.lineTo(x + w * 0.17, y - h * 0.63);
+  ctx.lineTo(x - w * 0.18, y - h * 0.64);
+  ctx.lineTo(x - w * 0.04, y - h * 0.72);
+  ctx.lineTo(x + w * 0.06, y - h * 0.62);
+  ctx.lineTo(x + w * 0.18, y - h * 0.66);
   ctx.closePath();
   ctx.fill();
-  ctx.restore();
 }
 
-function drawCompassRose(ctx, x, y) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 2;
+function drawMesa(ctx, x, y, w, h) {
+  ctx.fillStyle = '#9a3412';
   ctx.beginPath();
-  ctx.arc(0, 0, 26, 0, Math.PI * 2);
+  ctx.moveTo(x - w * 0.5, y); ctx.lineTo(x - w * 0.34, y - h); ctx.lineTo(x + w * 0.34, y - h); ctx.lineTo(x + w * 0.5, y);
+  ctx.closePath();
   ctx.fill();
+  ctx.fillStyle = '#ea580c';
+  ctx.fillRect(x - w * 0.34, y - h, w * 0.68, 7);
+}
+
+function buildTerrainCache(tiles) {
+  const c = document.createElement('canvas');
+  c.width = MW;
+  c.height = MH;
+  const ctx = c.getContext('2d');
+
+  // 1. Warm western parchment ground
+  const bg = ctx.createRadialGradient(MW * 0.5, MH * 0.45, 80, MW * 0.5, MH * 0.5, MW * 0.7);
+  bg.addColorStop(0, '#ead49d');
+  bg.addColorStop(0.6, '#d9b574');
+  bg.addColorStop(1, '#b88948');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, MW, MH);
+
+  // Rolling green plains
+  ctx.fillStyle = 'rgba(101, 134, 62, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(420, 220, 290, 120, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(860, 240, 210, 130, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Winding Mississippi & Missouri Rivers (right & center-top)
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#3b82b6';
+  ctx.lineWidth = 44;
+  ctx.beginPath();
+  ctx.moveTo(1230, 620);
+  ctx.bezierCurveTo(1080, 500, 1140, 320, 1080, 175);
+  ctx.bezierCurveTo(1020, 95, 840, 80, 690, 120);
   ctx.stroke();
-  const dirs = ['É', 'K', 'D', 'NY'];
-  ctx.fillStyle = '#fde68a';
-  ctx.font = '800 9px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(dirs[0], 0, -17);
-  ctx.fillText(dirs[1], 17, 0);
-  ctx.fillText(dirs[2], 0, 17);
-  ctx.fillText(dirs[3], -16, 0);
-  for (let i = 0; i < 4; i++) {
+
+  ctx.strokeStyle = '#7cc4ea';
+  ctx.lineWidth = 24;
+  ctx.beginPath();
+  ctx.moveTo(1230, 620);
+  ctx.bezierCurveTo(1080, 500, 1140, 320, 1080, 175);
+  ctx.bezierCurveTo(1020, 95, 840, 80, 690, 120);
+  ctx.stroke();
+
+  // 3. Ezüst-tó (Silver Lake) on the left
+  ctx.save();
+  const lg = ctx.createRadialGradient(210, 415, 25, 215, 420, 185);
+  lg.addColorStop(0, '#e0f2fe');
+  lg.addColorStop(0.45, '#60a5fa');
+  lg.addColorStop(0.85, '#2563eb');
+  lg.addColorStop(1, '#1e3a8a');
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.ellipse(215, 415, 165, 125, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#a3b18a';
+  ctx.stroke();
+
+  // Forested islands inside Ezüst-tó
+  ctx.fillStyle = '#588157';
+  ctx.beginPath(); ctx.ellipse(150, 410, 32, 22, 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(275, 435, 36, 20, -0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // 4. Snowy Rockies (top-left) & Red-Rock Mesas around Santa Fe (bottom-center)
+  drawMountain(ctx, 215, 92, 95, 58);
+  drawMountain(ctx, 290, 88, 110, 68);
+  drawMountain(ctx, 365, 96, 88, 52);
+
+  drawMesa(ctx, 560, 435, 130, 52);
+  drawMesa(ctx, 675, 450, 115, 48);
+  drawMesa(ctx, 765, 470, 90, 38);
+
+  // Santa Fe Adobe Mission
+  drawHouse(ctx, 595, 425, 40, 26, '#9a3412', '#fef3c7');
+  // New Orleans Bank + Houses
+  drawHouse(ctx, 1140, 485, 36, 26, '#b91c1c', '#fde68a');
+  drawHouse(ctx, 1185, 495, 32, 22, '#991b1b', '#fef3c7');
+  ctx.fillStyle = '#78350f';
+  ctx.font = 'bold 10px Georgia, serif';
+  ctx.fillText('BANK', 1145, 502);
+
+  // Memphis & St. Louis & Kansas City mini buildings
+  drawHouse(ctx, 975, 340, 26, 20, '#b91c1c');
+  drawHouse(ctx, 1075, 92, 28, 22, '#b91c1c');
+  drawHouse(ctx, 705, 42, 28, 22, '#b91c1c');
+  drawHouse(ctx, 255, 92, 26, 20, '#7c2d12');
+  drawHouse(ctx, 78, 222, 26, 20, '#7c2d12');
+
+  // Wooden railway trestle in center
+  ctx.strokeStyle = '#5c3a1e';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(495, 255); ctx.lineTo(725, 255); ctx.stroke();
+  for (let tx = 505; tx <= 715; tx += 18) {
+    ctx.beginPath(); ctx.moveTo(tx, 251); ctx.lineTo(tx, 268); ctx.stroke();
+  }
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(585, 241, 34, 12);
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(608, 234, 6, 8);
+
+  // Trees & Cacti
+  [[135, 395], [160, 412], [268, 430], [290, 442], [440, 195], [465, 205], [820, 220], [848, 232], [1110, 435]].forEach(([x, y]) => drawPine(ctx, x, y, 0.85));
+  [[520, 490], [650, 495], [750, 505], [835, 520], [920, 510]].forEach(([x, y]) => drawCactus(ctx, x, y, 0.85));
+
+  // Steamboats on Mississippi
+  drawSteamboat(ctx, 1110, 445, 1);
+  drawSteamboat(ctx, 1135, 265, -1);
+  drawSteamboat(ctx, 970, 125, 1);
+
+  // Iconic Eagle silhouette in bottom-left corner
+  ctx.save();
+  ctx.fillStyle = '#5c3317';
+  ctx.beginPath();
+  ctx.moveTo(15, 675); ctx.quadraticCurveTo(35, 590, 82, 578);
+  ctx.quadraticCurveTo(106, 576, 116, 594); ctx.quadraticCurveTo(96, 610, 112, 675);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#eab308';
+  ctx.beginPath();
+  ctx.moveTo(106, 584); ctx.lineTo(124, 590); ctx.lineTo(108, 596); ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // 5. 3D-Beveled Golden-Yellow Winding Road connecting tiles
+  const drawRoadEdges = (color, width) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const t of tiles) {
+      for (const nxtId of t.next) {
+        const nt = tiles[nxtId];
+        if (!nt) continue;
+        ctx.beginPath();
+        ctx.moveTo(t.x, t.y);
+        ctx.lineTo(nt.x, nt.y);
+        ctx.stroke();
+      }
+    }
+  };
+  drawRoadEdges('#5c3a14', 36);
+  drawRoadEdges('#b48215', 32);
+  drawRoadEdges('#f3c637', 27);
+
+  // Tile circular pads / dividers
+  for (const t of tiles) {
     ctx.save();
-    ctx.rotate((i * Math.PI) / 2);
-    ctx.fillStyle = i === 0 ? '#ef4444' : '#f59e0b';
-    ctx.beginPath();
-    ctx.moveTo(0, -12); ctx.lineTo(3.5, 0); ctx.lineTo(-3.5, 0); ctx.closePath();
-    ctx.fill();
+    if (t.type === 'START') {
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(t.x, t.y, 44, 28, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#991b1b';
+      ctx.font = 'bold 17px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('START', t.x, t.y);
+    } else {
+      ctx.fillStyle = t.type === 'TREASURE' ? '#fef08a' : '#f7d556';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (t.type === 'LUCK') {
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fef2f2';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else if (t.type === 'TREASURE') {
+        ctx.font = '16px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('💎', t.x, t.y + 1);
+      } else if (t.type === 'CITY') {
+        ctx.fillStyle = '#991b1b';
+        ctx.font = 'bold 12px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(t.cityBonus), t.x, t.y + 1);
+      }
+    }
     ctx.restore();
   }
-  ctx.restore();
-}
 
-function drawEzustToMap(canvas, g, timeSec) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const W = 1000;
-  const H = 640;
-
-  // 1. Rich Western Parchment & Biome Base
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#c7b07b');
-  bg.addColorStop(0.5, '#d8be86');
-  bg.addColorStop(1, '#b89456');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // North Pine Forest biome
-  const forestGrad = ctx.createRadialGradient(340, 120, 40, 360, 140, 380);
-  forestGrad.addColorStop(0, 'rgba(34, 139, 75, 0.42)');
-  forestGrad.addColorStop(1, 'rgba(34, 139, 75, 0)');
-  ctx.fillStyle = forestGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  // South-West Red Canyon / Desert biome
-  const desertGrad = ctx.createRadialGradient(380, 560, 40, 420, 540, 420);
-  desertGrad.addColorStop(0, 'rgba(217, 119, 6, 0.36)');
-  desertGrad.addColorStop(1, 'rgba(217, 119, 6, 0)');
-  ctx.fillStyle = desertGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle parchment map grid
-  ctx.strokeStyle = 'rgba(120, 53, 15, 0.08)';
-  ctx.lineWidth = 1;
-  for (let gx = 80; gx < W; gx += 80) {
-    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
-  }
-  for (let gy = 80; gy < H; gy += 80) {
-    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
-  }
-
-  // 2. Winding River from Waterfall into Silver Lake
-  ctx.save();
-  ctx.strokeStyle = '#0284c7';
-  ctx.lineWidth = 16;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(310, 150);
-  ctx.bezierCurveTo(370, 260, 410, 390, 620, 300);
-  ctx.stroke();
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 8;
-  ctx.stroke();
-  ctx.restore();
-
-  // 3. Sparkling Silver Lake (Ezüst-tó) with animated ripples & island
-  ctx.save();
-  const lakeGrad = ctx.createRadialGradient(755, 270, 25, 760, 275, 165);
-  lakeGrad.addColorStop(0, '#67e8f9');
-  lakeGrad.addColorStop(0.55, '#0ea5e9');
-  lakeGrad.addColorStop(1, '#0369a1');
-  ctx.fillStyle = lakeGrad;
-  ctx.strokeStyle = '#78350f';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.ellipse(760, 272, 152, 92, -0.08, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Animated water shimmer ripples
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-  ctx.lineWidth = 2;
-  for (let r = 0; r < 4; r++) {
-    const rx = 685 + r * 46 + Math.sin(timeSec * 2 + r) * 6;
-    const ry = 235 + (r % 2) * 58;
-    ctx.beginPath();
-    ctx.moveTo(rx - 14, ry);
-    ctx.quadraticCurveTo(rx, ry - 4, rx + 14, ry);
-    ctx.stroke();
-  }
-
-  // Central Treasure Island inside Silver Lake
-  ctx.fillStyle = '#fde68a';
-  ctx.strokeStyle = '#78350f';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.ellipse(755, 265, 36, 24, 0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // 4. Scenic Western Landmarks
-  drawMountain(ctx, 560, 170, 92, 74);
-  drawMountain(ctx, 615, 175, 72, 58);
-  drawMesa(ctx, 270, 612, 84, 34);
-  drawMesa(ctx, 515, 614, 96, 36);
-  drawPine(ctx, 58, 180, 1.1);
-  drawPine(ctx, 185, 75, 1.0);
-  drawPine(ctx, 325, 72, 1.15);
-  drawPine(ctx, 445, 75, 0.95);
-  drawPine(ctx, 700, 74, 1.05);
-  drawTipi(ctx, 225, 78, 0.95);
-  drawTipi(ctx, 282, 82, 0.85);
-  drawCactus(ctx, 155, 575, 1.05);
-  drawCactus(ctx, 365, 595, 0.9);
-  drawCactus(ctx, 740, 585, 1.0);
-  drawCactus(ctx, 880, 540, 0.95);
-
-  // Railway track connecting stations 16 -> 19 -> 22
-  ctx.save();
-  ctx.strokeStyle = '#451a03';
-  ctx.lineWidth = 7;
-  ctx.setLineDash([4, 7]);
-  ctx.beginPath();
-  ctx.moveTo(210, 425);
-  ctx.lineTo(475, 275);
-  ctx.lineTo(735, 440);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
-
-  // Region banner labels
-  ctx.save();
-  ctx.font = '900 12px Montserrat, sans-serif';
-  ctx.fillStyle = 'rgba(69, 26, 3, 0.62)';
-  ctx.textAlign = 'center';
-  ctx.fillText('ÖREG FENYVES & APACS FÖLD', 360, 34);
-  ctx.fillText('VÖRÖS KANYON & PRÉRI', 460, 622);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-  ctx.fillText('EZÜST-TÓ', 760, 322);
-  ctx.restore();
-
-  drawCompassRose(ctx, 56, 56);
-
-  // 5. Trail Connections between all 34 nodes
-  const nodes = g.nodes || [];
-  const drawnEdges = new Set();
-  for (const n of nodes) {
-    for (const nbId of n.neighbors) {
-      const key = n.id < nbId ? `${n.id}-${nbId}` : `${nbId}-${n.id}`;
-      if (drawnEdges.has(key)) continue;
-      drawnEdges.add(key);
-      const nb = nodes[nbId];
-      if (!nb) continue;
-      ctx.strokeStyle = 'rgba(92, 58, 30, 0.45)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(n.x, n.y);
-      ctx.lineTo(nb.x, nb.y);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(254, 243, 199, 0.5)';
+  // City White Ribbon Banners
+  for (const t of tiles) {
+    if (t.type === 'CITY' || t.type === 'START') {
+      ctx.save();
+      const bx = t.x;
+      const by = t.type === 'START' ? t.y - 38 : t.y - 28;
+      const label = t.name;
+      ctx.font = 'bold 12px Georgia, serif';
+      const tw = ctx.measureText(label).width + 18;
+      ctx.fillStyle = '#fefce8';
+      ctx.strokeStyle = '#78350f';
       ctx.lineWidth = 1.6;
-      ctx.setLineDash([5, 5]);
       ctx.beginPath();
-      ctx.moveTo(n.x, n.y);
-      ctx.lineTo(nb.x, nb.y);
+      ctx.roundRect(bx - tw / 2, by - 10, tw, 20, 4);
+      ctx.fill();
       ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.fillStyle = '#991b1b';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx, by + 0.5);
+      ctx.restore();
     }
   }
 
-  // 6. Highlight Reachable Nodes during CHOOSE_MOVE
-  const reachable = new Set(g.reachableIds || []);
-  const treasureSet = new Set(g.treasureNodeIds || []);
-  const pulse = 0.5 + 0.5 * Math.sin(timeSec * 6);
-
-  for (const n of nodes) {
-    const st = NODE_STYLE[n.type] || NODE_STYLE.TRAIL;
-    const isReach = reachable.has(n.id);
-    const hasTreasure = treasureSet.has(n.id);
-
-    if (isReach) {
+  // Compact Speech Bubbles on Event / Treasure tiles
+  for (const t of tiles) {
+    if (t.bubble) {
       ctx.save();
-      ctx.strokeStyle = `rgba(250, 204, 21, ${(0.55 + 0.45 * pulse).toFixed(2)})`;
-      ctx.lineWidth = 4;
+      const shortTxt = t.bubble.length > 26 ? t.bubble.slice(0, 24) + '…' : t.bubble;
+      ctx.font = 'bold 9.5px system-ui, sans-serif';
+      const bw = ctx.measureText(shortTxt).width + 12;
+      const bx = Math.max(8, Math.min(MW - bw - 8, t.x - bw / 2));
+      const by = t.y < 340 ? t.y + 20 : t.y - 36;
+      ctx.fillStyle = 'rgba(255,251,235,0.92)';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(n.x, n.y, st.r + 6 + pulse * 4, 0, Math.PI * 2);
+      ctx.roundRect(bx, by, bw, 17, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#451a03';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(shortTxt, bx + bw / 2, by + 8.5);
+      ctx.restore();
+    }
+  }
+
+  // Central Vintage Title Plaque
+  ctx.save();
+  ctx.fillStyle = 'rgba(69, 26, 3, 0.88)';
+  ctx.strokeStyle = '#eab308';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(MW * 0.5 - 175, 292, 350, 54, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fef08a';
+  ctx.font = 'bold 22px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AZ EZÜST-TÓ KINCSE', MW * 0.5, 311);
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 10.5px system-ui, sans-serif';
+  ctx.fillText('KLASSZIKUS NEW ORLEANS KIADÁS', MW * 0.5, 333);
+  ctx.restore();
+
+  return c;
+}
+
+function drawEzustToMap(canvas, g, tSec) {
+  const ctx = canvas.getContext('2d');
+  if (!ezTerrainCache) {
+    ezTerrainCache = buildTerrainCache(g.tiles);
+  }
+
+  ctx.clearRect(0, 0, MW, MH);
+  ctx.drawImage(ezTerrainCache, 0, 0);
+
+  // Shimmering ripples on Ezüst-tó
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 4; i++) {
+    const dx = Math.sin(tSec * 2 + i * 1.3) * 8;
+    ctx.beginPath();
+    ctx.moveTo(145 + i * 24 + dx, 360 + i * 26);
+    ctx.lineTo(182 + i * 24 + dx, 360 + i * 26);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Wooden signposts for all 24 licenses (showing owner flag if owned!)
+  for (const t of g.tiles) {
+    if (t.type !== 'LICENSE' || !t.licenseId) continue;
+    const lic = g.licenses[t.licenseId];
+    if (!lic) continue;
+    const owner = lic.ownerId ? g.units.find(u => u.id === lic.ownerId) : null;
+    const st = KIND_CARD_STYLE[lic.kind];
+
+    ctx.save();
+    const sx = t.x;
+    const sy = t.y - 24;
+    // Wooden post
+    ctx.fillStyle = '#5c3a1e';
+    ctx.fillRect(sx - 1.5, t.y - 14, 3, 12);
+    // Plank
+    ctx.fillStyle = owner ? owner.color : '#c28b4c';
+    ctx.strokeStyle = '#3b1c0c';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(sx - 16, sy - 10, 32, 16, 3);
+    ctx.fill();
+    ctx.stroke();
+    if (lic.mortgaged) {
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx - 14, sy - 8); ctx.lineTo(sx + 14, sy + 4);
+      ctx.stroke();
+    }
+    ctx.fillStyle = owner ? '#ffffff' : '#29170a';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${st.icon}${lic.num}`, sx, sy - 2);
+    ctx.restore();
+  }
+
+  // Highlight branch choices if in CHOOSE_BRANCH
+  if (g.phase === 'CHOOSE_BRANCH' && g.branchOptions?.length) {
+    const pulse = 18 + Math.sin(tSec * 6) * 4;
+    for (const opt of g.branchOptions) {
+      const tile = g.tiles[opt.nodeId];
+      if (!tile) continue;
+      ctx.save();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(tile.x, tile.y, pulse, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
+  }
 
-    // Node disc
+  // Hovered tile ring
+  if (ezHoveredTileId !== null && g.tiles[ezHoveredTileId]) {
+    const ht = g.tiles[ezHoveredTileId];
     ctx.save();
-    ctx.fillStyle = st.fill;
-    ctx.strokeStyle = isReach ? '#fde047' : st.stroke;
-    ctx.lineWidth = isReach ? 3 : 2.2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(n.x, n.y, st.r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(ht.x, ht.y, 19, 0, Math.PI * 2);
     ctx.stroke();
-
-    if (st.icon) {
-      ctx.font = `${st.r > 13 ? 15 : 12}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(st.icon, n.x, n.y + 1);
-    }
-
-    // Sparkling Treasure Chest indicator
-    if (hasTreasure) {
-      const bob = Math.sin(timeSec * 4 + n.id) * 3;
-      ctx.font = '18px sans-serif';
-      ctx.fillText('💎', n.x + 12, n.y - 14 + bob);
-    }
-
-    // Landmark label under major nodes or reachable nodes
-    if (n.type !== 'TRAIL' || isReach) {
-      ctx.font = '800 10px "Nunito Sans", sans-serif';
-      const label = n.name.length > 18 ? `${n.name.slice(0, 17)}…` : n.name;
-      const tw = ctx.measureText(label).width + 8;
-      ctx.fillStyle = isReach ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.72)';
-      ctx.beginPath();
-      ctx.roundRect(n.x - tw / 2, n.y + st.r + 3, tw, 14, 4);
-      ctx.fill();
-      ctx.fillStyle = isReach ? '#fde047' : '#f8fafc';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, n.x, n.y + st.r + 10);
-    }
     ctx.restore();
   }
 
-  // 7. Hero Tokens with Smooth Interpolation
-  const units = g.units || [];
-  const groups = {};
-  units.forEach(u => {
-    groups[u.pos] = groups[u.pos] || [];
-    groups[u.pos].push(u.id);
-  });
-
-  for (const u of units) {
-    const targetNode = nodes[u.pos];
-    if (!targetNode) continue;
-    const grp = groups[u.pos] || [u.id];
-    const slot = Math.max(0, grp.indexOf(u.id));
-    const offsetAngle = (slot / Math.max(1, grp.length)) * Math.PI * 2;
-    const ox = grp.length > 1 ? Math.cos(offsetAngle) * 14 : 0;
-    const oy = grp.length > 1 ? Math.sin(offsetAngle) * 10 : -4;
-    const tx = targetNode.x + ox;
-    const ty = targetNode.y + oy;
+  // Draw retro plastic cowboy-hat pawns
+  g.units.forEach((u, idx) => {
+    const tile = g.tiles[u.pos] || g.tiles[0];
+    const spreadAngle = (idx / Math.max(1, g.units.length)) * Math.PI * 2;
+    const ox = g.units.length > 1 ? Math.cos(spreadAngle) * 11 : 0;
+    const oy = g.units.length > 1 ? Math.sin(spreadAngle) * 8 : 0;
+    const tx = tile.x + ox;
+    const ty = tile.y + oy;
 
     if (!ezAnimPos[u.id]) ezAnimPos[u.id] = { x: tx, y: ty };
     ezAnimPos[u.id].x += (tx - ezAnimPos[u.id].x) * 0.22;
     ezAnimPos[u.id].y += (ty - ezAnimPos[u.id].y) * 0.22;
+
     const px = ezAnimPos[u.id].x;
     const py = ezAnimPos[u.id].y;
-    const isTurn = u.id === g.turnUnitId && g.phase !== 'GAME_OVER';
+    const isTurn = u.id === g.turnUnitId;
+    const bob = isTurn ? Math.sin(tSec * 5) * 3 : 0;
 
     ctx.save();
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 10, 10, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Active turn halo
     if (isTurn) {
       ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(px, py, 20 + pulse * 3, 0, Math.PI * 2);
+      ctx.arc(px, py + bob, 15, 0, Math.PI * 2);
       ctx.stroke();
     }
-    // Token shadow & circle
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath();
-    ctx.ellipse(px, py + 14, 14, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
 
+    // Body (retro plastic block)
     ctx.fillStyle = u.color;
-    ctx.strokeStyle = isTurn ? '#fde047' : '#ffffff';
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(px, py, 16, 0, Math.PI * 2);
+    ctx.roundRect(px - 7, py - 5 + bob, 14, 14, 3);
     ctx.fill();
     ctx.stroke();
 
-    ctx.font = '17px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(u.heroIcon || '🤠', px, py + 1);
-
-    // Mini name + nugget badge above token
-    const tag = `${u.name.slice(0, 10)}${u.treasures > 0 ? ` 💎${u.treasures}` : ''}`;
-    ctx.font = '800 10px "Nunito Sans", sans-serif';
-    const bw = ctx.measureText(tag).width + 10;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-    ctx.strokeStyle = u.color;
-    ctx.lineWidth = 1.5;
+    // Cowboy hat brim & crown
+    ctx.fillStyle = u.hatColor || u.color;
     ctx.beginPath();
-    ctx.roundRect(px - bw / 2, py - 33, bw, 15, 5);
+    ctx.ellipse(px, py - 6 + bob, 11, 4, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(tag, px, py - 25.5);
+    ctx.beginPath();
+    ctx.arc(px, py - 8 + bob, 5, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold nugget badge if carrying gold
+    if (u.nuggets > 0) {
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(px + 10, py - 10 + bob, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#451a03';
+      ctx.font = 'bold 9px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(u.nuggets), px + 10, py - 10 + bob);
+    }
     ctx.restore();
-  }
+  });
+}
+
+function renderLicenseCardHtml(lic, canMortgageAction = false) {
+  const s = KIND_CARD_STYLE[lic.kind];
+  return `
+    <div style="background:${s.bg};color:#1c1917;border:2px solid ${s.border};border-radius:10px;padding:10px;box-shadow:0 4px 12px rgba(0,0,0,0.35);font-family:Georgia,serif;">
+      <div style="text-align:center;border-bottom:1.5px solid ${s.border};padding-bottom:6px;margin-bottom:6px;">
+        <div style="font-size:0.72rem;font-weight:900;color:${s.accent};letter-spacing:0.6px;">${s.icon} ${s.title}</div>
+        <span style="display:inline-block;margin-top:3px;background:${s.badgeBg};color:${s.badgeFg};font-weight:900;font-size:0.85rem;padding:1px 12px;border-radius:999px;">${lic.num}</span>
+      </div>
+      <div style="text-align:center;font-weight:900;font-size:0.96rem;margin-bottom:6px;text-transform:uppercase;">${esc(lic.name)}</div>
+      <div style="font-family:system-ui,sans-serif;font-size:0.74rem;display:flex;flex-direction:column;gap:3px;border-top:1px dashed ${s.border};padding-top:6px;">
+        <div style="display:flex;justify-content:space-between;"><span>VÉTELI ÁR:</span><b>${lic.price} $</b></div>
+        <div style="display:flex;justify-content:space-between;"><span>HASZNÁLATI DÍJ:</span><b style="color:${s.accent};">${lic.rent} $</b></div>
+        <div style="display:flex;justify-content:space-between;"><span>ZÁLOGÉRTÉK:</span><b>${lic.mortgage} $</b></div>
+      </div>
+      ${canMortgageAction ? `
+        <button type="button" class="btn btn-sm ez-mortgage-btn" data-lic="${lic.id}" style="width:100%;margin-top:8px;font-size:0.74rem;background:${lic.mortgaged ? '#16a34a' : '#b45309'};color:#fff;">
+          ${lic.mortgaged ? `Kiváltás (${Math.round(lic.mortgage * 1.1)} $)` : `Zálogba ad (+${lic.mortgage} $)`}
+        </button>` : ''}
+    </div>
+  `;
+}
+
+function renderLuckCardHtml(card) {
+  return `
+    <div style="background:#f5ecd5;color:#29170a;border:2.5px solid #5c3317;border-radius:10px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,0.45);max-width:260px;margin:0 auto;">
+      <div style="border:1.5px solid #78350f;border-radius:6px;padding:8px;background:#fbf4e2;">
+        ${sepiaArtSvg(card.art)}
+        <div style="border-top:1.5px solid #78350f;margin-top:6px;padding-top:6px;text-align:center;font-family:Georgia,serif;font-size:0.84rem;font-weight:700;line-height:1.35;">
+          ${esc(card.text)}
+        </div>
+        ${card.drawnBy ? `<div style="text-align:center;font-size:0.68rem;color:#78350f;margin-top:4px;">Húzta: ${esc(card.drawnBy)}</div>` : ''}
+      </div>
+    </div>
+  `;
 }
 
 function renderEzustActionPanel(g, p, activeUnit, myUnit) {
   if (g.phase === 'GAME_OVER') {
-    const ranked = g.units.slice().sort((a, b) => (b.score || 0) - (a.score || 0));
-    return `<div class="stage-modal-card" style="padding:12px;width:100%;">
-      <div style="font-family:Montserrat;font-weight:900;color:#FBBF24;font-size:1.05rem;">🏆 VÉGEREDMÉNY</div>
-      ${ranked.map((u, idx) => `<div style="display:flex;justify-content:space-between;font-size:0.84rem;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,0.06);">
-        <span>${idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'} ${u.heroIcon} ${esc(u.name)}</span>
-        <strong style="color:#22C55E;">${u.score} pt</strong>
-      </div>`).join('')}
-    </div>`;
-  }
-
-  if (g.phase === 'DUEL' && g.duel) {
-    const d = g.duel;
-    if (p.isDuelParticipant) {
-      return `<div class="glass-panel" style="padding:10px;border:2px solid #EF4444;background:rgba(127,29,29,0.5);width:100%;">
-        <div style="font-weight:900;color:#FCA5A5;">⚔️ PÁRBAJ: ${esc(d.attackerName)} vs ${esc(d.defenderName)}</div>
-        <div style="font-size:0.74rem;color:#E2E8F0;margin:4px 0 7px;">Válassz taktikát! (Lövés > Kitérés > Fedezék > Lövés)</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
-          <button type="button" class="btn btn-sm btn-red ez-duel-btn" data-t="shoot">🔫 Lövés</button>
-          <button type="button" class="btn btn-sm btn-cyan ez-duel-btn" data-t="dodge">💨 Kitérés</button>
-          <button type="button" class="btn btn-sm btn-gold ez-duel-btn" data-t="cover">🛡️ Fedezék</button>
+    const ranked = g.units.slice().sort((a, b) => b.score - a.score);
+    return `
+      <div class="glass-panel" style="padding:12px;border-color:#FBBF24;text-align:center;">
+        <div style="font-size:1.1rem;font-weight:900;color:#FBBF24;">🏆 VÉGEREDMÉNY</div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+          ${ranked.map((u, i) => `<div style="display:flex;justify-content:space-between;font-size:0.84rem;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,0.06);">
+            <span>${i + 1}. ${esc(u.name)}</span>
+            <b style="color:#FBBF24;">${u.score} $</b>
+          </div>`).join('')}
         </div>
-      </div>`;
-    }
-    return `<div class="glass-panel" style="padding:10px;border-color:#EF4444;text-align:center;">
-      ⚔️ Párbaj folyamatban: <strong>${esc(d.attackerName)}</strong> vs <strong>${esc(d.defenderName)}</strong>
-    </div>`;
+      </div>
+    `;
   }
 
-  if (p.isMyTurn && g.phase === 'EVENT_CHOICE' && g.pendingEvent) {
-    const ev = g.pendingEvent;
-    return `<div class="glass-panel" style="padding:10px;border:2px solid #A855F7;width:100%;">
-      <div style="font-weight:900;color:#D8B4FE;font-size:0.86rem;">${esc(ev.title)}</div>
-      <div style="font-size:0.78rem;color:#F8FAFC;margin:4px 0 8px;">${esc(ev.text)}</div>
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        <button type="button" class="mono-choice-btn ez-ev-btn" data-ch="A">
-          <strong style="color:#38BDF8;font-size:0.82rem;">${esc(ev.optA.label)}</strong>
-          <span style="font-size:0.72rem;color:#CBD5E1;">${esc(ev.optA.desc)}</span>
+  const diceStr = g.lastDice && g.lastDice[0] ? `🎲 ${g.lastDice[0]} + ${g.lastDice[1]} = ${g.lastDice[0] + g.lastDice[1]}` : '';
+  const cardBlock = g.activeCard ? `<div style="margin-bottom:8px;">${renderLuckCardHtml(g.activeCard)}</div>` : '';
+
+  if (!p.isMyTurn) {
+    return `
+      ${cardBlock}
+      <div class="glass-panel" style="padding:10px;text-align:center;font-size:0.84rem;color:#CBD5E1;">
+        ⏳ Most <b>${esc(activeUnit?.name)}</b> lép… ${diceStr}
+      </div>
+    `;
+  }
+
+  if (g.phase === 'ROLL') {
+    return `
+      ${cardBlock}
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="ez-roll-btn" class="btn btn-gold btn-lg" style="width:100%;font-size:1rem;">
+          🎲 DOBÁS (2 KOCKA)
         </button>
-        <button type="button" class="mono-choice-btn ez-ev-btn" data-ch="B">
-          <strong style="color:#FBBF24;font-size:0.82rem;">${esc(ev.optB.label)}</strong>
-          <span style="font-size:0.72rem;color:#CBD5E1;">${esc(ev.optB.desc)}</span>
-        </button>
+        ${myUnit ? `<button type="button" class="btn btn-sm ez-portfolio-toggle" style="width:100%;">📜 Engedélyeim &amp; Zálog</button>` : ''}
       </div>
-    </div>`;
+    `;
   }
 
-  if (p.isMyTurn && g.phase === 'CHOOSE_MOVE') {
-    const reachNodes = (g.reachableIds || []).map(id => g.nodes[id]).filter(Boolean);
-    const treasureSet = new Set(g.treasureNodeIds || []);
-    return `<div class="glass-panel" style="padding:10px;border:2px solid #FBBF24;width:100%;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-weight:900;color:#FBBF24;">🎲 Dobás: ${g.lastDice} (${g.lastSteps} lépésig)</span>
-        ${myUnit?.compass ? `<button type="button" class="btn btn-sm btn-cyan ez-compass-btn">🧭 Újradobás</button>` : ''}
-      </div>
-      <div style="font-size:0.74rem;color:#CBD5E1;margin:4px 0 6px;">Koppints egy fénylő mezőre a térképen vagy válassz alább:</div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;max-height:140px;overflow-y:auto;">
-        ${reachNodes.map(n => `<button type="button" class="btn btn-sm ${treasureSet.has(n.id) ? 'btn-gold' : 'btn-cyan'} ez-move-btn" data-nid="${n.id}" style="font-size:0.72rem;padding:4px 8px;">${treasureSet.has(n.id) ? '💎 ' : ''}${esc(n.name)}</button>`).join('')}
-      </div>
-    </div>`;
-  }
-
-  if (p.isMyTurn && g.phase === 'ROLL') {
-    const shop = Object.values(g.gearShop || {});
-    return `<div style="display:flex;flex-direction:column;gap:8px;width:100%;">
-      <button type="button" class="btn btn-gold btn-lg ez-roll-btn" style="width:100%;">🎲 DOBJ A KOCKÁVAL!</button>
-      ${g.round === 1 && myUnit ? `<div class="glass-panel" style="padding:8px;display:flex;flex-direction:column;gap:5px;">
-        <div style="font-size:0.72rem;font-weight:900;color:#38BDF8;">🤠 Hős választása (1. kör):</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
-          ${(g.heroes || []).map(h => `<button type="button" class="btn btn-sm ez-hero-btn" data-hid="${h.id}" style="font-size:0.7rem;padding:4px 6px;border-color:${myUnit.heroId === h.id ? '#FBBF24' : 'rgba(255,255,255,0.16)'};background:${myUnit.heroId === h.id ? 'rgba(245,158,11,0.25)' : 'rgba(15,23,42,0.7)'};">${h.icon} ${esc(h.name)}</button>`).join('')}
+  if (g.phase === 'CHOOSE_BRANCH') {
+    return `
+      <div class="glass-panel" style="padding:10px;border-color:#FBBF24;">
+        <div style="font-weight:800;font-size:0.86rem;color:#FBBF24;margin-bottom:6px;">🧭 Válaszút Eagle után (${g.pendingSteps} lépés maradt):</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${(g.branchOptions || []).map(o => `
+            <button type="button" class="btn btn-gold ez-branch-btn" data-node="${o.nodeId}" style="width:100%;font-size:0.82rem;">${esc(o.label)}</button>
+          `).join('')}
         </div>
-      </div>` : ''}
-      ${myUnit ? `<div class="glass-panel" style="padding:8px;display:flex;flex-direction:column;gap:5px;">
-        <div style="font-size:0.72rem;font-weight:900;color:#FBBF24;">🏪 Felszerelés (${myUnit.gold} arany):</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
-          ${shop.map(it => {
-            const owned = (it.id === 'mustang' && myUnit.mustang) || (it.id === 'winchester' && myUnit.winchester) || (it.id === 'compass' && myUnit.compass) || (it.id === 'elixir' && myUnit.hp >= myUnit.maxHp);
-            return `<button type="button" class="btn btn-sm ez-buy-btn" data-gid="${it.id}" ${owned || myUnit.gold < it.cost ? 'disabled' : ''} style="font-size:0.68rem;padding:4px 6px;text-align:left;">
-              <strong>${it.name}</strong><br/><span style="color:#FBBF24;">${owned ? 'Megvan' : `${it.cost} arany`}</span>
-            </button>`;
-          }).join('')}
-        </div>
-      </div>` : ''}
-    </div>`;
+      </div>
+    `;
   }
 
-  return `<div class="glass-panel" style="padding:10px;text-align:center;color:#CBD5E1;font-size:0.82rem;">
-    ${activeUnit ? `${activeUnit.heroIcon} <strong>${esc(activeUnit.name)}</strong> lép…` : esc(g.message)}
-  </div>`;
+  if (g.phase === 'LICENSE_OFFER' && g.pendingOffer) {
+    const lic = g.licenses[g.pendingOffer.licenseId];
+    return `
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${lic ? renderLicenseCardHtml(lic, false) : ''}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button type="button" id="ez-buy-lic" class="btn btn-gold" style="font-size:0.84rem;">🛒 Megveszem (${lic?.price} $)</button>
+          <button type="button" id="ez-pass-lic" class="btn" style="font-size:0.84rem;">⏭️ Passz</button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (g.phase === 'EXPLOIT_OFFER' && g.pendingOffer) {
+    const lic = g.licenses[g.pendingOffer.licenseId];
+    return `
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${lic ? renderLicenseCardHtml(lic, false) : ''}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button type="button" id="ez-exploit-lic" class="btn btn-gold" style="font-size:0.84rem;">⛏️ Kiaknázás (2 kocka × 10 $)</button>
+          <button type="button" id="ez-pass-lic" class="btn" style="font-size:0.84rem;">⏭️ Tovább</button>
+        </div>
+      </div>
+    `;
+  }
+
+  return '';
 }
 
 function bindEzustActions(el, emit, rerender) {
-  el.querySelectorAll('.ez-roll-btn').forEach(b => b.onclick = () => { vibrate(45); emit('game_action', { type: 'roll_dice' }); });
-  el.querySelectorAll('.ez-compass-btn').forEach(b => b.onclick = () => emit('game_action', { type: 'use_compass' }));
-  el.querySelectorAll('.ez-move-btn').forEach(b => b.onclick = () => { vibrate(30); emit('game_action', { type: 'move_to', nodeId: Number(b.dataset.nid) }); });
-  el.querySelectorAll('.ez-ev-btn').forEach(b => b.onclick = () => emit('game_action', { type: 'resolve_event', choice: b.dataset.ch }));
-  el.querySelectorAll('.ez-duel-btn').forEach(b => b.onclick = () => emit('game_action', { type: 'duel_tactic', tactic: b.dataset.t }));
-  el.querySelectorAll('.ez-buy-btn').forEach(b => b.onclick = () => emit('game_action', { type: 'buy_gear', gearId: b.dataset.gid }));
-  el.querySelectorAll('.ez-hero-btn').forEach(b => b.onclick = () => emit('game_action', { type: 'select_hero', heroId: b.dataset.hid }));
-  el.querySelector('.ez-help-toggle')?.addEventListener('click', () => { ezHelpOpen = !ezHelpOpen; rerender(); });
+  el.querySelectorAll('.ez-help-toggle').forEach(btn => {
+    btn.onclick = () => { ezHelpOpen = !ezHelpOpen; rerender(); };
+  });
+  el.querySelectorAll('.ez-portfolio-toggle').forEach(btn => {
+    btn.onclick = () => { ezPortfolioOpen = !ezPortfolioOpen; rerender(); };
+  });
+  const rollBtn = el.querySelector('#ez-roll-btn');
+  if (rollBtn) rollBtn.onclick = () => { vibrate(40); emit('game_action', { type: 'roll_dice' }); };
+
+  el.querySelectorAll('.ez-branch-btn').forEach(btn => {
+    btn.onclick = () => { vibrate(30); emit('game_action', { type: 'choose_branch', nodeId: Number(btn.dataset.node) }); };
+  });
+
+  const buyBtn = el.querySelector('#ez-buy-lic');
+  if (buyBtn) buyBtn.onclick = () => { vibrate(35); emit('game_action', { type: 'buy_license' }); };
+
+  const expBtn = el.querySelector('#ez-exploit-lic');
+  if (expBtn) expBtn.onclick = () => { vibrate(35); emit('game_action', { type: 'exploit_license' }); };
+
+  const passBtn = el.querySelector('#ez-pass-lic');
+  if (passBtn) passBtn.onclick = () => { vibrate(20); emit('game_action', { type: 'pass_license' }); };
+
+  el.querySelectorAll('.ez-mortgage-btn').forEach(btn => {
+    btn.onclick = () => { vibrate(25); emit('game_action', { type: 'toggle_mortgage', licenseId: btn.dataset.lic }); };
+  });
+}
+
+function renderPortfolioModal(g, myUnit) {
+  if (!ezPortfolioOpen || !myUnit) return '';
+  const owned = Object.values(g.licenses).filter(l => l.ownerId === myUnit.id);
+  return `
+    <div class="glass-panel" style="padding:10px;border:2px solid #F59E0B;background:rgba(15,23,42,0.96);max-height:290px;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="color:#FBBF24;">📜 Saját Engedélyeid (${owned.length}/24)</strong>
+        <button type="button" class="btn btn-sm ez-portfolio-toggle">✕ Bezár</button>
+      </div>
+      ${owned.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;">
+        ${owned.map(l => renderLicenseCardHtml(l, true)).join('')}
+      </div>` : `<div style="font-size:0.8rem;color:#94A3B8;">Még nincs megvásárolt bányászati, halászati vagy vadászati engedélyed.</div>`}
+    </div>
+  `;
 }
 
 function renderEzustToStage(el, state, compact, { emit } = {}) {
@@ -560,44 +754,61 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
   const activeUnit = g.units.find(u => u.id === g.turnUnitId) || g.units[0];
   const myUnit = p.myUnit || null;
 
+  const hoverTile = ezHoveredTileId !== null ? g.tiles[ezHoveredTileId] : null;
+  let hoverInfo = '';
+  if (hoverTile) {
+    if (hoverTile.type === 'LICENSE' && hoverTile.licenseId) {
+      const l = g.licenses[hoverTile.licenseId];
+      const o = l?.ownerId ? g.units.find(u => u.id === l.ownerId)?.name : 'Szabad';
+      hoverInfo = `${l.name} (${l.price}$ | Díj: ${l.rent}$ | ${o})`;
+    } else {
+      hoverInfo = hoverTile.bubble || hoverTile.name;
+    }
+  }
+
   el.innerHTML = `
     <div style="display:grid;grid-template-columns:${compact ? '1fr' : '1fr 315px'};gap:12px;height:100%;min-height:0;position:relative;">
       <div style="position:relative;display:flex;flex-direction:column;gap:6px;min-height:0;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span class="hud-pill hud-pill-gold">${esc(g.message)}</span>
+          <span class="hud-pill hud-pill-gold">${esc(hoverInfo || g.message)}</span>
           <div style="display:flex;gap:6px;align-items:center;">
-            <span class="hud-pill" style="font-size:0.74rem;">🏆 Cél: ${g.targetTreasures} 💎 • ${g.round}/${g.maxRounds}. kör</span>
+            <span class="hud-pill" style="font-size:0.74rem;">🏁 Cél: ${g.targetLaps} kör • ${g.round}. forduló</span>
             <button type="button" class="btn btn-sm ez-help-toggle" style="font-size:0.72rem;padding:4px 10px;">❓ Súgó</button>
           </div>
         </div>
-        ${ezHelpOpen ? `<div class="glass-panel" style="padding:10px 14px;border:2px solid #F59E0B;background:rgba(15,23,42,0.95);font-size:0.8rem;line-height:1.45;">
-          <strong style="color:#FBBF24;">🏔️ Hogyan játssz?</strong><br/>
-          1. <b>Dobj a kockával</b>, majd koppints a térképen egy fénylő célmezőre!<br/>
-          2. Gyűjts össze <b>${g.targetTreasures} db 💎 Aranyrögöt</b> (a csillogó ládákból vagy bányákból/eseményekből).<br/>
-          3. Ha megvan mind a ${g.targetTreasures}, térj vissza <b>Sheridan Városba</b> vagy az <b>Ezüst-tó Szigetére (🏰)</b> a győzelemért!
+        ${ezHelpOpen ? `<div class="glass-panel" style="padding:10px 14px;border:2px solid #F59E0B;background:rgba(15,23,42,0.96);font-size:0.79rem;line-height:1.45;">
+          <strong style="color:#FBBF24;">🤠 Klasszikus Novoplast „Az Ezüst-tó kincse” szabályok:</strong><br/>
+          1. <b>New Orleans (START)</b>: 1000 $ kezdőtőke. Áthaladáskor +500 $, pontos érkezéskor +1000 $.<br/>
+          2. <b>Engedélyek</b>: Vásárolj bányászati, halászati és vadászati engedélyeket! Ha más lép rá, használati díjat fizet; ha te lépsz a sajátodra, 2 kockával kiaknázhatod (×10 $).<br/>
+          3. <b>Aranyrög</b>: Az Ezüst-tónál szerzett aranyrögöt vidd el New Orleansba (+500 $).<br/>
+          4. <b>Győzelem</b>: Aki először teljesít ${g.targetLaps} kört, lezárja a játékot — a legnagyobb teljes vagyon nyer!
         </div>` : ''}
-        <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:rgba(7,11,25,0.75);border-radius:16px;border:3px solid #92400e;overflow:hidden;position:relative;">
-          <canvas id="ez-map-canvas" width="1000" height="640" style="width:100%;height:100%;object-fit:contain;cursor:${p.isMyTurn && g.phase === 'CHOOSE_MOVE' ? 'pointer' : 'default'};"></canvas>
+        ${renderPortfolioModal(g, myUnit)}
+        <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#1a1107;border-radius:14px;border:3px solid #92400e;overflow:hidden;position:relative;">
+          <canvas id="ez-map-canvas" width="${MW}" height="${MH}" style="width:100%;height:100%;object-fit:contain;cursor:${p.isMyTurn && g.phase === 'CHOOSE_BRANCH' ? 'pointer' : 'default'};"></canvas>
         </div>
         ${compact && emit ? `<div>${renderEzustActionPanel(g, p, activeUnit, myUnit)}</div>` : ''}
       </div>
 
       ${!compact ? `<div class="mono-sidebar">
-        ${emit ? renderEzustActionPanel(g, p, activeUnit, myUnit) : ''}
+        ${emit ? renderEzustActionPanel(g, p, activeUnit, myUnit) : (g.activeCard ? renderLuckCardHtml(g.activeCard) : '')}
         <div style="display:flex;flex-direction:column;gap:6px;">
-          ${g.units.map(u => `<div class="glass-panel" style="padding:7px 10px;border-color:${u.id === g.turnUnitId ? '#FBBF24' : u.color};background:${u.id === g.turnUnitId ? 'rgba(245,158,11,0.16)' : 'rgba(15,23,42,0.78)'};">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:0.84rem;">
-              <span>${u.heroIcon} ${esc(u.name)}</span>
-              <span style="color:#FBBF24;">💎 ${u.treasures}/${g.targetTreasures}</span>
-            </div>
-            <div style="font-size:0.72rem;color:#CBD5E1;display:flex;justify-content:space-between;margin-top:2px;">
-              <span>${'❤️'.repeat(u.hp)} • 🪙 ${u.gold}</span>
-              <span>${u.mustang ? '🐎' : ''}${u.winchester ? '🔫' : ''}${u.compass ? '🧭' : ''}</span>
-            </div>
-          </div>`).join('')}
+          ${g.units.map(u => {
+            const licCount = Object.values(g.licenses).filter(l => l.ownerId === u.id).length;
+            return `<div class="glass-panel" style="padding:7px 10px;border-color:${u.id === g.turnUnitId ? '#FBBF24' : u.color};background:${u.id === g.turnUnitId ? 'rgba(245,158,11,0.16)' : 'rgba(15,23,42,0.78)'};">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:0.84rem;">
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${u.color};border:1px solid #fff;margin-right:5px;"></span>${esc(u.name)}</span>
+                <span style="color:#FBBF24;">💵 ${u.cash} $</span>
+              </div>
+              <div style="font-size:0.72rem;color:#CBD5E1;display:flex;justify-content:space-between;margin-top:2px;">
+                <span>🏁 ${u.laps}/${g.targetLaps} kör • 📜 ${licCount} engedély</span>
+                <span>${u.nuggets ? `🪙 ${u.nuggets}` : ''}</span>
+              </div>
+            </div>`;
+          }).join('')}
         </div>
         ${g.log?.length ? `<div class="glass-panel" style="padding:7px 9px;font-size:0.68rem;color:#CBD5E1;display:flex;flex-direction:column;gap:2px;">
-          <div style="font-weight:900;color:#94A3B8;font-size:0.66rem;">📜 KALANDNAPLÓ</div>
+          <div style="font-weight:900;color:#94A3B8;font-size:0.66rem;">📜 NAPLÓ</div>
           ${g.log.slice(0, 5).map(l => `<div>${esc(l)}</div>`).join('')}
         </div>` : ''}
       </div>` : ''}
@@ -613,32 +824,47 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
     };
     loop();
 
-    if (emit) {
-      canvas.onclick = (e) => {
-        if (!p.isMyTurn || g.phase !== 'CHOOSE_MOVE') return;
-        const rect = canvas.getBoundingClientRect();
-        // Account for object-fit: contain aspect ratio (1000 / 640)
-        const scale = Math.min(rect.width / 1000, rect.height / 640);
-        const drawW = 1000 * scale;
-        const drawH = 640 * scale;
-        const offX = (rect.width - drawW) / 2;
-        const offY = (rect.height - drawH) / 2;
-        const mx = (e.clientX - rect.left - offX) / scale;
-        const my = (e.clientY - rect.top - offY) / scale;
-        const reach = new Set(g.reachableIds || []);
-        let bestId = null;
-        let bestDist = 34;
-        for (const n of g.nodes || []) {
-          if (!reach.has(n.id)) continue;
-          const d = Math.hypot(mx - n.x, my - n.y);
-          if (d < bestDist) {
-            bestDist = d;
-            bestId = n.id;
+    const hitTest = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scale = Math.min(rect.width / MW, rect.height / MH);
+      const offX = (rect.width - MW * scale) / 2;
+      const offY = (rect.height - MH * scale) / 2;
+      const mx = (e.clientX - rect.left - offX) / scale;
+      const my = (e.clientY - rect.top - offY) / scale;
+      let bestId = null;
+      let bestD = 26;
+      for (const t of g.tiles) {
+        const d = Math.hypot(mx - t.x, my - t.y);
+        if (d < bestD) { bestD = d; bestId = t.id; }
+      }
+      return bestId;
+    };
+
+    canvas.onmousemove = (e) => {
+      const id = hitTest(e);
+      if (id !== ezHoveredTileId) {
+        ezHoveredTileId = id;
+        const pill = el.querySelector('.hud-pill-gold');
+        if (pill) {
+          const ht = id !== null ? g.tiles[id] : null;
+          if (ht?.type === 'LICENSE' && ht.licenseId) {
+            const l = g.licenses[ht.licenseId];
+            const o = l?.ownerId ? g.units.find(u => u.id === l.ownerId)?.name : 'Szabad';
+            pill.textContent = `${l.name} (${l.price}$ | Díj: ${l.rent}$ | ${o})`;
+          } else {
+            pill.textContent = ht ? (ht.bubble || ht.name) : g.message;
           }
         }
-        if (bestId !== null) {
+      }
+    };
+
+    if (emit) {
+      canvas.onclick = (e) => {
+        if (!p.isMyTurn || g.phase !== 'CHOOSE_BRANCH') return;
+        const id = hitTest(e);
+        if (id !== null && g.branchOptions?.some(o => o.nodeId === id)) {
           vibrate(35);
-          emit('game_action', { type: 'move_to', nodeId: bestId });
+          emit('game_action', { type: 'choose_branch', nodeId: id });
         }
       };
     }
@@ -654,13 +880,14 @@ function renderEzustToCtrl(el, state, { emit }) {
   const p = state.privateState || {};
   const activeUnit = g.units.find(u => u.id === g.turnUnitId) || g.units[0];
   const myUnit = p.myUnit || null;
+  const myLicCount = myUnit ? Object.values(g.licenses).filter(l => l.ownerId === myUnit.id).length : 0;
 
   el.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-      ${myUnit ? `<span class="hud-pill hud-pill-gold">${myUnit.heroIcon} ${esc(myUnit.heroName)} • 💎 ${myUnit.treasures}/${g.targetTreasures}</span>` : ''}
-      ${myUnit ? `<span class="hud-pill">${'❤️'.repeat(myUnit.hp)} • 🪙 ${myUnit.gold}</span>` : ''}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+      ${myUnit ? `<span class="hud-pill hud-pill-gold">💵 ${myUnit.cash} $ • 🏁 ${myUnit.laps}/${g.targetLaps} kör</span>` : ''}
+      ${myUnit ? `<span class="hud-pill">📜 ${myLicCount} engedély ${myUnit.nuggets ? `• 🪙 ${myUnit.nuggets}` : ''}</span>` : ''}
     </div>
-    ${myUnit ? `<div style="font-size:0.74rem;color:#94A3B8;text-align:center;">Képesség: ${esc(myUnit.heroPerk)}</div>` : ''}
+    ${renderPortfolioModal(g, myUnit)}
     ${renderEzustActionPanel(g, p, activeUnit, myUnit)}
   `;
   bindEzustActions(el, emit, () => renderEzustToCtrl(el, state, { emit }));
