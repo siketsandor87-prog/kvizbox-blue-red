@@ -473,6 +473,53 @@ function renderPortfolioModal(g, myUnit) {
   `;
 }
 
+function renderPlayerStandingsHtml(g, compact = false) {
+  const rankOrder = g.units
+    .map(u => ({ id: u.id, score: u.bankrupt ? -1 : (u.score ?? u.cash) }))
+    .sort((a, b) => b.score - a.score);
+  const rankById = {};
+  rankOrder.forEach((r, idx) => { rankById[r.id] = idx + 1; });
+  const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+  const containerStyle = compact
+    ? 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px;'
+    : 'display:flex;flex-direction:column;gap:6px;';
+
+  const cards = g.units.map(u => {
+    const owned = Object.values(g.licenses).filter(l => l.ownerId === u.id);
+    const huntC = owned.filter(l => l.kind === 'hunt').length;
+    const fishC = owned.filter(l => l.kind === 'fish').length;
+    const mineC = owned.filter(l => l.kind === 'mine').length;
+    const isTurn = u.id === g.turnUnitId;
+    const rank = rankById[u.id] || 1;
+    const rankLabel = medals[rank] || `#${rank}`;
+    const licSummary = owned.length
+      ? `${huntC ? `🦌${huntC} ` : ''}${fishC ? `🐟${fishC} ` : ''}${mineC ? `⛏️${mineC}` : ''}`.trim()
+      : '📜 0';
+
+    return `<div class="glass-panel" style="padding:7px 9px;border:${isTurn ? '2px solid #FBBF24' : `1.5px solid ${u.color}`};background:${isTurn ? 'rgba(245,158,11,0.18)' : 'rgba(15,23,42,0.82)'};box-shadow:${isTurn ? '0 0 12px rgba(251,191,36,0.28)' : 'none'};opacity:${u.bankrupt ? 0.5 : 1};min-width:0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:800;font-size:0.82rem;">
+        <span style="display:flex;align-items:center;gap:4px;min-width:0;">
+          <span>${rankLabel}</span>
+          <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${u.color};border:1px solid #fff;flex:0 0 auto;"></span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(u.name)}</span>
+        </span>
+        ${isTurn ? '<span style="background:#FBBF24;color:#451a03;font-size:0.65rem;font-weight:900;padding:1px 5px;border-radius:999px;flex:0 0 auto;">▶</span>' : ''}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:3px;font-size:0.78rem;">
+        <span style="color:#fde68a;font-weight:800;">${u.bankrupt ? '💀 Csőd' : `💵 ${u.cash} $`}</span>
+        <span style="color:#94A3B8;font-size:0.7rem;" title="Teljes vagyon">🏆 ${u.bankrupt ? 0 : (u.score ?? u.cash)} $</span>
+      </div>
+      <div style="font-size:0.7rem;color:#CBD5E1;display:flex;justify-content:space-between;gap:4px;margin-top:2px;">
+        <span>🏁 ${u.laps}/${g.targetLaps} kör</span>
+        <span>${licSummary}${u.nuggets ? ` • 🪙${u.nuggets}` : ''}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `<div style="${containerStyle}">${cards}</div>`;
+}
+
 function renderEzustToStage(el, state, compact, { emit } = {}) {
   const g = state.game;
   const p = state.privateState || {};
@@ -516,21 +563,7 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
 
       ${!compact ? `<div class="mono-sidebar">
         ${emit ? renderEzustActionPanel(g, p, activeUnit, myUnit) : (g.phase === 'CARD_REVEAL' && g.pendingCard ? renderRevealedCardHtml(g.pendingCard) : '')}
-        <div style="display:flex;flex-direction:column;gap:6px;">
-          ${g.units.map(u => {
-            const licCount = Object.values(g.licenses).filter(l => l.ownerId === u.id).length;
-            return `<div class="glass-panel" style="padding:7px 10px;border-color:${u.id === g.turnUnitId ? '#FBBF24' : u.color};background:${u.id === g.turnUnitId ? 'rgba(245,158,11,0.16)' : 'rgba(15,23,42,0.78)'};opacity:${u.bankrupt ? 0.5 : 1};">
-              <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:0.84rem;">
-                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${u.color};border:1px solid #fff;margin-right:5px;"></span>${esc(u.name)}</span>
-                <span style="color:#FBBF24;">${u.bankrupt ? '💀 Csőd' : `💵 ${u.cash} $`}</span>
-              </div>
-              <div style="font-size:0.72rem;color:#CBD5E1;display:flex;justify-content:space-between;margin-top:2px;">
-                <span>🏁 ${u.laps}/${g.targetLaps} kör • 📜 ${licCount} engedély</span>
-                <span>${u.nuggets ? `🪙 ${u.nuggets}` : ''}</span>
-              </div>
-            </div>`;
-          }).join('')}
-        </div>
+        ${renderPlayerStandingsHtml(g, false)}
         ${g.log?.length ? `<div class="glass-panel" style="padding:7px 9px;font-size:0.68rem;color:#CBD5E1;display:flex;flex-direction:column;gap:2px;">
           <div style="font-weight:900;color:#94A3B8;font-size:0.66rem;">📜 NAPLÓ</div>
           ${g.log.slice(0, 5).map(l => `<div>${esc(l)}</div>`).join('')}
@@ -620,20 +653,12 @@ function renderEzustToCtrl(el, state, { emit }) {
   const myUnit = p.myUnit || null;
   const myLicCount = myUnit ? Object.values(g.licenses).filter(l => l.ownerId === myUnit.id).length : 0;
 
-  const standingsStrip = `
-    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;">
-      ${g.units.map(u => `
-        <div style="flex:0 0 auto;padding:4px 8px;border-radius:8px;border:1.5px solid ${u.id === g.turnUnitId ? '#FBBF24' : u.color};background:${u.id === g.turnUnitId ? 'rgba(245,158,11,0.18)' : 'rgba(15,23,42,0.7)'};font-size:0.72rem;white-space:nowrap;">
-          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${u.color};border:1px solid #fff;margin-right:4px;"></span>
-          <b>${esc(u.name)}</b>: ${u.bankrupt ? '💀' : `${u.cash}$`} • ${u.laps}/${g.targetLaps}k ${u.nuggets ? `🪙${u.nuggets}` : ''}
-        </div>
-      `).join('')}
-    </div>
-  `;
+  const standingsStrip = renderPlayerStandingsHtml(g, true);
 
   const miniLog = g.log?.length ? `
-    <div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.65);font-size:0.7rem;color:#CBD5E1;display:flex;flex-direction:column;gap:2px;">
-      ${g.log.slice(0, 2).map(l => `<div>${esc(l)}</div>`).join('')}
+    <div style="margin-top:8px;padding:7px 9px;border-radius:8px;border:1px solid rgba(148,163,184,0.22);background:rgba(15,23,42,0.75);font-size:0.74rem;color:#E2E8F0;display:flex;flex-direction:column;gap:3px;">
+      <div style="font-weight:800;color:#94A3B8;font-size:0.68rem;">📜 Legutóbbi események</div>
+      ${g.log.slice(0, 3).map(l => `<div>${esc(l)}</div>`).join('')}
     </div>
   ` : '';
 
