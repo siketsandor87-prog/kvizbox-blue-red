@@ -9,6 +9,51 @@ function soundEv(events, sound, delayMs = 0) {
 // ============================================================================
 const TOKEN_ICONS = ['🎩', '🚗', '🐶', '⛵', '🥂', '🐷'];
 
+const MONOPOLY_CHOICE_CARDS = [
+  {
+    id: 'casino_night',
+    deckName: 'SZILVESZTERI KASZINÓ',
+    text: 'Pezsgős pókerasztalhoz hívtak! Biztosra mész, vagy felteszed a tétet?',
+    optA: { label: '💼 Biztos osztalék', desc: '+15.000 Ft készpénz', effect: 'MONEY', amount: 15000 },
+    optB: { label: '🎰 All-in (50/50)', desc: '50%: +45.000 Ft | 50%: -12.000 Ft', effect: 'GAMBLE', win: 45000, lose: 12000 }
+  },
+  {
+    id: 'express_upgrade',
+    deckName: 'ÉPÍTÉSI ENGEDÉLY',
+    text: 'Az önkormányzat szilveszteri gyorsítást hirdetett!',
+    optA: { label: '🏗️ Ingyen +1 Ház', desc: '1 random telkedre ingyen ház (vagy +15k)', effect: 'FREE_HOUSE', fallback: 15000 },
+    optB: { label: '💰 Tőkeinjekció', desc: '+22.000 Ft azonnal', effect: 'MONEY', amount: 22000 }
+  },
+  {
+    id: 'party_tax_or_vip',
+    deckName: 'VIP MEGHÍVÓ',
+    text: 'Te vagy az est házigazdája! Mit kérsz a többiektől?',
+    optA: { label: '🥂 Bulipénz mindenkitől', desc: 'Minden játékos ad +6.000 Ft-ot', effect: 'COLLECT_ALL', amount: 6000 },
+    optB: { label: '🎟️ VIP Szabadulókártya', desc: 'Ingyen Kijózanító kártya + 10.000 Ft', effect: 'VIP_JAIL', amount: 10000 }
+  },
+  {
+    id: 'taxi_ride',
+    deckName: 'ÉJFÉLI TAXI',
+    text: 'Ingyen limuzin vár a sarkon! Hova viteted magad?',
+    optA: { label: '🏁 Irány a START!', desc: 'Azonnali +20.000 Ft START bónusz', effect: 'GOTO_START' },
+    optB: { label: '🅿️ Parkoló Kassza!', desc: 'Rálépsz a Parkolóra és viszed a kasszát!', effect: 'GOTO_PARKING' }
+  },
+  {
+    id: 'city_grant',
+    deckName: 'INGATLANPIAC',
+    text: 'Befektetési alap vagy azonnali kamat?',
+    optA: { label: '🏦 +12.000 Ft / telek', desc: 'Minden telked után 4.000 Ft (min. 12k)', effect: 'PROP_DIVIDEND', perProp: 4000, min: 12000 },
+    optB: { label: '🎲 Szerencsedobás', desc: 'Dobunk 1 kockával × 5.000 Ft!', effect: 'DICE_BONUS', mult: 5000 }
+  },
+  {
+    id: 'champagne_splash',
+    deckName: 'PEZSŐBUMM',
+    text: 'Kidurrant a pezsgő! Válaszd ki a nyereményed:',
+    optA: { label: '✨ +18.000 Ft', desc: 'Biztos szilveszteri bónusz', effect: 'MONEY', amount: 18000 },
+    optB: { label: '🅿️ Kassza duplázó', desc: '+10.000 Ft neked + 15k a Parkolóba', effect: 'POT_BOOST', self: 10000, pot: 15000 }
+  }
+];
+
 const monopoly = {
   init(room, options = {}) {
     const spaces = datasets.monopolyData.spaces.map(s => ({
@@ -45,7 +90,7 @@ const monopoly = {
     const maxRounds = Number(options.rounds) || 12;
     return {
       gameId: 'monopoly',
-      phase: 'ROLL', // ROLL | BUY_OR_AUCTION | AUCTION | END_TURN | DEBT | GAME_OVER
+      phase: 'ROLL', // ROLL | BUY_OR_AUCTION | AUCTION | CARD_CHOICE | STATION_TRAVEL | END_TURN | DEBT | GAME_OVER
       passGoBonus: Number(options.passGoBonus) || 20000,
       rentMultiplier: Number(options.rentMultiplier) || 1,
       spaces,
@@ -58,9 +103,11 @@ const monopoly = {
       diceRollTs: 0,
       rolledDouble: false,
       currentCard: null,
+      pendingChoice: null,
+      stationChoices: [],
       lastActionSummary: '',
-      auction: null, // { spaceIdx, highBid, highBidderId, highBidderName, deadline }
-      tradeOffer: null, // { fromId, toId, offerSpaceIdx, reqSpaceIdx }
+      auction: null, // { spaceIdx, spaceName, highBid, highBidderId, highBidderName, deadline }
+      tradeOffer: null, // { fromId, fromName, toId, toName, offerSpaceIdx, offerSpaceName, reqSpaceIdx, reqSpaceName, offerCash, createdAt }
       nextBotAt: 0,
       log: [],
       message: `${units[0]?.name} dob a kockával!`
@@ -98,6 +145,8 @@ const monopoly = {
     st.phase = 'ROLL';
     st.rolledDouble = false;
     st.currentCard = null;
+    st.pendingChoice = null;
+    st.stationChoices = [];
     st.lastActionSummary = '';
     st.message = `${st.units[st.turnIdx].name} dob! (${st.round}/${st.maxRounds}. kör)`;
   },
@@ -128,6 +177,12 @@ const monopoly = {
     return grp.length > 0 && grp.every(s => s.ownerId === unitId && !s.mortgaged);
   },
 
+  canBuildOn(st, unitId, sp) {
+    if (!sp || sp.ownerId !== unitId || sp.type !== 'PROPERTY' || sp.mortgaged) return false;
+    const maxLevel = this.hasFullGroup(st, unitId, sp.group) ? 5 : 2;
+    return (sp.houses || 0) < maxLevel;
+  },
+
   resolveLanding(room, st, unit, events) {
     const sp = st.spaces[unit.pos];
     if ((sp.type === 'PROPERTY' || sp.type === 'STATION') && !sp.ownerId) {
@@ -135,6 +190,18 @@ const monopoly = {
       st.lastActionSummary = `${unit.token} ${unit.name} ide lépett: ${sp.name} (${sp.price.toLocaleString('hu-HU')} Ft)`;
       st.message = st.lastActionSummary;
       return;
+    }
+
+    if (sp.type === 'STATION' && sp.ownerId === unit.id) {
+      const otherStations = st.spaces.filter(s => s.type === 'STATION' && s.index !== sp.index);
+      if (otherStations.length > 0) {
+        st.phase = 'STATION_TRAVEL';
+        st.stationChoices = otherStations.map(s => ({ index: s.index, name: s.name, ownerId: s.ownerId }));
+        st.lastActionSummary = `🚂 ${unit.name} saját pályaudvarra lépett (${sp.name}) — átszállhatsz egy másikra!`;
+        st.message = st.lastActionSummary;
+        soundEv(events, 'correct', 500);
+        return;
+      }
     }
 
     if ((sp.type === 'PROPERTY' || sp.type === 'STATION') && sp.ownerId && sp.ownerId !== unit.id) {
@@ -221,6 +288,16 @@ const monopoly = {
     }
 
     if (sp.type === 'CHANCE' || sp.type === 'COMMUNITY') {
+      if (Math.random() < 0.65 && MONOPOLY_CHOICE_CARDS.length > 0) {
+        const c = MONOPOLY_CHOICE_CARDS[Math.floor(Math.random() * MONOPOLY_CHOICE_CARDS.length)];
+        st.pendingChoice = c;
+        st.currentCard = { deckName: c.deckName, text: c.text };
+        st.phase = 'CARD_CHOICE';
+        st.lastActionSummary = `🃏 ${unit.name} döntéskártyát húzott: ${c.deckName}`;
+        st.message = st.lastActionSummary;
+        soundEv(events, 'card_deal', 500);
+        return;
+      }
       const cards = datasets.monopolyData.cards || [];
       const card = cards[Math.floor(Math.random() * cards.length)];
       if (card) {
@@ -308,18 +385,35 @@ const monopoly = {
       return true;
     }
 
-    // Trade acceptance
+    // Trade acceptance / decline
     if (st.tradeOffer && action.type === 'respond_trade' && myUnit.id === st.tradeOffer.toId) {
-      if (action.accept) {
-        const from = st.units.find(u => u.id === st.tradeOffer.fromId);
-        const s1 = st.spaces[st.tradeOffer.offerSpaceIdx];
-        const s2 = st.spaces[st.tradeOffer.reqSpaceIdx];
-        if (from && s1 && s2 && s1.ownerId === from.id && s2.ownerId === myUnit.id) {
-          s1.ownerId = myUnit.id;
+      const offer = st.tradeOffer;
+      const from = st.units.find(u => u.id === offer.fromId);
+      if (action.accept && from && !from.bankrupt) {
+        const s1 = offer.offerSpaceIdx !== null && offer.offerSpaceIdx !== undefined ? st.spaces[offer.offerSpaceIdx] : null;
+        const s2 = st.spaces[offer.reqSpaceIdx];
+        const cashAmt = Math.max(0, Number(offer.offerCash) || 0);
+        const s1Ok = !s1 || (s1.ownerId === from.id && (s1.houses || 0) === 0);
+        const s2Ok = s2 && s2.ownerId === myUnit.id && (s2.houses || 0) === 0;
+        const cashOk = from.cash >= cashAmt;
+        if (s1Ok && s2Ok && cashOk) {
+          if (cashAmt > 0) {
+            from.cash -= cashAmt;
+            myUnit.cash += cashAmt;
+          }
+          if (s1) s1.ownerId = myUnit.id;
           s2.ownerId = from.id;
-          this.addLog(st, `🤝 Csere: ${from.name} (${s1.name}) ⇄ ${myUnit.name} (${s2.name})`);
-          soundEv(events, 'correct');
+          const parts = [];
+          if (s1) parts.push(s1.name);
+          if (cashAmt > 0) parts.push(`${cashAmt.toLocaleString('hu-HU')} Ft`);
+          this.addLog(st, `🤝 Üzlet megkötve: ${from.name} (${parts.join(' + ')}) ⇄ ${myUnit.name} (${s2.name})`);
+          st.message = `🤝 Sikeres üzlet: ${s2.name} gazdát cserélt!`;
+          soundEv(events, 'applause');
         }
+      } else if (from) {
+        this.addLog(st, `❌ ${myUnit.name} elutasította ${from.name} ajánlatát.`);
+        st.message = `❌ ${myUnit.name} elutasította az ajánlatot.`;
+        soundEv(events, 'wrong');
       }
       st.tradeOffer = null;
       return true;
@@ -329,12 +423,10 @@ const monopoly = {
 
     if (action.type === 'build_house') {
       const sp = st.spaces[Number(action.spaceIdx)];
-      if (!sp || sp.ownerId !== unit.id || sp.type !== 'PROPERTY' || sp.mortgaged) return false;
-      if (!this.hasFullGroup(st, unit.id, sp.group)) return false;
-      if (sp.houses >= 5 || unit.cash < sp.houseCost) return false;
+      if (!this.canBuildOn(st, unit.id, sp) || unit.cash < sp.houseCost) return false;
       unit.cash -= sp.houseCost;
       sp.houses += 1;
-      this.addLog(st, `🏠 ${unit.name} épített: ${sp.name}`);
+      this.addLog(st, `🏠 ${unit.name} épített (${sp.houses === 5 ? 'Hotel' : `${sp.houses}. ház`}): ${sp.name}`);
       soundEv(events, 'correct');
       return true;
     }
@@ -412,11 +504,151 @@ const monopoly = {
     }
 
     if (action.type === 'propose_trade') {
-      const to = st.units.find(u => u.id === action.toId && u.id !== unit.id);
-      const s1 = st.spaces[Number(action.offerSpaceIdx)];
+      const to = st.units.find(u => u.id === action.toId && u.id !== unit.id && !u.bankrupt);
       const s2 = st.spaces[Number(action.reqSpaceIdx)];
-      if (!to || !s1 || !s2 || s1.ownerId !== unit.id || s2.ownerId !== to.id) return false;
-      st.tradeOffer = { fromId: unit.id, fromName: unit.name, toId: to.id, offerSpaceIdx: s1.index, reqSpaceIdx: s2.index };
+      const hasOfferProp = action.offerSpaceIdx !== null && action.offerSpaceIdx !== undefined && action.offerSpaceIdx !== '';
+      const s1 = hasOfferProp ? st.spaces[Number(action.offerSpaceIdx)] : null;
+      const offerCash = Math.max(0, Math.round(Number(action.offerCash) || 0));
+      if (!to || !s2 || s2.ownerId !== to.id || (s2.houses || 0) > 0) return false;
+      if (s1 && (s1.ownerId !== unit.id || (s1.houses || 0) > 0)) return false;
+      if (!s1 && offerCash <= 0) return false;
+      if (unit.cash < offerCash) return false;
+      st.tradeOffer = {
+        fromId: unit.id,
+        fromName: unit.name,
+        toId: to.id,
+        toName: to.name,
+        offerSpaceIdx: s1 ? s1.index : null,
+        offerSpaceName: s1 ? s1.name : null,
+        reqSpaceIdx: s2.index,
+        reqSpaceName: s2.name,
+        offerCash,
+        createdAt: Date.now()
+      };
+      const parts = [];
+      if (s1) parts.push(s1.name);
+      if (offerCash > 0) parts.push(`${offerCash.toLocaleString('hu-HU')} Ft`);
+      this.addLog(st, `🤝 ${unit.name} ajánlatot küldött ${to.name}-nak: ${parts.join(' + ')} ⇄ ${s2.name}`);
+      st.message = `🤝 Ajánlat elküldve ${to.name} részére!`;
+      soundEv(events, 'card_deal');
+      return true;
+    }
+
+    if (st.phase === 'CARD_CHOICE' && action.type === 'resolve_card_choice' && st.pendingChoice) {
+      const card = st.pendingChoice;
+      const opt = action.choice === 'B' ? card.optB : card.optA;
+      st.pendingChoice = null;
+      let summary = `${unit.name}: ${opt.label}`;
+      if (opt.effect === 'MONEY') {
+        unit.cash += opt.amount;
+        summary = `💰 ${unit.name} választotta: ${opt.label} (+${opt.amount.toLocaleString('hu-HU')} Ft)!`;
+        soundEv(events, 'correct');
+      } else if (opt.effect === 'GAMBLE') {
+        if (Math.random() < 0.5) {
+          unit.cash += opt.win;
+          summary = `🎰 JACKPOT! ${unit.name} nyert +${opt.win.toLocaleString('hu-HU')} Ft-ot!`;
+          soundEv(events, 'applause');
+        } else {
+          const loss = Math.min(unit.cash, opt.lose);
+          unit.cash -= loss;
+          st.freeParkingPot += loss;
+          summary = `🎰 Nem jött be! ${unit.name} vesztett -${loss.toLocaleString('hu-HU')} Ft-ot.`;
+          soundEv(events, 'wrong');
+        }
+      } else if (opt.effect === 'FREE_HOUSE') {
+        const target = st.spaces.find(s => this.canBuildOn(st, unit.id, s));
+        if (target) {
+          target.houses += 1;
+          summary = `🏗️ ${unit.name} ingyen házat kapott ide: ${target.name}!`;
+        } else {
+          unit.cash += opt.fallback;
+          summary = `🏗️ ${unit.name} építési támogatást kapott (+${opt.fallback.toLocaleString('hu-HU')} Ft)!`;
+        }
+        soundEv(events, 'correct');
+      } else if (opt.effect === 'COLLECT_ALL') {
+        let total = 0;
+        st.units.forEach(o => {
+          if (o.id !== unit.id && !o.bankrupt) {
+            const pay = Math.min(o.cash, opt.amount);
+            o.cash -= pay;
+            unit.cash += pay;
+            total += pay;
+          }
+        });
+        summary = `🥂 ${unit.name} beszedett összesen +${total.toLocaleString('hu-HU')} Ft bulipénzt!`;
+        soundEv(events, 'applause');
+      } else if (opt.effect === 'VIP_JAIL') {
+        unit.jailFreeCards = (unit.jailFreeCards || 0) + 1;
+        unit.cash += opt.amount;
+        summary = `🎟️ ${unit.name} kapott egy VIP Szabadulókártyát + ${opt.amount.toLocaleString('hu-HU')} Ft-ot!`;
+        soundEv(events, 'correct');
+      } else if (opt.effect === 'GOTO_START') {
+        unit.pos = 0;
+        const goBonus = st.passGoBonus || 20000;
+        unit.cash += goBonus;
+        summary = `🏁 ${unit.name} a START-ra ugrott (+${goBonus.toLocaleString('hu-HU')} Ft)!`;
+        soundEv(events, 'applause');
+      } else if (opt.effect === 'GOTO_PARKING') {
+        unit.pos = 14;
+        const pot = st.freeParkingPot;
+        unit.cash += pot;
+        st.freeParkingPot = 5000;
+        summary = `🅿️ ${unit.name} a Parkolóba taxizott és elvitte a ${pot.toLocaleString('hu-HU')} Ft kasszát!`;
+        soundEv(events, 'applause');
+      } else if (opt.effect === 'PROP_DIVIDEND') {
+        const cnt = st.spaces.filter(s => s.ownerId === unit.id).length;
+        const amt = Math.max(opt.min, cnt * opt.perProp);
+        unit.cash += amt;
+        summary = `🏦 ${unit.name} osztalékot kapott: +${amt.toLocaleString('hu-HU')} Ft!`;
+        soundEv(events, 'correct');
+      } else if (opt.effect === 'DICE_BONUS') {
+        const d = 1 + Math.floor(Math.random() * 6);
+        const amt = d * opt.mult;
+        unit.cash += amt;
+        st.lastDice = [d, d];
+        summary = `🎲 ${unit.name} ${d}-est dobott -> +${amt.toLocaleString('hu-HU')} Ft!`;
+        soundEv(events, 'applause');
+      } else if (opt.effect === 'POT_BOOST') {
+        unit.cash += opt.self;
+        st.freeParkingPot += opt.pot;
+        summary = `✨ ${unit.name} +${opt.self.toLocaleString('hu-HU')} Ft-ot kapott, a Parkolóba +${opt.pot.toLocaleString('hu-HU')} Ft került!`;
+        soundEv(events, 'correct');
+      }
+      st.lastActionSummary = summary;
+      this.addLog(st, summary);
+      st.message = summary;
+      st.phase = 'END_TURN';
+      return true;
+    }
+
+    if (st.phase === 'STATION_TRAVEL' && action.type === 'station_travel') {
+      st.stationChoices = [];
+      if (action.stay) {
+        st.lastActionSummary = `🚂 ${unit.name} maradt a jelenlegi pályaudvaron.`;
+        st.message = st.lastActionSummary;
+        st.phase = 'END_TURN';
+        return true;
+      }
+      const targetIdx = Number(action.targetIdx);
+      const target = st.spaces[targetIdx];
+      if (!target || target.type !== 'STATION' || targetIdx === unit.pos) return false;
+      const oldPos = unit.pos;
+      unit.pos = targetIdx;
+      if (unit.pos < oldPos) {
+        const goBonus = st.passGoBonus || 20000;
+        unit.cash += goBonus;
+        this.addLog(st, `🎉 ${unit.name} áthaladt a START-on (+${goBonus.toLocaleString('hu-HU')} Ft)!`);
+      }
+      st.lastActionSummary = `🚂 Expressz vonat: ${unit.name} átutazott ide -> ${target.name}!`;
+      this.addLog(st, st.lastActionSummary);
+      st.message = st.lastActionSummary;
+      if (!target.ownerId) {
+        st.phase = 'BUY_OR_AUCTION';
+      } else if (target.ownerId !== unit.id) {
+        this.resolveLanding(room, st, unit, events);
+      } else {
+        st.phase = 'END_TURN';
+      }
       return true;
     }
 
@@ -588,12 +820,54 @@ const monopoly = {
     if (st.phase === 'GAME_OVER') return false;
     if (now < (st.nextBotAt || 0)) return false;
 
-    const unit = st.units[st.turnIdx];
     const botOf = (uId) => Array.from(room.players.values()).find(p => p.isBot && p.teamId === uId);
+
+    // Bot responds to incoming trade offer
+    if (st.tradeOffer) {
+      const targetBot = botOf(st.tradeOffer.toId);
+      if (targetBot) {
+        st.nextBotAt = now + 1200;
+        const s1 = st.tradeOffer.offerSpaceIdx !== null ? st.spaces[st.tradeOffer.offerSpaceIdx] : null;
+        const s2 = st.spaces[st.tradeOffer.reqSpaceIdx];
+        const offerVal = (s1 ? (s1.price || 0) : 0) + (st.tradeOffer.offerCash || 0);
+        const targetVal = (s2?.price || 15000) * 1.12;
+        this.onAction(room, targetBot, { type: 'respond_trade', accept: offerVal >= targetVal }, events);
+        return true;
+      }
+    }
+
+    // Active bot bidding in live auctions
+    if (st.phase === 'AUCTION' && st.auction) {
+      const sp = st.spaces[st.auction.spaceIdx];
+      const maxWilling = Math.round((sp?.price || 15000) * 0.92);
+      const biddingBot = st.units
+        .filter(u => !u.bankrupt && u.id !== st.auction.highBidderId && u.cash >= st.auction.highBid + 2000 && st.auction.highBid + 2000 <= maxWilling)
+        .map(u => ({ u, p: botOf(u.id) }))
+        .find(x => x.p);
+      if (biddingBot) {
+        st.nextBotAt = now + 1400;
+        const inc = biddingBot.u.cash >= st.auction.highBid + 5000 && st.auction.highBid + 5000 <= maxWilling ? 5000 : 2000;
+        this.onAction(room, biddingBot.p, { type: 'auction_bid', inc }, events);
+        return true;
+      }
+      return false;
+    }
+
+    const unit = st.units[st.turnIdx];
     const bot = unit ? botOf(unit.id) : null;
     if (!bot) return false;
 
     st.nextBotAt = now + 1600;
+
+    if (st.phase === 'CARD_CHOICE' && st.pendingChoice) {
+      this.onAction(room, bot, { type: 'resolve_card_choice', choice: Math.random() < 0.5 ? 'A' : 'B' }, events);
+      return true;
+    }
+    if (st.phase === 'STATION_TRAVEL') {
+      const freeSt = (st.stationChoices || []).find(s => !s.ownerId);
+      this.onAction(room, bot, freeSt ? { type: 'station_travel', targetIdx: freeSt.index } : { type: 'station_travel', stay: true }, events);
+      return true;
+    }
 
     if (st.phase === 'ROLL') {
       if (unit.inJail && (unit.jailFreeCards > 0 || unit.cash >= 25000)) {
@@ -631,7 +905,7 @@ const monopoly = {
       return true;
     }
     if (st.phase === 'END_TURN') {
-      const buildTarget = st.spaces.find(s => s.ownerId === unit.id && s.type === 'PROPERTY' && !s.mortgaged && s.houses < 5 && this.hasFullGroup(st, unit.id, s.group) && unit.cash >= s.houseCost + 25000);
+      const buildTarget = st.spaces.find(s => this.canBuildOn(st, unit.id, s) && unit.cash >= s.houseCost + 18000);
       if (buildTarget) {
         this.onAction(room, bot, { type: 'build_house', spaceIdx: buildTarget.index }, events);
         return true;
@@ -667,8 +941,11 @@ const monopoly = {
       diceRollTs: st.diceRollTs,
       rolledDouble: st.rolledDouble,
       currentCard: st.currentCard,
+      pendingChoice: st.pendingChoice,
+      stationChoices: st.stationChoices,
       lastActionSummary: st.lastActionSummary,
       auction: st.auction,
+      tradeOffer: st.tradeOffer,
       log: st.log,
       message: st.message
     };
@@ -679,7 +956,7 @@ const monopoly = {
     const myUnit = st.units.find(u => u.id === player.teamId);
     const isMyTurn = st.units[st.turnIdx]?.id === player.teamId;
     const myProps = st.spaces.filter(s => s.ownerId === player.teamId);
-    const buildable = myProps.filter(s => s.type === 'PROPERTY' && !s.mortgaged && s.houses < 5 && this.hasFullGroup(st, player.teamId, s.group));
+    const buildable = myProps.filter(s => this.canBuildOn(st, player.teamId, s));
     const sellable = myProps.filter(s => s.houses > 0);
     const mortgageable = myProps.filter(s => s.houses === 0 && !s.mortgaged);
     const unmortgageable = myProps.filter(s => s.mortgaged);
@@ -694,7 +971,7 @@ const monopoly = {
       sellable,
       mortgageable,
       unmortgageable,
-      tradeOffer: st.tradeOffer?.toId === player.teamId ? st.tradeOffer : null
+      tradeOffer: st.tradeOffer && (st.tradeOffer.toId === player.teamId || st.tradeOffer.fromId === player.teamId) ? st.tradeOffer : null
     };
   }
 };
@@ -1492,9 +1769,18 @@ const poker = {
     if (active.length === 1) {
       active[0].chips += st.pot;
       st.phase = 'SHOWDOWN';
-      st.showdownInfo = { winnerName: active[0].name, handName: 'Mindenki dobott', pot: st.pot };
+      st.showdownInfo = {
+        winnerId: active[0].id,
+        winnerName: active[0].name,
+        handName: 'Mindenki dobott',
+        pot: st.pot,
+        winnerHand: active[0].hand,
+        community: st.community.slice(),
+        participants: [],
+        ts: Date.now()
+      };
       st.message = `🏆 ${active[0].name} vitte a kasszát (${st.pot.toLocaleString('hu-HU')} zseton)!`;
-      st.nextHandAt = Date.now() + 3500;
+      st.nextHandAt = Date.now() + 4200;
       soundEv(events, 'applause');
       return true;
     }
@@ -1535,20 +1821,33 @@ const poker = {
     } else {
       // Showdown
       const active = st.seats.filter(s => !s.folded);
-      let bestSeat = active[0];
-      let bestEval = eval7([...active[0].hand, ...st.community]);
-      for (let i = 1; i < active.length; i++) {
-        const ev = eval7([...active[i].hand, ...st.community]);
-        if (cmpScore(ev.score, bestEval.score) > 0) {
-          bestEval = ev;
-          bestSeat = active[i];
+      const evals = active.map(s => ({ seat: s, ev: eval7([...s.hand, ...st.community]) }));
+      let best = evals[0];
+      for (let i = 1; i < evals.length; i++) {
+        if (cmpScore(evals[i].ev.score, best.ev.score) > 0) {
+          best = evals[i];
         }
       }
-      bestSeat.chips += st.pot;
+      best.seat.chips += st.pot;
       st.phase = 'SHOWDOWN';
-      st.showdownInfo = { winnerName: bestSeat.name, handName: bestEval.name, pot: st.pot };
-      st.nextHandAt = Date.now() + 4500;
-      st.message = `🏆 ${bestSeat.name} nyert (${bestEval.name}) — ${st.pot.toLocaleString('hu-HU')} zseton!`;
+      st.showdownInfo = {
+        winnerId: best.seat.id,
+        winnerName: best.seat.name,
+        handName: best.ev.name,
+        pot: st.pot,
+        winnerHand: best.seat.hand,
+        community: st.community.slice(),
+        participants: evals.map(x => ({
+          id: x.seat.id,
+          name: x.seat.name,
+          hand: x.seat.hand,
+          handName: x.ev.name,
+          isWinner: x.seat.id === best.seat.id
+        })),
+        ts: Date.now()
+      };
+      st.nextHandAt = Date.now() + 6500;
+      st.message = `🏆 ${best.seat.name} nyert (${best.ev.name}) — ${st.pot.toLocaleString('hu-HU')} zseton!`;
       soundEv(events, 'applause');
       return;
     }

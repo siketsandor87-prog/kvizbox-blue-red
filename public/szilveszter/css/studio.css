@@ -638,27 +638,27 @@ h1, h2, h3, .font-display { font-family: 'Montserrat', sans-serif; }
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
-  gap: 4px;
+  gap: 3px;
   width: 100%;
   height: 100%;
-  max-width: 780px;
+  max-width: 790px;
   max-height: 760px;
   margin: 0 auto;
-  background: linear-gradient(145deg, #1b4332, #071912);
+  background: linear-gradient(145deg, #5c2808, #2b1103);
   padding: 8px;
   border-radius: 16px;
-  border: 4px solid #F59E0B;
+  border: 4px solid #f59e0b;
   position: relative;
   transform-style: preserve-3d;
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s ease;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78), inset 0 0 0 2px rgba(253, 224, 71, 0.35);
 }
 .mono-board.is-3d {
-  transform: rotateX(20deg) scale(0.97);
+  transform: rotateX(18deg) scale(0.97);
   box-shadow:
-    0 14px 0 #78350f,
-    0 20px 0 #451a03,
-    0 36px 65px rgba(0, 0, 0, 0.9);
+    0 12px 0 #78350f,
+    0 18px 0 #451a03,
+    0 34px 60px rgba(0, 0, 0, 0.88);
 }
 .mono-hud-overlay {
   position: absolute;
@@ -669,7 +669,7 @@ h1, h2, h3, .font-display { font-family: 'Montserrat', sans-serif; }
   justify-content: center;
   pointer-events: none;
   z-index: 40;
-  padding: 13%;
+  padding: 13.5%;
 }
 .mono-hud-inner {
   pointer-events: auto;
@@ -677,48 +677,72 @@ h1, h2, h3, .font-display { font-family: 'Montserrat', sans-serif; }
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  max-width: 430px;
+  max-width: 440px;
   width: 100%;
   max-height: 100%;
   overflow-y: auto;
   padding: 6px;
 }
 .mono-cell {
-  background: linear-gradient(180deg, #1b3b2c, #0f241b);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 7px;
-  padding: 3px 4px;
+  background: linear-gradient(180deg, #ffffff, #f3efe4);
+  border: 1.5px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 2px 3px 3px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   font-size: 0.62rem;
+  color: #0f172a;
   overflow: hidden;
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 5px rgba(0, 0, 0, 0.35);
 }
 .mono-cell:hover {
-  transform: translateZ(8px);
-  box-shadow: 0 8px 18px rgba(56, 189, 248, 0.35);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(56, 189, 248, 0.45);
+  z-index: 5;
+}
+.mono-cell.is-corner {
+  background: linear-gradient(145deg, #fef3c7, #fde68a);
+  border-color: #d97706;
+}
+.mono-cell.is-active-tile {
+  box-shadow: 0 0 0 2.5px #facc15, 0 0 16px rgba(250, 204, 21, 0.65);
+  z-index: 4;
 }
 .mono-center {
   grid-column: 2 / 8;
   grid-row: 2 / 8;
   background:
-    radial-gradient(circle at 50% 42%, rgba(22, 101, 52, 0.72), rgba(7, 25, 18, 0.94)),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0 10px, transparent 10px 20px);
-  border-radius: 12px;
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  padding: 10px;
+    radial-gradient(circle at 50% 45%, #e2f1de, #c4dfc0),
+    repeating-linear-gradient(45deg, rgba(15, 23, 42, 0.02) 0 10px, transparent 10px 20px);
+  border-radius: 10px;
+  border: 2px solid #92400e;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 8px;
   text-align: center;
   position: relative;
-  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 0 28px rgba(20, 83, 45, 0.22);
+}
+.mono-logo-crest {
+  font-family: Montserrat, sans-serif;
+  font-weight: 900;
+  font-size: clamp(1rem, 2.2vw, 1.55rem);
+  letter-spacing: 3px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  border: 2.5px solid #fde047;
+  padding: 4px 16px;
+  border-radius: 8px;
+  transform: rotate(-6deg);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  user-select: none;
 }
 .mono-deck-3d {
   padding: 5px 10px;
@@ -733,13 +757,44 @@ h1, h2, h3, .font-display { font-family: 'Montserrat', sans-serif; }
 .mono-deck-chance {
   background: linear-gradient(135deg, #f97316, #c2410c);
   border: 1px solid #fed7aa;
-  box-shadow: 0 3px 0 #7c2d12, 0 6px 0 #431407, 0 10px 14px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 3px 0 #7c2d12, 0 6px 0 #431407, 0 10px 14px rgba(0, 0, 0, 0.45);
 }
 .mono-deck-comm {
   background: linear-gradient(135deg, #0284c7, #1d4ed8);
   border: 1px solid #bae6fd;
   transform: rotate(4deg);
-  box-shadow: 0 3px 0 #1e3a8a, 0 6px 0 #172554, 0 10px 14px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 3px 0 #1e3a8a, 0 6px 0 #172554, 0 10px 14px rgba(0, 0, 0, 0.45);
+}
+.mono-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 2px;
+}
+.mono-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+.mono-choice-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 2px solid rgba(251, 191, 36, 0.55);
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.mono-choice-btn:hover {
+  transform: translateY(-2px);
+  border-color: #fde047;
 }
 
 /* 3D Standing Pawns Layer */
@@ -757,7 +812,7 @@ h1, h2, h3, .font-display { font-family: 'Montserrat', sans-serif; }
 }
 .mono-pawn-3d {
   position: absolute;
-  transform: translate(-50%, -72%) rotateX(-22deg);
+  transform: translate(-50%, -68%) rotateX(-18deg);
   transform-origin: center bottom;
   transition: left 0.14s ease-out, top 0.14s ease-out;
   display: flex;
@@ -766,32 +821,32 @@ h1, h2, h3, .font-display { font-family: 'Montserrat', sans-serif; }
   z-index: 2;
 }
 .mono-board:not(.is-3d) .mono-pawn-3d {
-  transform: translate(-50%, -58%);
+  transform: translate(-50%, -56%);
 }
 .mono-pawn-3d.is-active {
   z-index: 6;
 }
 .mono-pawn-fig {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.95rem;
-  border: 2px solid #fff;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 7px 14px rgba(0, 0, 0, 0.75);
+  font-size: 1.05rem;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 8px 16px rgba(0, 0, 0, 0.7);
 }
 .mono-pawn-3d.is-active .mono-pawn-fig {
-  border-color: #FDE047;
-  box-shadow: 0 0 16px #FDE047, 0 4px 0 rgba(0, 0, 0, 0.5), 0 8px 16px rgba(0, 0, 0, 0.85);
+  border-color: #fde047;
+  box-shadow: 0 0 18px #fde047, 0 4px 0 rgba(0, 0, 0, 0.5), 0 8px 16px rgba(0, 0, 0, 0.85);
 }
 .mono-pawn-base {
-  width: 22px;
+  width: 24px;
   height: 7px;
   border-radius: 50%;
   margin-top: -3px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.75), rgba(15, 23, 42, 0.95));
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85), rgba(15, 23, 42, 0.95));
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
 }
 @keyframes pawnHop {
@@ -820,6 +875,40 @@ h1, h2, h3, .font-display { font-family: 'Montserrat', sans-serif; }
   pointer-events: none;
   animation: monoCashFloat 1.7s ease-out forwards;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+/* Poker Showdown Celebration Animations */
+@keyframes pokerShowdownPop {
+  0% { opacity: 0; transform: scale(0.72) translateY(16px); }
+  65% { opacity: 1; transform: scale(1.04) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes pokerGoldPulse {
+  0%, 100% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), 0 14px 36px rgba(0, 0, 0, 0.8); }
+  50% { box-shadow: 0 0 34px rgba(250, 204, 21, 0.95), 0 14px 40px rgba(0, 0, 0, 0.85); }
+}
+@keyframes pokerCardDealIn {
+  0% { opacity: 0; transform: translateY(-18px) rotateY(75deg) scale(0.8); }
+  100% { opacity: 1; transform: translateY(0) rotateY(0deg) scale(1); }
+}
+.poker-showdown-card {
+  animation: pokerShowdownPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards, pokerGoldPulse 1.6s ease-in-out infinite;
+  border: 2.5px solid #FBBF24;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.96));
+  border-radius: 16px;
+  padding: 12px 18px;
+  text-align: center;
+  max-width: 460px;
+  width: 96%;
+  z-index: 20;
+}
+.poker-showdown-card-deal {
+  animation: pokerCardDealIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.poker-win-seat {
+  border-color: #FBBF24 !important;
+  background: rgba(120, 53, 15, 0.92) !important;
+  animation: pokerGoldPulse 1.3s ease-in-out infinite;
 }
 
 /* Real 6-Faced 3D Dice */

@@ -683,6 +683,9 @@ function renderSzerencsekerekCtrl(el, state, { emit }) {
 // ============================================================================
 // 4. ÁLL AZ ALKU RENDERER
 // ============================================================================
+let lastAlkuPopupTs = null;
+let alkuPopupTimer = null;
+
 function renderAlkuStage(el, state, compact, { emit } = {}) {
   const g = state.game;
   const half = Math.ceil(g.amounts.length / 2);
@@ -711,11 +714,13 @@ function renderAlkuStage(el, state, compact, { emit } = {}) {
         </div>` : ''}
       </div>` : '';
 
-  const openedPopup = (g.lastOpenedCase && Date.now() - g.lastOpenedCase.ts < 2800 && g.phase !== 'BANKER_CALL')
-    ? `<div class="stage-modal-backdrop" style="pointer-events:none;">
-        <div class="stage-modal-card" style="max-width:340px;text-align:center;border-color:${g.lastOpenedCase.amount >= 1000000 ? '#EF4444' : '#22C55E'};">
-          <div style="font-size:0.9rem;color:#94A3B8;font-weight:800;">💼 #${g.lastOpenedCase.num} TÁSKA TARTALMA</div>
-          <div style="font-family:Montserrat;font-weight:900;font-size:2rem;color:${g.lastOpenedCase.amount >= 1000000 ? '#EF4444' : '#22C55E'};">${fmtFt(g.lastOpenedCase.amount)}</div>
+  const showToast = Boolean(g.lastOpenedCase && g.lastOpenedCase.ts !== lastAlkuPopupTs && g.phase !== 'BANKER_CALL');
+  const openedPopup = showToast
+    ? `<div id="alku-reveal-toast" style="position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:35;pointer-events:auto;">
+        <div class="stage-modal-card" style="padding:10px 18px;min-width:230px;max-width:340px;text-align:center;border-color:${g.lastOpenedCase.amount >= 1000000 ? '#EF4444' : '#22C55E'};box-shadow:0 12px 30px rgba(0,0,0,0.75);position:relative;">
+          <button type="button" id="alku-toast-close" aria-label="Bezárás" style="position:absolute;top:6px;right:8px;background:rgba(255,255,255,0.12);border:none;color:#E2E8F0;border-radius:999px;width:22px;height:22px;cursor:pointer;font-weight:900;font-size:0.75rem;line-height:22px;">✕</button>
+          <div style="font-size:0.8rem;color:#94A3B8;font-weight:800;padding-right:18px;">💼 #${g.lastOpenedCase.num} TÁSKA TARTALMA</div>
+          <div style="font-family:Montserrat;font-weight:900;font-size:1.65rem;color:${g.lastOpenedCase.amount >= 1000000 ? '#EF4444' : '#22C55E'};margin-top:2px;">${fmtFt(g.lastOpenedCase.amount)}</div>
         </div>
       </div>` : '';
 
@@ -739,6 +744,17 @@ function renderAlkuStage(el, state, compact, { emit } = {}) {
     });
     el.querySelector('#alku-st-yes')?.addEventListener('click', () => emit('game_action', { type: 'banker_decision', accept: true }));
     el.querySelector('#alku-st-no')?.addEventListener('click', () => emit('game_action', { type: 'banker_decision', accept: false }));
+  }
+
+  if (showToast && g.lastOpenedCase) {
+    const shownTs = g.lastOpenedCase.ts;
+    const dismiss = () => {
+      lastAlkuPopupTs = shownTs;
+      el.querySelector('#alku-reveal-toast')?.remove();
+    };
+    el.querySelector('#alku-toast-close')?.addEventListener('click', dismiss);
+    clearTimeout(alkuPopupTimer);
+    alkuPopupTimer = setTimeout(dismiss, 2200);
   }
 }
 
@@ -785,13 +801,105 @@ function renderAlkuCtrl(el, state, { emit }) {
 }
 
 // ============================================================================
-// 5. MARADJ TALPON! RENDERER (CIRCULAR RADIAL ARENA)
+// 5. MARADJ TALPON! RENDERER (CIRCULAR RADIAL ARENA + TAP LETTER PICKER)
 // ============================================================================
+let mtPickerKey = '';
+let mtPicked = [];
+let mtLastWrongMsg = '';
+
+function syncMaradjPickerState(g) {
+  const key = g.puzzle?.puzzleKey || `${g.puzzle?.minta || ''}:${g.puzzle?.meghatarozas || ''}`;
+  if (key !== mtPickerKey) {
+    mtPickerKey = key;
+    mtPicked = [];
+    mtLastWrongMsg = '';
+  }
+  if (g.message && g.message.startsWith('Nem jó!') && g.message !== mtLastWrongMsg) {
+    mtLastWrongMsg = g.message;
+    mtPicked = [];
+  }
+}
+
+function renderMaradjWordPicker(g, p, compact) {
+  const minta = String(g.puzzle?.minta || '');
+  const bank = g.puzzle?.letterBank || [];
+  const usedBankIdxs = new Set(mtPicked.map(x => x.bankIdx));
+  let blankCursor = 0;
+
+  const wordTilesHtml = Array.from(minta).map(ch => {
+    if (ch === ' ') return `<span style="width:12px;display:inline-block;"></span>`;
+    if (ch === '_') {
+      const slotIdx = blankCursor++;
+      const picked = mtPicked[slotIdx];
+      const isNext = slotIdx === mtPicked.length;
+      return `<button type="button" class="mt-slot-tile" data-slot="${slotIdx}" ${!picked ? 'disabled' : ''} style="min-width:${compact ? '30px' : '40px'};height:${compact ? '36px' : '46px'};border-radius:10px;border:2px solid ${isNext ? '#38BDF8' : (picked ? '#22C55E' : 'rgba(56,189,248,0.45)')};background:${picked ? 'rgba(34,197,94,0.25)' : 'rgba(15,23,42,0.92)'};color:#FFFFFF;font-family:Montserrat;font-weight:900;font-size:${compact ? '1.05rem' : '1.35rem'};cursor:${picked ? 'pointer' : 'default'};box-shadow:${isNext ? '0 0 12px rgba(56,189,248,0.55)' : 'none'};">${picked ? esc(picked.char) : '_'}</button>`;
+    }
+    return `<span style="min-width:${compact ? '28px' : '38px'};height:${compact ? '36px' : '46px'};display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:2px solid rgba(251,191,36,0.55);background:rgba(245,158,11,0.18);color:#FBBF24;font-family:Montserrat;font-weight:900;font-size:${compact ? '1.05rem' : '1.35rem'};">${esc(ch)}</span>`;
+  }).join('');
+
+  const bankHtml = bank.map((ch, idx) => {
+    const used = usedBankIdxs.has(idx);
+    return `<button type="button" class="btn mt-bank-btn" data-bidx="${idx}" data-char="${esc(ch)}" ${used ? 'disabled' : ''} style="min-width:${compact ? '40px' : '48px'};height:${compact ? '40px' : '46px'};padding:0 10px;font-family:Montserrat;font-weight:900;font-size:1.1rem;background:${used ? 'rgba(15,23,42,0.35)' : 'linear-gradient(145deg,#0284c7,#1d4ed8)'};border:2px solid ${used ? 'rgba(255,255,255,0.1)' : '#7DD3FC'};opacity:${used ? 0.28 : 1};">${esc(ch)}</button>`;
+  }).join('');
+
+  return `<div style="display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;">
+    <div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;">${wordTilesHtml}</div>
+    <div style="font-size:0.74rem;color:#94A3B8;font-weight:700;">Koppints a hiányzó betűkre! (${mtPicked.length}/${g.puzzle?.missingCount || blankCursor})</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;">${bankHtml}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+      <button type="button" class="btn btn-sm mt-bksp" ${mtPicked.length === 0 ? 'disabled' : ''}>⌫ Törlés</button>
+      <button type="button" class="btn btn-sm mt-clr" ${mtPicked.length === 0 ? 'disabled' : ''}>🔄 Újra</button>
+      ${p.isLeader && p.passesLeft > 0 ? `<button type="button" class="btn btn-gold btn-sm mt-pass-btn">⏭️ PASSZ (${p.passesLeft})</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function bindMaradjWordPicker(el, state, emit, rerender) {
+  const g = state.game;
+  const missingCount = g.puzzle?.missingCount || Array.from(String(g.puzzle?.minta || '')).filter(c => c === '_').length;
+
+  el.querySelectorAll('.mt-bank-btn').forEach(b => b.onclick = () => {
+    const bankIdx = Number(b.dataset.bidx);
+    const char = b.dataset.char || '';
+    if (mtPicked.some(x => x.bankIdx === bankIdx) || mtPicked.length >= missingCount) return;
+    vibrate(25);
+    mtPicked.push({ bankIdx, char });
+    rerender();
+    if (mtPicked.length === missingCount && missingCount > 0) {
+      const guess = mtPicked.map(x => x.char).join('');
+      setTimeout(() => emit('game_action', { type: 'submit_word', word: guess }), 120);
+    }
+  });
+
+  el.querySelectorAll('.mt-slot-tile').forEach(b => b.onclick = () => {
+    const slot = Number(b.dataset.slot);
+    if (slot >= 0 && slot < mtPicked.length) {
+      mtPicked.splice(slot, 1);
+      rerender();
+    }
+  });
+
+  el.querySelector('.mt-bksp')?.addEventListener('click', () => {
+    if (mtPicked.length > 0) {
+      mtPicked.pop();
+      rerender();
+    }
+  });
+
+  el.querySelector('.mt-clr')?.addEventListener('click', () => {
+    mtPicked = [];
+    rerender();
+  });
+
+  el.querySelector('.mt-pass-btn')?.addEventListener('click', () => emit('game_action', { type: 'pass_word' }));
+}
+
 function renderMaradjTalponStage(el, state, compact, { emit } = {}) {
   const g = state.game;
   const p = state.privateState || {};
+  syncMaradjPickerState(g);
   const rem = g.deadline ? Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000)) : 0;
-  const maxMs = g.turnMs || 20000;
+  const maxMs = g.turnMs || 25000;
   const pct = g.deadline ? Math.max(0, Math.min(100, Math.round(((g.deadline - Date.now()) / maxMs) * 100))) : 0;
   const leader = g.ring.find(x => x.id === g.leaderId);
   const challengers = g.ring.filter(x => x.id !== g.leaderId);
@@ -817,14 +925,11 @@ function renderMaradjTalponStage(el, state, compact, { emit } = {}) {
       </div>
       ${g.phase === 'DUEL' ? `<div class="countdown-bar-track"><div class="countdown-bar-fill ${rem <= 5 ? 'urgent' : ''}" data-live-bar data-max-ms="${maxMs}" style="width:${pct}%;"></div></div>` : ''}
 
-      ${g.puzzle && g.phase === 'DUEL' ? `<div class="glass-panel" style="padding:10px 18px;text-align:center;border-color:#06B6D4;display:flex;flex-direction:column;gap:8px;">
+      ${g.puzzle && g.phase === 'DUEL' ? `<div class="glass-panel" style="padding:10px 16px;text-align:center;border-color:#06B6D4;display:flex;flex-direction:column;gap:8px;">
         <div style="font-size:0.95rem;color:#7DD3FC;font-weight:700;">${esc(g.puzzle.meghatarozas)}</div>
-        <div style="font-family:Montserrat;font-weight:900;font-size:${compact ? '1.25rem' : 'clamp(1.5rem, 2.8vw, 2.4rem)'};letter-spacing:6px;color:#FBBF24;">${esc(g.puzzle.minta)}</div>
-        ${emit && p.isActiveTurn ? `<div style="display:flex;gap:8px;max-width:520px;margin:0 auto;width:100%;">
-          <input id="mt-st-word" class="btn" style="flex:1;background:#0F172A;text-align:left;" placeholder="Teljes szó vagy hiányzó betűk..." autocomplete="off" />
-          <button type="button" id="mt-st-send" class="btn btn-green">KÜLDÉS</button>
-          ${p.isLeader && p.passesLeft > 0 ? `<button type="button" id="mt-st-pass" class="btn btn-gold btn-sm">⏭️ PASSZ (${p.passesLeft})</button>` : ''}
-        </div>` : ''}
+        ${emit && p.isActiveTurn
+          ? renderMaradjWordPicker(g, p, compact)
+          : `<div style="font-family:Montserrat;font-weight:900;font-size:${compact ? '1.25rem' : 'clamp(1.5rem, 2.8vw, 2.4rem)'};letter-spacing:6px;color:#FBBF24;">${esc(g.puzzle.minta)}</div>`}
       </div>` : ''}
 
       ${g.phase === 'DROP_ANIM' && g.revealedWord ? `<div class="glass-panel card-flip-in" style="padding:12px 18px;text-align:center;border:2px solid #EF4444;background:rgba(127,29,29,0.85);">
@@ -845,20 +950,16 @@ function renderMaradjTalponStage(el, state, compact, { emit } = {}) {
     if (g.phase === 'PICK_CHALLENGER') {
       el.querySelectorAll('.mt-stage-pick').forEach(b => b.onclick = () => emit('game_action', { type: 'pick_challenger', targetId: b.dataset.id }));
     }
-    const wordIn = el.querySelector('#mt-st-word');
-    const sendBtn = el.querySelector('#mt-st-send');
-    if (wordIn && sendBtn) {
-      const sub = () => { const w = wordIn.value.trim(); if (w) emit('game_action', { type: 'submit_word', word: w }); };
-      sendBtn.onclick = sub;
-      wordIn.onkeydown = (e) => { if (e.key === 'Enter') sub(); };
+    if (g.phase === 'DUEL' && p.isActiveTurn) {
+      bindMaradjWordPicker(el, state, emit, () => renderMaradjTalponStage(el, state, compact, { emit }));
     }
-    el.querySelector('#mt-st-pass')?.addEventListener('click', () => emit('game_action', { type: 'pass_word' }));
   }
 }
 
 function renderMaradjTalponCtrl(el, state, { emit }) {
   const g = state.game;
   const p = state.privateState || {};
+  syncMaradjPickerState(g);
 
   if (g.phase === 'PICK_CHALLENGER' && p.isLeader) {
     el.innerHTML = `<div style="font-weight:800;color:#FBBF24;">Válassz kihívót a körből!</div>
@@ -870,18 +971,9 @@ function renderMaradjTalponCtrl(el, state, { emit }) {
   }
 
   if (g.phase === 'DUEL' && p.isActiveTurn) {
-    el.innerHTML = `<div style="font-weight:800;color:#38BDF8;">${esc(g.puzzle?.meghatarozas)}</div>
-      <div style="font-family:Montserrat;font-weight:900;font-size:1.3rem;letter-spacing:3px;color:#FBBF24;">${esc(g.puzzle?.minta)}</div>
-      <div style="display:flex;gap:8px;">
-        <input id="mt-word" class="btn" style="flex:1;background:#0F172A;text-align:left;" placeholder="Teljes szó vagy hiányzó betűk..." autocomplete="off" />
-        <button id="mt-send" class="btn btn-green">KÜLDÉS</button>
-      </div>
-      ${p.isLeader && p.passesLeft > 0 ? `<button id="mt-pass" class="btn btn-gold btn-sm">⏭️ PASSZ (${p.passesLeft} maradt)</button>` : ''}`;
-    el.querySelector('#mt-send').onclick = () => {
-      const w = el.querySelector('#mt-word').value.trim();
-      if (w) emit('game_action', { type: 'submit_word', word: w });
-    };
-    el.querySelector('#mt-pass')?.addEventListener('click', () => emit('game_action', { type: 'pass_word' }));
+    el.innerHTML = `<div style="font-weight:800;color:#38BDF8;text-align:center;">${esc(g.puzzle?.meghatarozas)}</div>
+      ${renderMaradjWordPicker(g, p, true)}`;
+    bindMaradjWordPicker(el, state, emit, () => renderMaradjTalponCtrl(el, state, { emit }));
     return;
   }
 

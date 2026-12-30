@@ -1541,7 +1541,7 @@ const maradj_talpon = {
       challengerId: null,
       ring,
       passesLeft: Number(options.passes) || 2,
-      turnMs: (Number(options.turnSec) || 20) * 1000,
+      turnMs: (Number(options.turnSec) || 25) * 1000,
       extraHints: Number(options.extraHints) || 0,
       activeTurnId: leader.id,
       puzzle: null,
@@ -1570,20 +1570,43 @@ const maradj_talpon = {
     return { ...puzzle, minta: pat.join('') };
   },
 
+  preparePuzzle(rawPuzzle, extraHints) {
+    const pz = this.applyExtraHints(rawPuzzle, extraHints);
+    if (!pz) return null;
+    const patChars = Array.from(String(pz.minta || '').replace(/\s+/g, ''));
+    const wordChars = Array.from(String(pz.szo || '').replace(/\s+/g, '').toUpperCase());
+    const missing = [];
+    for (let i = 0; i < patChars.length && i < wordChars.length; i++) {
+      if (patChars[i] === '_') missing.push(wordChars[i]);
+    }
+    const abc = 'AÁEÉIÍOÓÖŐUÚÜŰBCDFGHJKLMNPRSTVZ';
+    const targetLen = Math.max(10, missing.length + 6);
+    const bank = [...missing];
+    while (bank.length < targetLen) {
+      bank.push(abc[Math.floor(Math.random() * abc.length)]);
+    }
+    return {
+      ...pz,
+      letterBank: shuffleArray(bank),
+      missingCount: missing.length,
+      puzzleKey: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+    };
+  },
+
   onSkipQuestion(room) {
     const st = room.gameState;
     if (st.phase === 'DUEL') {
-      st.puzzle = this.applyExtraHints(room.pools.draw('mt', datasets.maradjTalpon), st.extraHints);
-      st.deadline = Date.now() + (st.turnMs || 20000);
+      st.puzzle = this.preparePuzzle(room.pools.draw('mt', datasets.maradjTalpon), st.extraHints);
+      st.deadline = Date.now() + (st.turnMs || 25000);
     }
   },
 
   startDuelWord(room, st, playerId) {
     st.activeTurnId = playerId;
-    st.puzzle = this.applyExtraHints(room.pools.draw('mt', datasets.maradjTalpon), st.extraHints);
-    st.deadline = Date.now() + (st.turnMs || 20000);
+    st.puzzle = this.preparePuzzle(room.pools.draw('mt', datasets.maradjTalpon), st.extraHints);
+    st.deadline = Date.now() + (st.turnMs || 25000);
     const p = st.ring.find(x => x.id === playerId);
-    st.message = `${p?.name || 'Játékos'} válaszol (${Math.round((st.turnMs || 20000) / 1000)} mp)!`;
+    st.message = `${p?.name || 'Játékos'} válaszol (${Math.round((st.turnMs || 25000) / 1000)} mp)!`;
   },
 
   checkAnswer(puzzle, input) {
@@ -1756,7 +1779,13 @@ const maradj_talpon = {
       activeTurnId: st.activeTurnId,
       ring: st.ring,
       passesLeft: st.passesLeft,
-      puzzle: st.puzzle ? { meghatarozas: st.puzzle.meghatarozas, minta: st.puzzle.minta } : null,
+      puzzle: st.puzzle ? {
+        meghatarozas: st.puzzle.meghatarozas,
+        minta: st.puzzle.minta,
+        letterBank: st.puzzle.letterBank || [],
+        missingCount: st.puzzle.missingCount || 0,
+        puzzleKey: st.puzzle.puzzleKey || ''
+      } : null,
       revealedWord: st.phase === 'DROP_ANIM' ? (st.puzzle?.szo || null) : null,
       lastSolvedWord: st.lastSolvedWord || null,
       deadline: st.deadline,
