@@ -3,12 +3,22 @@ import { esc, vibrate } from './fx.js';
 let ezHelpOpen = false;
 let ezPortfolioOpen = false;
 let ezHoveredTileId = null;
-let ezTerrainCache = null;
 const ezAnimPos = {};
 let ezRafId = null;
 
-const MW = 1280;
-const MH = 680;
+const MW = 1600;
+const MH = 760;
+
+let ezBoardImg = null;
+let ezBoardImgReady = false;
+function getBoardImage() {
+  if (!ezBoardImg) {
+    ezBoardImg = new Image();
+    ezBoardImg.onload = () => { ezBoardImgReady = true; };
+    ezBoardImg.src = '/szilveszter/assets/ezust_to_board.jpg';
+  }
+  return ezBoardImg;
+}
 
 const KIND_CARD_STYLE = {
   hunt: {
@@ -56,429 +66,50 @@ function sepiaArtSvg(art) {
   return `<svg viewBox="0 0 80 68" style="width:76px;height:62px;display:block;margin:0 auto;">${paths[art] || paths.camp}</svg>`;
 }
 
-function drawPine(ctx, x, y, s = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  ctx.fillStyle = '#4a2e14';
-  ctx.fillRect(-2, 0, 4, 6);
-  ctx.fillStyle = '#2d5a27';
-  for (let k = 0; k < 3; k++) {
-    ctx.beginPath();
-    ctx.moveTo(0, -17 + k * 4);
-    ctx.lineTo(-8 - k * 2, -4 + k * 3);
-    ctx.lineTo(8 + k * 2, -4 + k * 3);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawCactus(ctx, x, y, s = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  ctx.strokeStyle = '#3f6212';
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, 0); ctx.lineTo(0, -18);
-  ctx.moveTo(0, -8); ctx.lineTo(-6, -8); ctx.lineTo(-6, -14);
-  ctx.moveTo(0, -11); ctx.lineTo(6, -11); ctx.lineTo(6, -16);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawHouse(ctx, x, y, w, h, roofColor = '#b91c1c', wallColor = '#f5e6c8') {
-  ctx.save();
-  ctx.fillStyle = wallColor;
-  ctx.strokeStyle = '#451a03';
-  ctx.lineWidth = 1.4;
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeRect(x, y, w, h);
-  ctx.fillStyle = roofColor;
-  ctx.beginPath();
-  ctx.moveTo(x - 3, y);
-  ctx.lineTo(x + w / 2, y - h * 0.65);
-  ctx.lineTo(x + w + 3, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawSteamboat(ctx, x, y, flip = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(flip, 1);
-  // Hull
-  ctx.fillStyle = '#f8fafc';
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(-28, 0); ctx.lineTo(30, 0); ctx.lineTo(22, 11); ctx.lineTo(-24, 11); ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  // Cabin decks
-  ctx.fillStyle = '#e2e8f0';
-  ctx.fillRect(-16, -9, 32, 9);
-  ctx.strokeRect(-16, -9, 32, 9);
-  ctx.fillRect(-10, -16, 20, 7);
-  ctx.strokeRect(-10, -16, 20, 7);
-  // Paddle wheel
-  ctx.fillStyle = '#dc2626';
-  ctx.beginPath(); ctx.arc(-20, 4, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // Smokestacks
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(4, -27, 4, 11);
-  ctx.fillRect(11, -27, 4, 11);
-  ctx.restore();
-}
-
-function drawMountain(ctx, x, y, w, h) {
-  ctx.fillStyle = '#8b7355';
-  ctx.beginPath();
-  ctx.moveTo(x, y - h); ctx.lineTo(x - w * 0.5, y); ctx.lineTo(x, y); ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#5c4936';
-  ctx.beginPath();
-  ctx.moveTo(x, y - h); ctx.lineTo(x + w * 0.5, y); ctx.lineTo(x, y); ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#f8fafc';
-  ctx.beginPath();
-  ctx.moveTo(x, y - h);
-  ctx.lineTo(x - w * 0.18, y - h * 0.64);
-  ctx.lineTo(x - w * 0.04, y - h * 0.72);
-  ctx.lineTo(x + w * 0.06, y - h * 0.62);
-  ctx.lineTo(x + w * 0.18, y - h * 0.66);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawMesa(ctx, x, y, w, h) {
-  ctx.fillStyle = '#9a3412';
-  ctx.beginPath();
-  ctx.moveTo(x - w * 0.5, y); ctx.lineTo(x - w * 0.34, y - h); ctx.lineTo(x + w * 0.34, y - h); ctx.lineTo(x + w * 0.5, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#ea580c';
-  ctx.fillRect(x - w * 0.34, y - h, w * 0.68, 7);
-}
-
-function buildTerrainCache(tiles) {
-  const c = document.createElement('canvas');
-  c.width = MW;
-  c.height = MH;
-  const ctx = c.getContext('2d');
-
-  // 1. Warm western parchment ground
-  const bg = ctx.createRadialGradient(MW * 0.5, MH * 0.45, 80, MW * 0.5, MH * 0.5, MW * 0.7);
-  bg.addColorStop(0, '#ead49d');
-  bg.addColorStop(0.6, '#d9b574');
-  bg.addColorStop(1, '#b88948');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, MW, MH);
-
-  // Rolling green plains
-  ctx.fillStyle = 'rgba(101, 134, 62, 0.38)';
-  ctx.beginPath();
-  ctx.ellipse(420, 220, 290, 120, -0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(860, 240, 210, 130, 0.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 2. Winding Mississippi & Missouri Rivers (right & center-top)
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#3b82b6';
-  ctx.lineWidth = 44;
-  ctx.beginPath();
-  ctx.moveTo(1230, 620);
-  ctx.bezierCurveTo(1080, 500, 1140, 320, 1080, 175);
-  ctx.bezierCurveTo(1020, 95, 840, 80, 690, 120);
-  ctx.stroke();
-
-  ctx.strokeStyle = '#7cc4ea';
-  ctx.lineWidth = 24;
-  ctx.beginPath();
-  ctx.moveTo(1230, 620);
-  ctx.bezierCurveTo(1080, 500, 1140, 320, 1080, 175);
-  ctx.bezierCurveTo(1020, 95, 840, 80, 690, 120);
-  ctx.stroke();
-
-  // 3. Ezüst-tó (Silver Lake) on the left
-  ctx.save();
-  const lg = ctx.createRadialGradient(210, 415, 25, 215, 420, 185);
-  lg.addColorStop(0, '#e0f2fe');
-  lg.addColorStop(0.45, '#60a5fa');
-  lg.addColorStop(0.85, '#2563eb');
-  lg.addColorStop(1, '#1e3a8a');
-  ctx.fillStyle = lg;
-  ctx.beginPath();
-  ctx.ellipse(215, 415, 165, 125, -0.15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#a3b18a';
-  ctx.stroke();
-
-  // Forested islands inside Ezüst-tó
-  ctx.fillStyle = '#588157';
-  ctx.beginPath(); ctx.ellipse(150, 410, 32, 22, 0.2, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(275, 435, 36, 20, -0.2, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-
-  // 4. Snowy Rockies (top-left) & Red-Rock Mesas around Santa Fe (bottom-center)
-  drawMountain(ctx, 215, 92, 95, 58);
-  drawMountain(ctx, 290, 88, 110, 68);
-  drawMountain(ctx, 365, 96, 88, 52);
-
-  drawMesa(ctx, 560, 435, 130, 52);
-  drawMesa(ctx, 675, 450, 115, 48);
-  drawMesa(ctx, 765, 470, 90, 38);
-
-  // Santa Fe Adobe Mission
-  drawHouse(ctx, 595, 425, 40, 26, '#9a3412', '#fef3c7');
-  // New Orleans Bank + Houses
-  drawHouse(ctx, 1140, 485, 36, 26, '#b91c1c', '#fde68a');
-  drawHouse(ctx, 1185, 495, 32, 22, '#991b1b', '#fef3c7');
-  ctx.fillStyle = '#78350f';
-  ctx.font = 'bold 10px Georgia, serif';
-  ctx.fillText('BANK', 1145, 502);
-
-  // Memphis & St. Louis & Kansas City mini buildings
-  drawHouse(ctx, 975, 340, 26, 20, '#b91c1c');
-  drawHouse(ctx, 1075, 92, 28, 22, '#b91c1c');
-  drawHouse(ctx, 705, 42, 28, 22, '#b91c1c');
-  drawHouse(ctx, 255, 92, 26, 20, '#7c2d12');
-  drawHouse(ctx, 78, 222, 26, 20, '#7c2d12');
-
-  // Wooden railway trestle in center
-  ctx.strokeStyle = '#5c3a1e';
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(495, 255); ctx.lineTo(725, 255); ctx.stroke();
-  for (let tx = 505; tx <= 715; tx += 18) {
-    ctx.beginPath(); ctx.moveTo(tx, 251); ctx.lineTo(tx, 268); ctx.stroke();
-  }
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(585, 241, 34, 12);
-  ctx.fillStyle = '#b45309';
-  ctx.fillRect(608, 234, 6, 8);
-
-  // Trees & Cacti
-  [[135, 395], [160, 412], [268, 430], [290, 442], [440, 195], [465, 205], [820, 220], [848, 232], [1110, 435]].forEach(([x, y]) => drawPine(ctx, x, y, 0.85));
-  [[520, 490], [650, 495], [750, 505], [835, 520], [920, 510]].forEach(([x, y]) => drawCactus(ctx, x, y, 0.85));
-
-  // Steamboats on Mississippi
-  drawSteamboat(ctx, 1110, 445, 1);
-  drawSteamboat(ctx, 1135, 265, -1);
-  drawSteamboat(ctx, 970, 125, 1);
-
-  // Iconic Eagle silhouette in bottom-left corner
-  ctx.save();
-  ctx.fillStyle = '#5c3317';
-  ctx.beginPath();
-  ctx.moveTo(15, 675); ctx.quadraticCurveTo(35, 590, 82, 578);
-  ctx.quadraticCurveTo(106, 576, 116, 594); ctx.quadraticCurveTo(96, 610, 112, 675);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#eab308';
-  ctx.beginPath();
-  ctx.moveTo(106, 584); ctx.lineTo(124, 590); ctx.lineTo(108, 596); ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-
-  // 5. 3D-Beveled Golden-Yellow Winding Road connecting tiles
-  const drawRoadEdges = (color, width) => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (const t of tiles) {
-      for (const nxtId of t.next) {
-        const nt = tiles[nxtId];
-        if (!nt) continue;
-        ctx.beginPath();
-        ctx.moveTo(t.x, t.y);
-        ctx.lineTo(nt.x, nt.y);
-        ctx.stroke();
-      }
-    }
-  };
-  drawRoadEdges('#5c3a14', 36);
-  drawRoadEdges('#b48215', 32);
-  drawRoadEdges('#f3c637', 27);
-
-  // Tile circular pads / dividers
-  for (const t of tiles) {
-    ctx.save();
-    if (t.type === 'START') {
-      ctx.fillStyle = '#eab308';
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(t.x, t.y, 44, 28, -0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#991b1b';
-      ctx.font = 'bold 17px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('START', t.x, t.y);
-    } else {
-      ctx.fillStyle = t.type === 'TREASURE' ? '#fef08a' : '#f7d556';
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, 15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      if (t.type === 'LUCK') {
-        ctx.fillStyle = '#b91c1c';
-        ctx.beginPath();
-        ctx.arc(t.x, t.y, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#fef2f2';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      } else if (t.type === 'TREASURE') {
-        ctx.font = '16px system-ui';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('💎', t.x, t.y + 1);
-      } else if (t.type === 'CITY') {
-        ctx.fillStyle = '#991b1b';
-        ctx.font = 'bold 12px Georgia, serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(t.cityBonus), t.x, t.y + 1);
-      }
-    }
-    ctx.restore();
-  }
-
-  // City White Ribbon Banners
-  for (const t of tiles) {
-    if (t.type === 'CITY' || t.type === 'START') {
-      ctx.save();
-      const bx = t.x;
-      const by = t.type === 'START' ? t.y - 38 : t.y - 28;
-      const label = t.name;
-      ctx.font = 'bold 12px Georgia, serif';
-      const tw = ctx.measureText(label).width + 18;
-      ctx.fillStyle = '#fefce8';
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.roundRect(bx - tw / 2, by - 10, tw, 20, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#991b1b';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, bx, by + 0.5);
-      ctx.restore();
-    }
-  }
-
-  // Compact Speech Bubbles on Event / Treasure tiles
-  for (const t of tiles) {
-    if (t.bubble) {
-      ctx.save();
-      const shortTxt = t.bubble.length > 26 ? t.bubble.slice(0, 24) + '…' : t.bubble;
-      ctx.font = 'bold 9.5px system-ui, sans-serif';
-      const bw = ctx.measureText(shortTxt).width + 12;
-      const bx = Math.max(8, Math.min(MW - bw - 8, t.x - bw / 2));
-      const by = t.y < 340 ? t.y + 20 : t.y - 36;
-      ctx.fillStyle = 'rgba(255,251,235,0.92)';
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(bx, by, bw, 17, 5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#451a03';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(shortTxt, bx + bw / 2, by + 8.5);
-      ctx.restore();
-    }
-  }
-
-  // Central Vintage Title Plaque
-  ctx.save();
-  ctx.fillStyle = 'rgba(69, 26, 3, 0.88)';
-  ctx.strokeStyle = '#eab308';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.roundRect(MW * 0.5 - 175, 292, 350, 54, 10);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#fef08a';
-  ctx.font = 'bold 22px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('AZ EZÜST-TÓ KINCSE', MW * 0.5, 311);
-  ctx.fillStyle = '#fde68a';
-  ctx.font = 'bold 10.5px system-ui, sans-serif';
-  ctx.fillText('KLASSZIKUS NEW ORLEANS KIADÁS', MW * 0.5, 333);
-  ctx.restore();
-
-  return c;
-}
-
 function drawEzustToMap(canvas, g, tSec) {
   const ctx = canvas.getContext('2d');
-  if (!ezTerrainCache) {
-    ezTerrainCache = buildTerrainCache(g.tiles);
-  }
+  const img = getBoardImage();
 
   ctx.clearRect(0, 0, MW, MH);
-  ctx.drawImage(ezTerrainCache, 0, 0);
-
-  // Shimmering ripples on Ezüst-tó
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,0.48)';
-  ctx.lineWidth = 1.6;
-  for (let i = 0; i < 4; i++) {
-    const dx = Math.sin(tSec * 2 + i * 1.3) * 8;
-    ctx.beginPath();
-    ctx.moveTo(145 + i * 24 + dx, 360 + i * 26);
-    ctx.lineTo(182 + i * 24 + dx, 360 + i * 26);
-    ctx.stroke();
+  if (ezBoardImgReady && img.naturalWidth > 0) {
+    ctx.drawImage(img, 0, 0, MW, MH);
+  } else {
+    ctx.fillStyle = '#d9b574';
+    ctx.fillRect(0, 0, MW, MH);
+    ctx.fillStyle = '#451a03';
+    ctx.font = 'bold 26px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Tábla betöltése…', MW / 2, MH / 2);
   }
-  ctx.restore();
 
-  // Wooden signposts for all 24 licenses (showing owner flag if owned!)
+  // Only show owner badges on purchased concession tiles
   for (const t of g.tiles) {
     if (t.type !== 'LICENSE' || !t.licenseId) continue;
     const lic = g.licenses[t.licenseId];
-    if (!lic) continue;
-    const owner = lic.ownerId ? g.units.find(u => u.id === lic.ownerId) : null;
+    if (!lic || !lic.ownerId) continue;
+    const owner = g.units.find(u => u.id === lic.ownerId);
+    if (!owner) continue;
     const st = KIND_CARD_STYLE[lic.kind];
 
     ctx.save();
     const sx = t.x;
     const sy = t.y - 24;
-    // Wooden post
-    ctx.fillStyle = '#5c3a1e';
-    ctx.fillRect(sx - 1.5, t.y - 14, 3, 12);
-    // Plank
-    ctx.fillStyle = owner ? owner.color : '#c28b4c';
-    ctx.strokeStyle = '#3b1c0c';
-    ctx.lineWidth = 1.4;
+    ctx.fillStyle = owner.color;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(sx - 16, sy - 10, 32, 16, 3);
+    ctx.roundRect(sx - 18, sy - 11, 36, 18, 5);
     ctx.fill();
     ctx.stroke();
     if (lic.mortgaged) {
       ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(sx - 14, sy - 8); ctx.lineTo(sx + 14, sy + 4);
+      ctx.moveTo(sx - 16, sy - 9); ctx.lineTo(sx + 16, sy + 5);
       ctx.stroke();
     }
-    ctx.fillStyle = owner ? '#ffffff' : '#29170a';
-    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.fillStyle = owner.color === '#f8fafc' || owner.color === '#eab308' ? '#1e293b' : '#ffffff';
+    ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${st.icon}${lic.num}`, sx, sy - 2);
@@ -487,13 +118,13 @@ function drawEzustToMap(canvas, g, tSec) {
 
   // Highlight branch choices if in CHOOSE_BRANCH
   if (g.phase === 'CHOOSE_BRANCH' && g.branchOptions?.length) {
-    const pulse = 18 + Math.sin(tSec * 6) * 4;
+    const pulse = 22 + Math.sin(tSec * 6) * 5;
     for (const opt of g.branchOptions) {
       const tile = g.tiles[opt.nodeId];
       if (!tile) continue;
       ctx.save();
       ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
       ctx.arc(tile.x, tile.y, pulse, 0, Math.PI * 2);
       ctx.stroke();
@@ -501,24 +132,24 @@ function drawEzustToMap(canvas, g, tSec) {
     }
   }
 
-  // Hovered tile ring
+  // Hovered / tapped tile ring
   if (ezHoveredTileId !== null && g.tiles[ezHoveredTileId]) {
     const ht = g.tiles[ezHoveredTileId];
     ctx.save();
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(ht.x, ht.y, 19, 0, Math.PI * 2);
+    ctx.arc(ht.x, ht.y, 22, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
-  // Draw retro plastic cowboy-hat pawns
+  // Retro plastic cowboy-hat pawns
   g.units.forEach((u, idx) => {
     const tile = g.tiles[u.pos] || g.tiles[0];
     const spreadAngle = (idx / Math.max(1, g.units.length)) * Math.PI * 2;
-    const ox = g.units.length > 1 ? Math.cos(spreadAngle) * 11 : 0;
-    const oy = g.units.length > 1 ? Math.sin(spreadAngle) * 8 : 0;
+    const ox = g.units.length > 1 ? Math.cos(spreadAngle) * 14 : 0;
+    const oy = g.units.length > 1 ? Math.sin(spreadAngle) * 10 : 0;
     const tx = tile.x + ox;
     const ty = tile.y + oy;
 
@@ -529,41 +160,41 @@ function drawEzustToMap(canvas, g, tSec) {
     const px = ezAnimPos[u.id].x;
     const py = ezAnimPos[u.id].y;
     const isTurn = u.id === g.turnUnitId;
-    const bob = isTurn ? Math.sin(tSec * 5) * 3 : 0;
+    const bob = isTurn ? Math.sin(tSec * 5) * 3.5 : 0;
 
     ctx.save();
     // Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
     ctx.beginPath();
-    ctx.ellipse(px, py + 10, 10, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, py + 13, 13, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Active turn halo
     if (isTurn) {
       ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.arc(px, py + bob, 15, 0, Math.PI * 2);
+      ctx.arc(px, py + bob, 19, 0, Math.PI * 2);
       ctx.stroke();
     }
 
     // Body (retro plastic block)
     ctx.fillStyle = u.color;
     ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(px - 7, py - 5 + bob, 14, 14, 3);
+    ctx.roundRect(px - 9, py - 6 + bob, 18, 17, 4);
     ctx.fill();
     ctx.stroke();
 
     // Cowboy hat brim & crown
     ctx.fillStyle = u.hatColor || u.color;
     ctx.beginPath();
-    ctx.ellipse(px, py - 6 + bob, 11, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, py - 7 + bob, 14, 5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(px, py - 8 + bob, 5, Math.PI, 0);
+    ctx.arc(px, py - 9 + bob, 6.5, Math.PI, 0);
     ctx.fill();
     ctx.stroke();
 
@@ -571,16 +202,16 @@ function drawEzustToMap(canvas, g, tSec) {
     if (u.nuggets > 0) {
       ctx.fillStyle = '#f59e0b';
       ctx.strokeStyle = '#451a03';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(px + 10, py - 10 + bob, 6, 0, Math.PI * 2);
+      ctx.arc(px + 13, py - 12 + bob, 7.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#451a03';
-      ctx.font = 'bold 9px system-ui';
+      ctx.font = 'bold 10px system-ui';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(u.nuggets), px + 10, py - 10 + bob);
+      ctx.fillText(String(u.nuggets), px + 13, py - 12 + bob);
     }
     ctx.restore();
   });
@@ -767,7 +398,7 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
   }
 
   el.innerHTML = `
-    <div style="display:grid;grid-template-columns:${compact ? '1fr' : '1fr 315px'};gap:12px;height:100%;min-height:0;position:relative;">
+    <div style="display:grid;grid-template-columns:${compact ? '1fr' : '1fr 315px'};gap:10px;height:100%;min-height:0;position:relative;">
       <div style="position:relative;display:flex;flex-direction:column;gap:6px;min-height:0;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
           <span class="hud-pill hud-pill-gold">${esc(hoverInfo || g.message)}</span>
@@ -783,11 +414,10 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
           3. <b>Aranyrög</b>: Az Ezüst-tónál szerzett aranyrögöt vidd el New Orleansba (+500 $).<br/>
           4. <b>Győzelem</b>: Aki először teljesít ${g.targetLaps} kört, lezárja a játékot — a legnagyobb teljes vagyon nyer!
         </div>` : ''}
-        ${renderPortfolioModal(g, myUnit)}
-        <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#1a1107;border-radius:14px;border:3px solid #92400e;overflow:hidden;position:relative;">
-          <canvas id="ez-map-canvas" width="${MW}" height="${MH}" style="width:100%;height:100%;object-fit:contain;cursor:${p.isMyTurn && g.phase === 'CHOOSE_BRANCH' ? 'pointer' : 'default'};"></canvas>
+        ${!compact ? renderPortfolioModal(g, myUnit) : ''}
+        <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:12px;border:3px solid #92400e;overflow:hidden;position:relative;background:#1a1107;">
+          <canvas id="ez-map-canvas" width="${MW}" height="${MH}" style="width:100%;height:auto;max-height:100%;aspect-ratio:${MW}/${MH};object-fit:contain;display:block;cursor:${p.isMyTurn && g.phase === 'CHOOSE_BRANCH' ? 'pointer' : 'default'};"></canvas>
         </div>
-        ${compact && emit ? `<div>${renderEzustActionPanel(g, p, activeUnit, myUnit)}</div>` : ''}
       </div>
 
       ${!compact ? `<div class="mono-sidebar">
@@ -832,7 +462,7 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
       const mx = (e.clientX - rect.left - offX) / scale;
       const my = (e.clientY - rect.top - offY) / scale;
       let bestId = null;
-      let bestD = 26;
+      let bestD = 32;
       for (const t of g.tiles) {
         const d = Math.hypot(mx - t.x, my - t.y);
         if (d < bestD) { bestD = d; bestId = t.id; }
@@ -860,11 +490,25 @@ function renderEzustToStage(el, state, compact, { emit } = {}) {
 
     if (emit) {
       canvas.onclick = (e) => {
-        if (!p.isMyTurn || g.phase !== 'CHOOSE_BRANCH') return;
         const id = hitTest(e);
-        if (id !== null && g.branchOptions?.some(o => o.nodeId === id)) {
+        if (p.isMyTurn && g.phase === 'CHOOSE_BRANCH' && id !== null && g.branchOptions?.some(o => o.nodeId === id)) {
           vibrate(35);
           emit('game_action', { type: 'choose_branch', nodeId: id });
+          return;
+        }
+        if (id !== null) {
+          ezHoveredTileId = id;
+          const pill = el.querySelector('.hud-pill-gold');
+          if (pill) {
+            const ht = g.tiles[id];
+            if (ht?.type === 'LICENSE' && ht.licenseId) {
+              const l = g.licenses[ht.licenseId];
+              const o = l?.ownerId ? g.units.find(u => u.id === l.ownerId)?.name : 'Szabad';
+              pill.textContent = `${l.name} (${l.price}$ | Díj: ${l.rent}$ | ${o})`;
+            } else {
+              pill.textContent = ht ? (ht.bubble || ht.name) : g.message;
+            }
+          }
         }
       };
     }
