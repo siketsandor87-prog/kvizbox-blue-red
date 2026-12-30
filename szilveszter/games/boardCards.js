@@ -336,7 +336,7 @@ const monopoly = {
         } else if (card.effect === 'COLLECT_ALL') {
           st.units.forEach(o => {
             if (o.id !== unit.id && !o.bankrupt) {
-              const p = Math.min(o.cash, card.amount);
+              const p = Math.max(0, Math.min(o.cash, card.amount));
               o.cash -= p;
               unit.cash += p;
             }
@@ -344,7 +344,7 @@ const monopoly = {
         } else if (card.effect === 'PAY_ALL') {
           st.units.forEach(o => {
             if (o.id !== unit.id && !o.bankrupt) {
-              const p = Math.min(unit.cash, card.amount);
+              const p = Math.max(0, Math.min(unit.cash, card.amount));
               unit.cash -= p;
               o.cash += p;
             }
@@ -549,7 +549,7 @@ const monopoly = {
           summary = `🎰 JACKPOT! ${unit.name} nyert +${opt.win.toLocaleString('hu-HU')} Ft-ot!`;
           soundEv(events, 'applause');
         } else {
-          const loss = Math.min(unit.cash, opt.lose);
+          const loss = Math.max(0, Math.min(unit.cash, opt.lose));
           unit.cash -= loss;
           st.freeParkingPot += loss;
           summary = `🎰 Nem jött be! ${unit.name} vesztett -${loss.toLocaleString('hu-HU')} Ft-ot.`;
@@ -569,7 +569,7 @@ const monopoly = {
         let total = 0;
         st.units.forEach(o => {
           if (o.id !== unit.id && !o.bankrupt) {
-            const pay = Math.min(o.cash, opt.amount);
+            const pay = Math.max(0, Math.min(o.cash, opt.amount));
             o.cash -= pay;
             unit.cash += pay;
             total += pay;
@@ -1699,7 +1699,7 @@ const poker = {
   postBlind(st, idx, amt, lbl = '') {
     const s = st.seats[idx];
     if (!s || s.chips <= 0) return;
-    const paid = Math.min(s.chips, amt);
+    const paid = Math.max(0, Math.min(s.chips, amt));
     s.chips -= paid;
     s.bet += paid;
     st.pot += paid;

@@ -312,7 +312,7 @@ function renderMonopolyStage(el, state, compact, { emit } = {}) {
   </div>` : '';
 
   const sidebarActionHtml = emit ? renderMonopolyActionBlock(g, p, activeUnit, myUnit, { isSidebar: true }) : '';
-  const centerInlineAction = compact && emit ? renderMonopolyActionBlock(g, p, activeUnit, myUnit, { isSidebar: false }) : '';
+  const centerInlineAction = '';
 
   el.innerHTML = `
     <div class="casino-room-bg" style="display:grid;grid-template-columns:${compact ? '1fr' : '1fr 315px'};gap:12px;min-height:0;position:relative;">
@@ -477,10 +477,44 @@ function renderMonopolyCtrl(el, state, { emit }) {
   const activeUnit = g.units.find(u => u.id === g.turnUnitId) || g.units[0];
   const myUnit = p.myUnit || {};
 
-  let mainHtml = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+  const rankOrder = g.units
+    .map(u => ({
+      id: u.id,
+      net: u.bankrupt ? -1 : u.cash + g.spaces.filter(s => s.ownerId === u.id).reduce((acc, s) => acc + (s.mortgaged ? Math.round(s.price / 2) : s.price) + (s.houses || 0) * (s.houseCost || 0), 0)
+    }))
+    .sort((a, b) => b.net - a.net);
+  const rankById = {};
+  rankOrder.forEach((r, idx) => { rankById[r.id] = idx + 1; });
+  const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+  const standingsGrid = `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px;">
+    ${g.units.map(u => {
+      const propCnt = g.spaces.filter(s => s.ownerId === u.id).length;
+      const isTurn = u.id === g.turnUnitId;
+      const rk = rankById[u.id] || 1;
+      const rkLbl = medals[rk] || `#${rk}`;
+      const net = rankOrder.find(r => r.id === u.id)?.net ?? u.cash;
+      return `<div class="glass-panel" style="padding:6px 8px;border:${isTurn ? '2px solid #FBBF24' : `1.5px solid ${u.color}`};background:${isTurn ? 'rgba(245,158,11,0.18)' : 'rgba(15,23,42,0.82)'};opacity:${u.bankrupt ? 0.5 : 1};min-width:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:800;font-size:0.78rem;">
+          <span style="display:flex;align-items:center;gap:4px;min-width:0;">
+            <span>${rkLbl}</span>
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${u.color};border:1px solid #fff;flex:0 0 auto;"></span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(u.name)}</span>
+          </span>
+          ${isTurn ? '<span style="background:#FBBF24;color:#451a03;font-size:0.62rem;font-weight:900;padding:1px 5px;border-radius:999px;flex:0 0 auto;">▶</span>' : ''}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px;font-size:0.74rem;">
+          <span style="color:#fde68a;font-weight:800;">${u.bankrupt ? '💀 Csőd' : fmtFt(u.cash)}</span>
+          <span style="color:#94A3B8;font-size:0.68rem;">🏡 ${propCnt} • 🏆 ${u.bankrupt ? '0' : fmtFt(net)}</span>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+
+  let mainHtml = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
     <span class="hud-pill hud-pill-gold">💰 ${fmtFt(p.myCash)}</span>
     ${p.landedSpace ? `<span class="hud-pill">📍 ${esc(p.landedSpace.name)}</span>` : ''}
-  </div>`;
+  </div>${standingsGrid}`;
 
   if (g.currentCard && g.phase !== 'CARD_CHOICE') {
     mainHtml += `<div class="glass-panel" style="padding:8px 10px;border-color:#FBBF24;font-size:0.8rem;">
@@ -503,6 +537,13 @@ function renderMonopolyCtrl(el, state, { emit }) {
           </span>` : ''}
         </div>`).join('')}
       </div>`;
+  }
+
+  if (g.log?.length) {
+    mainHtml += `<div style="margin-top:8px;padding:7px 9px;border-radius:8px;border:1px solid rgba(148,163,184,0.22);background:rgba(15,23,42,0.75);font-size:0.74rem;color:#E2E8F0;display:flex;flex-direction:column;gap:3px;">
+      <div style="font-weight:800;color:#94A3B8;font-size:0.68rem;">📜 Legutóbbi események</div>
+      ${g.log.slice(0, 3).map(l => `<div>${esc(l)}</div>`).join('')}
+    </div>`;
   }
 
   el.innerHTML = mainHtml;
