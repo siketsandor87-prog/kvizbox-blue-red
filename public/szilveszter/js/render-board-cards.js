@@ -457,6 +457,7 @@ function renderRomiStage(el, state, compact) {
             <span style="font-weight:900;font-size:0.84rem;color:${active ? '#FEF08A' : '#F8FAFC'};">${active ? '▶ ' : ''}${esc(s.name)}</span>
             <span style="font-size:0.75rem;color:#94A3B8;">🃏 ${s.count}</span>
             ${s.hasOpened ? '<span title="Kipakolt">✅</span>' : ''}
+            ${s.lastAction ? `<span style="font-size:0.7rem;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.18);color:#7DD3FC;font-weight:800;">${esc(s.lastAction)}</span>` : ''}
           </div>`;
         }).join('')}
       </div>
@@ -568,6 +569,7 @@ function renderUnoStage(el, state, compact) {
           return `<div class="glass-panel" style="padding:6px 12px;border-width:2px;border-color:${active ? '#FBBF24' : 'rgba(255,255,255,0.2)'};${active ? 'transform:scale(1.06);background:rgba(245,158,11,0.28);box-shadow:0 0 18px rgba(251,191,36,0.45);' : 'background:rgba(15,23,42,0.55);'}display:flex;align-items:center;gap:8px;">
             <strong style="font-size:0.84rem;">${active ? '▶ ' : ''}${esc(s.name)}</strong>
             <span class="hud-pill" style="padding:2px 8px;font-size:0.74rem;">🃏 ${s.count}</span>
+            ${s.lastAction ? `<span style="font-size:0.7rem;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.16);color:#FEF08A;font-weight:800;">${esc(s.lastAction)}</span>` : ''}
           </div>`;
         }).join('')}
       </div>

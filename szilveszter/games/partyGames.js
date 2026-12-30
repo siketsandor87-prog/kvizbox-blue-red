@@ -175,15 +175,24 @@ const activity = {
     return false;
   },
 
-  onBotTick(room, _now, events) {
+  onBotTick(room, now, events) {
     const st = room.gameState;
     const actor = room.players.get(st.actorId);
     if (!actor?.isBot) return false;
+    if (now < (st.nextBotAt || 0)) return false;
     if (st.phase === 'READY') {
+      if (!st.readyBotScheduled) {
+        st.readyBotScheduled = true;
+        st.nextBotAt = now + 1800;
+        return false;
+      }
+      st.readyBotScheduled = false;
+      st.botGuessAt = now + 7000 + Math.floor(Math.random() * 4000);
       this.onAction(room, actor, { type: 'start_round' }, events);
       return true;
     }
-    if (st.phase === 'ACTIVE' && st.deadline && Date.now() >= st.deadline - 52000) {
+    if (st.phase === 'ACTIVE' && st.deadline && now >= (st.botGuessAt || (st.deadline - 50000))) {
+      st.nextBotAt = now + 1600;
       this.onAction(room, actor, { type: 'guessed_own' }, events);
       return true;
     }

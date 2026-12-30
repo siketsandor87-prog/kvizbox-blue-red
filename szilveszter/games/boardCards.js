@@ -593,7 +593,7 @@ const monopoly = {
     const bot = unit ? botOf(unit.id) : null;
     if (!bot) return false;
 
-    st.nextBotAt = now + 1300;
+    st.nextBotAt = now + 1600;
 
     if (st.phase === 'ROLL') {
       if (unit.inJail && (unit.jailFreeCards > 0 || unit.cash >= 25000)) {
@@ -847,6 +847,7 @@ const romi = {
         if (st.deck.length) seat.hand.push(st.deck.pop());
         st.phase = 'MELD_OR_DISCARD';
         st.turnOpenPoints = 0;
+        seat.lastAction = '📥 Húzott';
         soundEv(events, 'card_deal');
         return true;
       }
@@ -854,6 +855,7 @@ const romi = {
         seat.hand.push(st.discard.pop());
         st.phase = 'MELD_OR_DISCARD';
         st.turnOpenPoints = 0;
+        seat.lastAction = '♻️ Felvett';
         soundEv(events, 'card_deal');
         return true;
       }
@@ -888,6 +890,7 @@ const romi = {
         });
         st.turnOpenPoints += res.points;
         if (st.turnOpenPoints >= (st.openPoints || 51)) seat.hasOpened = true;
+        seat.lastAction = `🃏 Lerakott (${res.points})`;
         soundEv(events, 'card_deal');
         st.message = `${seat.name} lerakott egy ${res.kind === 'SET' ? 'tercet' : 'sort'} (${res.points} pt)!`;
         return true;
@@ -919,7 +922,8 @@ const romi = {
         if (!card) return false;
         seat.hand = seat.hand.filter(c => c.id !== card.id);
         st.discard.push(card);
-        st.nextBotAt = Date.now() + 1100;
+        seat.lastAction = `📤 Dobott (${card.isJoker ? '★' : card.rank + card.suit})`;
+        st.nextBotAt = Date.now() + 1450;
         soundEv(events, 'card_slide');
 
         if (seat.hand.length === 0) {
@@ -950,7 +954,7 @@ const romi = {
     if (!seat) return false;
     const bot = Array.from(room.players.values()).find(p => p.isBot && p.teamId === seat.id);
     if (!bot) return false;
-    st.nextBotAt = now + 1100;
+    st.nextBotAt = now + 1450;
 
     if (st.phase === 'DRAW') {
       this.onAction(room, bot, { type: 'draw_stock' }, events);
@@ -975,7 +979,7 @@ const romi = {
     return {
       gameId: 'romi',
       phase: st.phase,
-      seats: st.seats.map(s => ({ id: s.id, name: s.name, color: s.color, count: s.hand.length, hasOpened: s.hasOpened })),
+      seats: st.seats.map(s => ({ id: s.id, name: s.name, color: s.color, count: s.hand.length, hasOpened: s.hasOpened, lastAction: s.lastAction || null })),
       turnSeatId: st.seats[st.turnIdx]?.id || null,
       openPoints: st.openPoints || 51,
       stockCount: st.deck.length,
@@ -1111,6 +1115,7 @@ const uno = {
     if (action.type === 'say_uno') {
       if (mySeat.hand.length <= 2) {
         mySeat.saidUno = true;
+        mySeat.lastAction = '🔥 UNO!';
         if (st.vulnerableUnoId === mySeat.id) st.vulnerableUnoId = null;
         soundEv(events, 'correct');
         st.message = `🔥 ${mySeat.name}: UNO!!`;
@@ -1137,6 +1142,7 @@ const uno = {
     if (action.type === 'draw_card') {
       const count = st.pendingDraw > 0 ? st.pendingDraw : 1;
       this.drawCards(st, current, count);
+      current.lastAction = `📥 Húzott (+${count})`;
       st.pendingDraw = 0;
       soundEv(events, 'card_deal');
       this.advance(st, 1);
@@ -1151,8 +1157,15 @@ const uno = {
       st.discard.push(card);
       st.activeColor = card.color === 'wild' ? (UNO_COLORS.includes(action.chosenColor) ? action.chosenColor : 'red') : card.color;
       st.vulnerableUnoId = null;
-      st.nextBotAt = Date.now() + 1100;
+      st.nextBotAt = Date.now() + 1400;
       soundEv(events, 'card_slide');
+
+      if (card.value === '+2') current.lastAction = '🃏 +2!';
+      else if (card.value === '+4') current.lastAction = '🌈 +4!';
+      else if (card.value === 'SKIP') current.lastAction = '🚫 Kimarad!';
+      else if (card.value === 'REV') current.lastAction = '🔄 Fordít!';
+      else if (card.value === 'WILD') current.lastAction = '🌈 Színváltás';
+      else current.lastAction = `🃏 ${card.value}`;
 
       if (current.hand.length === 1 && !current.saidUno) {
         st.vulnerableUnoId = current.id;
@@ -1199,11 +1212,17 @@ const uno = {
     if (now < (st.nextBotAt || 0)) return false;
     const cur = st.seats[st.turnIdx];
     if (!cur?.isBot) return false;
-    st.nextBotAt = now + 1100;
+    st.nextBotAt = now + 1400;
     const playable = cur.hand.find(c => this.canPlay(st, c));
     if (playable) {
       if (cur.hand.length === 2) cur.saidUno = true;
-      this.onAction(room, { id: cur.id }, { type: 'play_card', cardId: playable.id, chosenColor: UNO_COLORS[Math.floor(Math.random() * 4)] }, events);
+      // Pick the most frequent color in bot's hand for Wild cards
+      const counts = { red: 0, blue: 0, green: 0, yellow: 0 };
+      for (const c of cur.hand) {
+        if (c.color in counts) counts[c.color]++;
+      }
+      const bestColor = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+      this.onAction(room, { id: cur.id }, { type: 'play_card', cardId: playable.id, chosenColor: bestColor }, events);
     } else {
       this.onAction(room, { id: cur.id }, { type: 'draw_card' }, events);
     }
@@ -1219,7 +1238,7 @@ const uno = {
     return {
       gameId: 'uno',
       phase: st.phase,
-      seats: st.seats.map(s => ({ id: s.id, name: s.name, avatar: s.avatar, color: s.color, count: s.hand.length, teamGroup: s.teamGroup })),
+      seats: st.seats.map(s => ({ id: s.id, name: s.name, avatar: s.avatar, color: s.color, count: s.hand.length, teamGroup: s.teamGroup, lastAction: s.lastAction || null })),
       turnSeatId: st.seats[st.turnIdx]?.id || null,
       direction: st.direction,
       topCard: st.discard[st.discard.length - 1],

@@ -864,8 +864,9 @@ const honfoglalo = {
     return false;
   },
 
-  onBotTick(room, _now, events) {
+  onBotTick(room, now, events) {
     const st = room.gameState;
+    if (now < (st.nextBotAt || 0)) return false;
     const current = this.getCurrentContender(st);
     const botOfTeam = (teamId) => Array.from(room.players.values()).find(p => p.isBot && p.teamId === teamId);
 
@@ -873,6 +874,7 @@ const honfoglalo = {
       const free = Object.values(st.counties).filter(c => !c.ownerId);
       if (free.length) {
         const pick = free[Math.floor(Math.random() * free.length)];
+        st.nextBotAt = now + 1450;
         this.onAction(room, botOfTeam(current.id), { type: 'pick_county', countyId: pick.id }, events);
         return true;
       }
@@ -882,27 +884,33 @@ const honfoglalo = {
       if (bot) {
         const valid = this.getExpandableCounties(st, st.pickQueue[0].contenderId);
         if (valid.length) {
+          st.nextBotAt = now + 1450;
           this.onAction(room, bot, { type: 'pick_county', countyId: valid[Math.floor(Math.random() * valid.length)] }, events);
           return true;
         }
       }
     }
     if (st.phase === 'EXPAND_GUESS' && st.question) {
+      if (st.deadline && now < st.deadline - 13200) return false;
       for (const p of room.players.values()) {
         if (p.isBot && !(p.id in st.submissions)) {
           const err = Math.round((Math.random() - 0.5) * st.question.helyes * 0.45);
           st.submissions[p.id] = { value: Math.max(0, st.question.helyes + err), ts: Date.now() };
+          st.nextBotAt = now + 700;
+          return true;
         }
       }
     }
     if (st.phase === 'WAR_SELECT' && current && botOfTeam(current.id)) {
       const targets = this.getAttackableCounties(st, current.id);
       if (targets.length) {
+        st.nextBotAt = now + 1450;
         this.onAction(room, botOfTeam(current.id), { type: 'attack_county', countyId: targets[Math.floor(Math.random() * targets.length)] }, events);
         return true;
       }
     }
     if ((st.phase === 'WAR_DUEL' || st.phase === 'WAR_TIE') && st.duel && st.question) {
+      if (st.deadline && now < st.deadline - 13200) return false;
       for (const p of room.players.values()) {
         if (p.isBot && (p.teamId === st.duel.attackerId || p.teamId === st.duel.defenderId) && !(p.id in st.submissions)) {
           if (st.phase === 'WAR_DUEL') {
@@ -912,6 +920,8 @@ const honfoglalo = {
             const err = Math.round((Math.random() - 0.5) * st.question.helyes * 0.35);
             st.submissions[p.id] = { value: Math.max(0, st.question.helyes + err), ts: Date.now() };
           }
+          st.nextBotAt = now + 700;
+          return true;
         }
       }
     }
@@ -1211,7 +1221,7 @@ const szerencsekerek = {
     if (!team) return false;
     const bot = Array.from(room.players.values()).find(p => p.isBot && p.teamId === team.id);
     if (!bot) return false;
-    st.nextBotAt = now + 1200;
+    st.nextBotAt = now + 1550;
 
     if (st.phase === 'SPIN') {
       this.onAction(room, bot, { type: 'spin_wheel', power: 0.75 }, events);
@@ -1688,13 +1698,21 @@ const maradj_talpon = {
 
   onBotTick(room, now, events) {
     const st = room.gameState;
+    if (now < (st.nextBotAt || 0)) return false;
     if (st.phase === 'PICK_CHALLENGER') {
       const leader = st.ring.find(x => x.id === st.leaderId);
       if (leader?.isBot) {
+        if (!st.pickBotScheduled) {
+          st.pickBotScheduled = true;
+          st.nextBotAt = now + 1600;
+          return false;
+        }
+        st.pickBotScheduled = false;
         const avail = st.ring.filter(x => x.alive && x.id !== st.leaderId);
         if (avail.length) {
           st.challengerId = avail[Math.floor(Math.random() * avail.length)].id;
           st.phase = 'DUEL';
+          st.nextBotAt = now + 1800;
           this.startDuelWord(room, st, st.challengerId);
           return true;
         }
@@ -1702,15 +1720,18 @@ const maradj_talpon = {
     }
     if (st.phase === 'DUEL' && st.deadline) {
       const active = st.ring.find(x => x.id === st.activeTurnId);
-      if (active?.isBot && now >= st.deadline - 14000) {
-        if (Math.random() < 0.65) {
+      const botThinkMs = 13500 + ((st.puzzle?.szo?.length || 4) * 350);
+      if (active?.isBot && now >= st.deadline - Math.min(15500, botThinkMs)) {
+        if (Math.random() < 0.68) {
           soundEv(events, 'correct');
+          st.message = `✅ ${active.name} kitalálta: ${st.puzzle?.szo || ''}!`;
+          st.nextBotAt = now + 1500;
           const nextId = st.activeTurnId === st.leaderId ? st.challengerId : st.leaderId;
           this.startDuelWord(room, st, nextId);
           return true;
         } else {
-          // Bot fails -> let timer run down faster
-          st.deadline = Math.min(st.deadline, now + 1000);
+          // Bot fails -> let timer run down naturally
+          st.deadline = Math.min(st.deadline, now + 1200);
         }
       }
     }

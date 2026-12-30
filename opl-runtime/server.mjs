@@ -13078,9 +13078,9 @@ var KART_STATS = {
   hover: { topSpeed: 830, accel: 770, handling: 2.65, driftTurn: 3.3, chargeRate: 1.28, miniTurboMult: 1.08, weight: 0.95 }
 };
 var SPEED_CLASS_MULT = {
-  "100cc": 0.84,
-  "150cc": 1,
-  "200cc": 1.2
+  "100cc": 0.78,
+  "150cc": 0.88,
+  "200cc": 1.04
 };
 var neutralControls = {
   steering: 0,
@@ -13096,7 +13096,7 @@ var HOP_VZ = 230;
 var HOP_DURATION_MS = 190;
 var AIR_STEER_FACTOR = 0.36;
 var ROLLING_DRAG = 1.02;
-var OFF_TRACK_DRAG = 2.4;
+var OFF_TRACK_DRAG = 1.55;
 var BRAKE_DECEL = 980;
 var REVERSE_ACCEL = 380;
 var MAX_REVERSE_SPEED = -200;
@@ -13469,7 +13469,7 @@ function stepRacerPhysics(racer, deltaMs, track, speedClass, connected2, leaderP
   const boostMult = racer.boostTimerMs > 0 ? 1 : 0;
   const effectiveOffTrack = racer.offTrack && !racer.airborne && !racer.boostActive && !racer.starActive;
   const baseMaxSpeed = stats.topSpeed * ccMult * coinBonus * shrunkMult * starMult * botMult;
-  const targetMaxSpeed = effectiveOffTrack ? baseMaxSpeed * 0.54 : baseMaxSpeed + (boostMult ? racer.boostSpeedBonus * ccMult : 0);
+  const targetMaxSpeed = effectiveOffTrack ? baseMaxSpeed * 0.68 : baseMaxSpeed + (boostMult ? racer.boostSpeedBonus * ccMult : 0);
   let speed = racer.speed;
   const accel = stats.accel * ccMult * (racer.starActive ? 1.35 : 1);
   if (controls.throttle || racer.boostTimerMs > 0 || racer.starActive) {
@@ -13485,16 +13485,41 @@ function stepRacerPhysics(racer, deltaMs, track, speedClass, connected2, leaderP
   speed = clamp2(speed, MAX_REVERSE_SPEED, targetMaxSpeed);
   const speedFactor = clamp2(Math.abs(speed) / (260 * ccMult), 0, 1);
   const directionSign = speed >= 0 ? 1 : -1;
-  const iceFactor = racer.onIce && !racer.airborne ? 0.72 : 1;
+  const iceFactor = racer.onIce && !racer.airborne ? 0.78 : 1;
+  const effectiveSteer = racer.isBot ? steer : Math.sign(steer) * Math.pow(Math.abs(steer), 1.35);
   let angularVel = 0;
   if (racer.drifting) {
-    const steerBlend = 0.55 + steer * racer.driftDir * 0.45;
-    angularVel = racer.driftDir * stats.driftTurn * steerBlend * speedFactor * iceFactor;
+    const steerBlend = 0.55 + effectiveSteer * racer.driftDir * 0.45;
+    const driftMult = racer.isBot ? 1 : 0.86;
+    angularVel = racer.driftDir * stats.driftTurn * driftMult * steerBlend * speedFactor * iceFactor;
   } else {
     const airFactor = racer.airborne && racer.hopTimerMs <= 0 ? AIR_STEER_FACTOR : 1;
-    angularVel = steer * stats.handling * speedFactor * directionSign * airFactor * iceFactor;
+    const humanHandlingMult = racer.isBot ? 1 : 0.78;
+    angularVel = effectiveSteer * stats.handling * humanHandlingMult * speedFactor * directionSign * airFactor * iceFactor;
   }
-  const angleRad = normalizeAngle(racer.angleRad + angularVel * seconds);
+  let angleRad = normalizeAngle(racer.angleRad + angularVel * seconds);
+  if (!racer.isBot && speed > 80) {
+    const proj = projectPointToDriftRacerTrack(track, racer.x, racer.y);
+    const headingErr = angleDelta2(angleRad, proj.angleRad);
+    if (Math.abs(headingErr) < 1.15) {
+      const look = sampleDriftRacerTrack(track, proj.distance + 170);
+      if (Math.abs(steer) < 0.18) {
+        const tangentDelta = angleDelta2(angleRad, look.angleRad);
+        const assist = clamp2(tangentDelta * 1.45, -0.75, 0.75) * seconds;
+        angleRad = normalizeAngle(angleRad + assist);
+      }
+      const edgeThreshold = proj.width * 0.34;
+      if (Math.abs(proj.signedLateralDistance) > edgeThreshold) {
+        const sideSign = proj.signedLateralDistance > 0 ? 1 : -1;
+        const inwardSteer = steer * sideSign;
+        if (inwardSteer <= 0.2) {
+          const edgeRatio = clamp2((Math.abs(proj.signedLateralDistance) - edgeThreshold) / (proj.width * 0.3), 0, 1);
+          const centerDelta = angleDelta2(angleRad, proj.angleRad);
+          angleRad = normalizeAngle(angleRad + clamp2(centerDelta * (1.2 + edgeRatio * 1.4), -1.1, 1.1) * seconds);
+        }
+      }
+    }
+  }
   const targetDriftVisual = racer.drifting ? racer.driftDir * (0.34 + 0.14 * clamp2(steer * racer.driftDir, -1, 1)) : 0;
   const driftVisualAngle = racer.driftVisualAngle + (targetDriftVisual - racer.driftVisualAngle) * clamp2(10 * seconds, 0, 1);
   const moveAngle = angleRad + (racer.drifting ? -driftVisualAngle * 0.38 : 0);
@@ -13523,10 +13548,10 @@ function resolveTrackInteractions(racer, deltaMs, track, events, seqRef) {
     racer.y -= projection.normalY * sign * over;
     signedLat = sign * wallHalf;
     absLat = wallHalf;
-    racer.speed *= 1 - 0.35 * Math.min(1, over / driftRacerTrackConfig.carRadius);
+    racer.speed *= 1 - 0.14 * Math.min(1, over / driftRacerTrackConfig.carRadius);
     const tangentAlign = angleDelta2(racer.angleRad, projection.angleRad);
-    if (Math.abs(tangentAlign) < Math.PI * 0.6) {
-      racer.angleRad = normalizeAngle(racer.angleRad + tangentAlign * 0.12);
+    if (Math.abs(tangentAlign) < Math.PI * 0.65) {
+      racer.angleRad = normalizeAngle(racer.angleRad + tangentAlign * 0.28);
     }
   }
   const inZone = track.surfaceZones.find((z) => isDistanceInZone(track.length, distance3, z.startDistance, z.endDistance));
@@ -26092,10 +26117,10 @@ function resolveSettings(raw) {
 function formatWindLabel(strength, language2) {
   const abs = Math.round(Math.abs(strength) * 10);
   if (abs === 0) {
-    return { de: "Windstill", en: "Calm", es: "Calma", fr: "Calme", "pt-BR": "Calmo" }[language2] ?? "Calm";
+    return { de: "Windstill", en: "Sz\xE9lcsend", es: "Calma", fr: "Calme", "pt-BR": "Calmo" }[language2] ?? "Sz\xE9lcsend";
   }
   const arrow = strength > 0 ? "\u2192" : "\u2190";
-  const prefix = { de: "Wind", en: "Wind", es: "Viento", fr: "Vent", "pt-BR": "Vento" }[language2] ?? "Wind";
+  const prefix = { de: "Wind", en: "Sz\xE9l", es: "Viento", fr: "Vent", "pt-BR": "Vento" }[language2] ?? "Sz\xE9l";
   return `${prefix} ${arrow} ${abs}`;
 }
 function rollWind(seed, turnNumber, language2) {
@@ -26112,7 +26137,7 @@ function bannerCopy(kind, language2, name) {
   if (kind === "turn") {
     return {
       de: `${name} ist dran!`,
-      en: `${name}'s turn!`,
+      en: `${name} k\xF6vetkezik!`,
       es: `\xA1Turno de ${name}!`,
       fr: `Tour de ${name} !`,
       "pt-BR": `Vez de ${name}!`
@@ -26121,7 +26146,7 @@ function bannerCopy(kind, language2, name) {
   if (kind === "crate") {
     return {
       de: "Nachschub-Kiste abgeworfen!",
-      en: "Supply crate incoming!",
+      en: "Ut\xE1np\xF3tl\xE1s \xE9rkezett!",
       es: "\xA1Caja de suministros!",
       fr: "Caisse de ravitaillement !",
       "pt-BR": "Caixa de suprimentos!"
@@ -26130,7 +26155,7 @@ function bannerCopy(kind, language2, name) {
   if (kind === "sudden_death") {
     return {
       de: "STEIGENDE FLUT! Das Wasser steigt!",
-      en: "RISING TIDE! Water is rising!",
+      en: "EMELKED\u0150 \xC1R! Emelkedik a v\xEDz!",
       es: "\xA1MAREA CRECIENTE! \xA1El agua sube!",
       fr: "MAR\xC9E MONTANTE ! L'eau monte !",
       "pt-BR": "MAR\xC9 ALTA! A \xE1gua est\xE1 subindo!"
@@ -26138,7 +26163,7 @@ function bannerCopy(kind, language2, name) {
   }
   return {
     de: `${name} gewinnt die Schlacht!`,
-    en: `${name} wins the battle!`,
+    en: `${name} megnyerte a csat\xE1t!`,
     es: `\xA1${name} gana la batalla!`,
     fr: `${name} remporte la bataille !`,
     "pt-BR": `${name} vence a batalha!`
@@ -26497,7 +26522,7 @@ function selectNextTurn(state, now2, language2) {
     turnNumber: nextTurnNumber,
     currentPlayerId: chosenPlayer.playerId,
     activeUnitId: unit.id,
-    currentWeaponId: null,
+    currentWeaponId: "bazooka",
     fuseSeconds: state.turn.fuseSeconds,
     shotsRemainingInTurn: 0,
     hasFired: false,
@@ -27404,7 +27429,12 @@ var craterBrigadeServerGame = {
     const barrelCount = 4;
     const allSpots = findSpawnPoints(mask, totalUnits + mineCount + barrelCount, seed, 66);
     let spotIdx = 0;
-    const players = context.players.map((p, playerIndex) => {
+    const orderedPlayers = [...context.players].sort((a, b) => {
+      const aBot = a.id.startsWith("bot-") || a.name.includes("\u{1F916}");
+      const bBot = b.id.startsWith("bot-") || b.name.includes("\u{1F916}");
+      return aBot === bBot ? 0 : aBot ? 1 : -1;
+    });
+    const players = orderedPlayers.map((p, playerIndex) => {
       const chosenSpecies = pickSpecies(p.setupSelections?.species ?? p.selectedCharacterId, playerIndex);
       const names2 = CALLSIGNS[chosenSpecies];
       const units = [];
@@ -27501,7 +27531,7 @@ var craterBrigadeServerGame = {
         turnNumber: 1,
         currentPlayerId: firstPlayer?.playerId ?? null,
         activeUnitId: firstUnit?.id ?? null,
-        currentWeaponId: null,
+        currentWeaponId: "bazooka",
         fuseSeconds: 3,
         shotsRemainingInTurn: 0,
         hasFired: false,
@@ -27739,6 +27769,41 @@ var craterBrigadeServerGame = {
       next.weapons = buildWeaponSummaries(context.language);
     }
     pruneOldEvents(next, now2);
+    const curPlayer = next.players.find((p) => p.playerId === next.turn.currentPlayerId);
+    const curIsBot = Boolean(curPlayer && (curPlayer.playerId.startsWith("bot-") || curPlayer.name.includes("\u{1F916}")));
+    if (curIsBot && !next.turn.hasFired && !next.turn.resolvingShot && now2 >= next.turn.prepEndsAt) {
+      const botUnit = findUnit(next, next.turn.activeUnitId);
+      if (botUnit && botUnit.alive && !botUnit.dying) {
+        if (!next.turn.currentWeaponId) {
+          next.turn.currentWeaponId = "bazooka";
+        }
+        const enemies = next.players.filter((p) => p.playerId !== curPlayer.playerId).flatMap((p) => p.units).filter((u) => u.alive && !u.dying);
+        if (enemies.length > 0) {
+          let target = enemies[0];
+          let bestDist = Infinity;
+          for (const e of enemies) {
+            const d = Math.hypot(e.x - botUnit.x, e.y - botUnit.y);
+            if (d < bestDist) {
+              bestDist = d;
+              target = e;
+            }
+          }
+          const dx = target.x - botUnit.x;
+          const dy = target.y - botUnit.y;
+          botUnit.facing = dx >= 0 ? 1 : -1;
+          const arcLift = Math.min(240, bestDist * 0.34);
+          const jitter = (next.turn.turnNumber % 5 - 2) * 0.04;
+          botUnit.aimAngle = Math.atan2(dy - arcLift, dx) + jitter;
+          if (now2 >= next.turn.prepEndsAt + 1100 && next.turn.chargeStartedAt === null) {
+            next.turn.chargeStartedAt = now2;
+          }
+          const targetCharge = clamp4(0.32 + bestDist / 1400, 0.38, 0.85);
+          if (next.turn.chargeStartedAt !== null && next.turn.chargeRatio >= targetCharge) {
+            fireSelectedWeapon(next, mask, botUnit, next.turn.chargeRatio, now2);
+          }
+        }
+      }
+    }
     if (next.turn.chargeStartedAt !== null && !next.turn.hasFired) {
       const ratio = clamp4((now2 - next.turn.chargeStartedAt) / CHARGE_WINDOW_MS, 0, 1);
       next.turn.chargeRatio = ratio;
