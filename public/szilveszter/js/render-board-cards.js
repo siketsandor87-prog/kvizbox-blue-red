@@ -582,7 +582,98 @@ function renderMonopolyCtrl(el, state, { emit }) {
 // 7. RÖMI RENDERER
 // ============================================================================
 let romiSelectedIds = new Set();
-let romiSortMode = 'RANK';
+let romiSortMode = 'SMART';
+let romiManualOrder = [];
+
+const ROMI_SUIT_ORDER = { '♠': 0, '♥': 1, '♦': 2, '♣': 3, '': 4 };
+function romiSuitOrd(s) {
+  return ROMI_SUIT_ORDER[s] ?? 4;
+}
+function romiRankVal(c) {
+  if (!c || c.isJoker || c.rank === 'JOKER') return 99;
+  if (c.rank === 'A') return 14;
+  if (c.rank === 'K') return 13;
+  if (c.rank === 'Q') return 12;
+  if (c.rank === 'J') return 11;
+  return Number(c.rank) || 0;
+}
+
+function sortRomiHand(rawHand) {
+  const cards = (rawHand || []).slice();
+  if (romiSortMode === 'MANUAL') {
+    const byId = new Map(cards.map(c => [c.id, c]));
+    const ordered = [];
+    const seen = new Set();
+    for (const id of romiManualOrder) {
+      if (byId.has(id)) {
+        ordered.push(byId.get(id));
+        seen.add(id);
+      }
+    }
+    for (const c of cards) {
+      if (!seen.has(c.id)) ordered.push(c);
+    }
+    romiManualOrder = ordered.map(c => c.id);
+    return ordered;
+  }
+
+  if (romiSortMode === 'SUIT') {
+    return cards.sort((a, b) => romiSuitOrd(a.suit) - romiSuitOrd(b.suit) || romiRankVal(a) - romiRankVal(b));
+  }
+
+  if (romiSortMode === 'RANK') {
+    return cards.sort((a, b) => romiRankVal(a) - romiRankVal(b) || romiSuitOrd(a.suit) - romiSuitOrd(b.suit));
+  }
+
+  // SMART: extract runs (3+ consecutive same suit) and sets (3+ distinct suits same rank) first
+  const remaining = new Map(cards.map(c => [c.id, c]));
+  const grouped = [];
+  const jokers = cards.filter(c => c.isJoker || c.rank === 'JOKER');
+  jokers.forEach(j => remaining.delete(j.id));
+
+  // 1. Same-suit runs (3+)
+  for (const suit of ['♠', '♥', '♦', '♣']) {
+    const suited = Array.from(remaining.values())
+      .filter(c => c.suit === suit)
+      .sort((a, b) => romiRankVal(a) - romiRankVal(b));
+    let run = [];
+    for (let i = 0; i < suited.length; i++) {
+      const cur = suited[i];
+      if (!run.length) { run.push(cur); continue; }
+      const lastV = romiRankVal(run[run.length - 1]);
+      const curV = romiRankVal(cur);
+      if (curV === lastV + 1) run.push(cur);
+      else if (curV !== lastV) {
+        if (run.length >= 3) { run.forEach(x => { grouped.push(x); remaining.delete(x.id); }); }
+        run = [cur];
+      }
+    }
+    if (run.length >= 3) { run.forEach(x => { grouped.push(x); remaining.delete(x.id); }); }
+  }
+
+  // 2. Same-rank sets (3+ distinct suits)
+  const byRank = new Map();
+  for (const c of remaining.values()) {
+    const rv = romiRankVal(c);
+    if (!byRank.has(rv)) byRank.set(rv, []);
+    byRank.get(rv).push(c);
+  }
+  for (const rv of Array.from(byRank.keys()).sort((a, b) => a - b)) {
+    const list = byRank.get(rv);
+    const seenSuits = new Set();
+    const setCards = [];
+    for (const c of list) {
+      if (!seenSuits.has(c.suit)) { seenSuits.add(c.suit); setCards.push(c); }
+    }
+    if (setCards.length >= 3) {
+      setCards.sort((a, b) => romiSuitOrd(a.suit) - romiSuitOrd(b.suit));
+      setCards.forEach(x => { grouped.push(x); remaining.delete(x.id); });
+    }
+  }
+
+  const leftovers = Array.from(remaining.values()).sort((a, b) => romiRankVal(a) - romiRankVal(b) || romiSuitOrd(a.suit) - romiSuitOrd(b.suit));
+  return [...grouped, ...jokers, ...leftovers];
+}
 
 function renderRomiStage(el, state, compact) {
   const g = state.game;
@@ -623,11 +714,12 @@ function renderRomiStage(el, state, compact) {
 function renderRomiCtrl(el, state, { emit }) {
   const g = state.game;
   const p = state.privateState || {};
-  const hand = (p.hand || []).slice().sort((a, b) => {
-    if (romiSortMode === 'SUIT') return a.suit.localeCompare(b.suit) || a.rank.localeCompare(b.rank);
-    const rv = r => r === 'JOKER' ? 99 : r === 'A' ? 14 : r === 'K' ? 13 : r === 'Q' ? 12 : r === 'J' ? 11 : Number(r);
-    return rv(a.rank) - rv(b.rank);
-  });
+  const rawIds = new Set((p.hand || []).map(c => c.id));
+  for (const id of Array.from(romiSelectedIds)) {
+    if (!rawIds.has(id)) romiSelectedIds.delete(id);
+  }
+
+  const hand = sortRomiHand(p.hand || []);
 
   const selPts = hand.filter(c => romiSelectedIds.has(c.id)).reduce((sum, c) => {
     if (c.isJoker) return sum + 10;
@@ -636,11 +728,18 @@ function renderRomiCtrl(el, state, { emit }) {
     return sum + Number(c.rank || 0);
   }, 0);
 
+  const canMoveSingle = romiSelectedIds.size === 1;
+  const sortBtnCls = (mode) => `btn btn-sm ${romiSortMode === mode ? 'btn-gold' : ''}`;
+
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-      <div style="display:flex;gap:6px;">
-        <button id="romi-sort-suit" class="btn btn-sm">Szín szerint</button>
-        <button id="romi-sort-rank" class="btn btn-sm">Érték szerint</button>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+        <button id="romi-sort-smart" class="${sortBtnCls('SMART')}">✨ Sorozatok</button>
+        <button id="romi-sort-suit" class="${sortBtnCls('SUIT')}">♠ Szín</button>
+        <button id="romi-sort-rank" class="${sortBtnCls('RANK')}">🔢 Érték</button>
+        <button id="romi-sort-manual" class="${sortBtnCls('MANUAL')}">✋ Saját</button>
+        ${canMoveSingle ? `<button id="romi-move-left" class="btn btn-sm btn-cyan" title="Balra mozgatás">⬅️</button>
+        <button id="romi-move-right" class="btn btn-sm btn-cyan" title="Jobbra mozgatás">➡️</button>` : ''}
       </div>
       ${p.isMyTurn && g.phase === 'DRAW' ? `<div style="display:flex;gap:6px;">
         <button id="romi-draw-s" class="btn btn-sm btn-gold">🃏 Húzás pakliból</button>
@@ -649,7 +748,7 @@ function renderRomiCtrl(el, state, { emit }) {
     </div>
 
     <div class="card-fan">
-      ${hand.map(c => `<button class="card-btn romi-card ${romiSelectedIds.has(c.id) ? 'selected' : ''}" data-id="${c.id}">
+      ${hand.map(c => `<button draggable="true" class="card-btn romi-card ${romiSelectedIds.has(c.id) ? 'selected' : ''}" data-id="${c.id}">
         ${VectorGraphics.createPlayingCard(c.suit, c.rank)}
       </button>`).join('')}
     </div>
@@ -663,15 +762,60 @@ function renderRomiCtrl(el, state, { emit }) {
       ${g.tableMelds.map(m => `<button type="button" class="btn btn-sm btn-cyan romi-layoff" data-mid="${m.id}">${m.cards.map(c => c.isJoker ? '★' : c.rank + c.suit).join(' ')}</button>`).join('')}
     </div>` : ''}`;
 
+  el.querySelector('#romi-sort-smart').onclick = () => { romiSortMode = 'SMART'; renderRomiCtrl(el, state, { emit }); };
   el.querySelector('#romi-sort-suit').onclick = () => { romiSortMode = 'SUIT'; renderRomiCtrl(el, state, { emit }); };
   el.querySelector('#romi-sort-rank').onclick = () => { romiSortMode = 'RANK'; renderRomiCtrl(el, state, { emit }); };
+  el.querySelector('#romi-sort-manual').onclick = () => {
+    if (romiSortMode !== 'MANUAL') romiManualOrder = hand.map(c => c.id);
+    romiSortMode = 'MANUAL';
+    renderRomiCtrl(el, state, { emit });
+  };
+
+  const shiftSelected = (dir) => {
+    const id = Array.from(romiSelectedIds)[0];
+    if (!id) return;
+    if (romiSortMode !== 'MANUAL') romiManualOrder = hand.map(c => c.id);
+    romiSortMode = 'MANUAL';
+    const idx = romiManualOrder.indexOf(id);
+    const tgt = idx + dir;
+    if (idx >= 0 && tgt >= 0 && tgt < romiManualOrder.length) {
+      [romiManualOrder[idx], romiManualOrder[tgt]] = [romiManualOrder[tgt], romiManualOrder[idx]];
+      renderRomiCtrl(el, state, { emit });
+    }
+  };
+  el.querySelector('#romi-move-left')?.addEventListener('click', () => shiftSelected(-1));
+  el.querySelector('#romi-move-right')?.addEventListener('click', () => shiftSelected(1));
+
   el.querySelector('#romi-draw-s')?.addEventListener('click', () => emit('game_action', { type: 'draw_stock' }));
   el.querySelector('#romi-draw-d')?.addEventListener('click', () => emit('game_action', { type: 'draw_discard' }));
 
-  el.querySelectorAll('.romi-card').forEach(b => b.onclick = () => {
-    const id = b.dataset.id;
-    if (romiSelectedIds.has(id)) romiSelectedIds.delete(id); else romiSelectedIds.add(id);
-    renderRomiCtrl(el, state, { emit });
+  let dragId = null;
+  el.querySelectorAll('.romi-card').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.id;
+      if (romiSelectedIds.has(id)) romiSelectedIds.delete(id); else romiSelectedIds.add(id);
+      renderRomiCtrl(el, state, { emit });
+    };
+    b.ondragstart = (ev) => {
+      dragId = b.dataset.id;
+      ev.dataTransfer?.setData('text/plain', dragId);
+    };
+    b.ondragover = (ev) => ev.preventDefault();
+    b.ondrop = (ev) => {
+      ev.preventDefault();
+      const targetId = b.dataset.id;
+      const srcId = dragId || ev.dataTransfer?.getData('text/plain');
+      if (!srcId || !targetId || srcId === targetId) return;
+      if (romiSortMode !== 'MANUAL') romiManualOrder = hand.map(c => c.id);
+      romiSortMode = 'MANUAL';
+      const fromIdx = romiManualOrder.indexOf(srcId);
+      const toIdx = romiManualOrder.indexOf(targetId);
+      if (fromIdx >= 0 && toIdx >= 0) {
+        romiManualOrder.splice(fromIdx, 1);
+        romiManualOrder.splice(toIdx, 0, srcId);
+        renderRomiCtrl(el, state, { emit });
+      }
+    };
   });
 
   el.querySelector('#romi-meld')?.addEventListener('click', () => {
