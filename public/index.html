@@ -2084,7 +2084,7 @@
             <label for="pb-mm-name" style="display:block;font-size:0.78rem;font-weight:800;color:#7dd3fc;margin-bottom:5px;">👤 Neved a játékban:</label>
             <input id="pb-mm-name" type="text" maxlength="20" placeholder="Add meg a neved..." style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);background:#0f172a;color:#f8fafc;font-weight:700;font-size:0.92rem;outline:none;box-sizing:border-box;" />
           </div>
-          <div id="pb-mm-char-wrap" class="hidden" style="margin-top:12px;">
+          <div id="pb-mm-char-wrap" class="hidden" style="display:none;margin-top:12px;">
             <div style="font-size:0.78rem;font-weight:800;color:#fbbf24;margin-bottom:6px;">🐾 Válassz karaktert (10 db):</div>
             <div id="pb-mm-char-grid" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;"></div>
           </div>
@@ -2187,7 +2187,9 @@
         $('pb-mm-desc').textContent = card.querySelector('.gc-desc')?.textContent?.trim() || '';
         const charWrap = $('pb-mm-char-wrap');
         charWrap.classList.toggle('hidden', !currentModalIsChaos);
+        charWrap.style.display = currentModalIsChaos ? 'block' : 'none';
         if (currentModalIsChaos) renderCkCharGrid();
+        else { const g = $('pb-mm-char-grid'); if (g) g.innerHTML = ''; }
         syncModalLinks();
         modeModal.classList.remove('hidden');
         modeModal.style.display = 'flex';
