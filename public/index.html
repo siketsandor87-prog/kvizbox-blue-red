@@ -2085,7 +2085,7 @@
             <input id="pb-mm-name" type="text" maxlength="20" placeholder="Add meg a neved..." style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);background:#0f172a;color:#f8fafc;font-weight:700;font-size:0.92rem;outline:none;box-sizing:border-box;" />
           </div>
           <div id="pb-mm-char-wrap" class="hidden" style="margin-top:12px;">
-            <div style="font-size:0.78rem;font-weight:800;color:#fbbf24;margin-bottom:6px;">🦔 Válassz karaktert (10 db):</div>
+            <div style="font-size:0.78rem;font-weight:800;color:#fbbf24;margin-bottom:6px;">🐾 Válassz karaktert (10 db):</div>
             <div id="pb-mm-char-grid" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;"></div>
           </div>
           <div style="display:grid;gap:10px;margin-top:14px;">
@@ -2106,16 +2106,16 @@
       document.body.appendChild(modeModal);
 
       const CK_CHARS = [
-        { id: 'hedgehog', label: 'Taktikai' },
-        { id: 'armored', label: 'Páncélos' },
-        { id: 'commando', label: 'Kommandós' },
-        { id: 'ninja', label: 'Nindzsa' },
-        { id: 'pirate', label: 'Kalóz' },
-        { id: 'cowboy', label: 'Cowboy' },
-        { id: 'viking', label: 'Viking' },
-        { id: 'astro', label: 'Űrhajós' },
-        { id: 'arctic', label: 'Sarkvidéki' },
-        { id: 'golden', label: 'Arany' }
+        { id: 'original', label: 'Eredeti' },
+        { id: 'hedgehog', label: 'Süni' },
+        { id: 'fox', label: 'Róka' },
+        { id: 'bear', label: 'Medve' },
+        { id: 'panda', label: 'Panda' },
+        { id: 'frog', label: 'Béka' },
+        { id: 'owl', label: 'Bagoly' },
+        { id: 'tiger', label: 'Tigris' },
+        { id: 'raccoon', label: 'Mosómedve' },
+        { id: 'penguin', label: 'Pingvin' }
       ];
       let selectedCkChar = localStorage.getItem('pb_ck_char') || 'hedgehog';
       if (!CK_CHARS.some(c => c.id === selectedCkChar)) selectedCkChar = 'hedgehog';
