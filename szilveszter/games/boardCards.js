@@ -1361,6 +1361,9 @@ const uno = {
         st.deck = shuffleArray(st.discard);
         st.discard = [top];
       }
+      if (!st.deck.length) {
+        st.deck = buildUnoDeck('NORMAL');
+      }
       if (st.deck.length) seat.hand.push(st.deck.pop());
     }
     seat.saidUno = false;
@@ -1421,7 +1424,9 @@ const uno = {
       this.drawCards(st, current, count);
       current.lastAction = `📥 Húzott (+${count})`;
       st.pendingDraw = 0;
-      soundEv(events, 'card_deal');
+      st.lastEffect = null;
+      st.nextBotAt = Date.now() + 1100;
+      soundEv(events, 'card_slide');
       this.advance(st, 1);
       return true;
     }
@@ -1467,11 +1472,11 @@ const uno = {
       } else if (card.value === '+2') {
         st.pendingDraw += 2;
         st.lastEffect = '+2';
-        soundEv(events, 'explosion');
+        soundEv(events, 'check_tap');
       } else if (card.value === '+4') {
         st.pendingDraw += 4;
         st.lastEffect = '+4';
-        soundEv(events, 'explosion');
+        soundEv(events, 'check_tap');
       } else {
         st.lastEffect = null;
       }

@@ -162,7 +162,7 @@ class SoundEngine {
       this.playCheckTap();
       return;
     }
-    if (name === 'card_slide') {
+    if (name === 'card_slide' || name === 'card_deal') {
       this.playCardSlide();
       return;
     }

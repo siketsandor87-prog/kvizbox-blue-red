@@ -99,6 +99,17 @@ document.getElementById('ph-gm-close-room')?.addEventListener('click', () => {
   gmModal.classList.add('hidden');
 });
 
+socket.on('connect', () => {
+  if (joinedRoom) {
+    emit('join_room', {
+      code: joinedRoom,
+      name: localStorage.getItem('kvizbox_player_name') || 'Játékos',
+      token: sessionStorage.getItem('szilveszter_token') || localStorage.getItem('szilveszter_token') || undefined,
+      reconnecting: true
+    });
+  }
+});
+
 socket.on('joined_ok', ({ roomCode, token, isGM }) => {
   joinedRoom = roomCode;
   sessionStorage.setItem('szilveszter_token', token);

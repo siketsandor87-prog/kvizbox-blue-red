@@ -262,10 +262,6 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
       const target = code || activeDefaultRoomCode || genRoomCode();
       const room = getOrCreateRoom(target, 'TV_AND_PHONE');
       room.adminSocketIds.add(socket.id);
-      if (room.gmPlayerId === player.id && !room.creatorToken) {
-        room.creatorToken = player.token;
-      }
-
       currentRoomCode = room.code;
       socket.join(room.code);
       emitRoomState(room);
@@ -275,10 +271,6 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
       const target = code || activeDefaultRoomCode || genRoomCode();
       const room = getOrCreateRoom(target, 'TV_AND_PHONE');
       room.hostSocketId = socket.id;
-      if (room.gmPlayerId === player.id && !room.creatorToken) {
-        room.creatorToken = player.token;
-      }
-
       currentRoomCode = room.code;
       socket.join(room.code);
       emitRoomState(room);
@@ -287,17 +279,17 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
     socket.on('host_create_room', ({ code, displayMode } = {}) => {
       const room = getOrCreateRoom(code || genRoomCode(), displayMode || 'TV_AND_PHONE');
       room.hostSocketId = socket.id;
-      if (room.gmPlayerId === player.id && !room.creatorToken) {
-        room.creatorToken = player.token;
-      }
-
       currentRoomCode = room.code;
       socket.join(room.code);
       emitRoomState(room);
     });
 
-    socket.on('join_room', ({ code, name, avatar, token, createPhoneOnly, autoGameId, withBots } = {}) => {
+    socket.on('join_room', ({ code, name, avatar, token, createPhoneOnly, autoGameId, withBots, reconnecting } = {}) => {
       let targetCode = String(code || '').toUpperCase().trim();
+      if (reconnecting && targetCode && !rooms.has(targetCode)) {
+        socket.emit('room_closed', { code: targetCode, message: 'A szoba időközben bezárult vagy a szerver újraindult.' });
+        return;
+      }
       if (!targetCode && !createPhoneOnly) {
         targetCode = activeDefaultRoomCode || genRoomCode();
       }
@@ -559,14 +551,18 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
       if (!mod) continue;
       const events = [];
       let changed = false;
-      if (mod.onBotTick) {
-        if (mod.onBotTick(room, now, events)) changed = true;
-      }
-      if (mod.onTick) {
-        if (mod.onTick(room, 250, events)) changed = true;
-      }
-      if (changed || events.length) {
-        emitRoomState(room, events);
+      try {
+        if (mod.onBotTick) {
+          if (mod.onBotTick(room, now, events)) changed = true;
+        }
+        if (mod.onTick) {
+          if (mod.onTick(room, 250, events)) changed = true;
+        }
+        if (changed || events.length) {
+          emitRoomState(room, events);
+        }
+      } catch (err) {
+        console.error('[SZ_TICK_ERR]', code, err);
       }
     }
   }, 250);
