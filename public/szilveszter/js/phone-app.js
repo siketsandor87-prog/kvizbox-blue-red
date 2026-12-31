@@ -51,7 +51,37 @@ leaveBtn.onclick = () => {
   renderEntry();
 };
 
-gmBtn.onclick = () => gmModal.classList.remove('hidden');
+function getOwnedRooms() {
+  try { return JSON.parse(localStorage.getItem('szilveszter_owned_rooms') || '{}'); } catch { return {}; }
+}
+function saveOwnedRoom(code, token) {
+  const map = getOwnedRooms();
+  map[code] = token;
+  localStorage.setItem('szilveszter_owned_rooms', JSON.stringify(map));
+}
+function removeOwnedRoom(code) {
+  const map = getOwnedRooms();
+  delete map[code];
+  localStorage.setItem('szilveszter_owned_rooms', JSON.stringify(map));
+}
+
+function renderGmPlayersList() {
+  const box = document.getElementById('ph-gm-players');
+  if (!box || !latestState?.lobby) return;
+  const meId = latestState.me?.id;
+  const players = latestState.lobby.players || [];
+  box.innerHTML = players.map(p => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.12);font-size:0.8rem;">
+      <span>${p.isBot ? '🤖 ' : ''}${esc(p.name)}${p.id === meId ? ' (Te)' : ''}</span>
+      ${p.id !== meId ? `<button type="button" class="btn btn-sm btn-red gm-kick-btn" data-pid="${esc(p.id)}" style="padding:2px 8px;font-size:0.72rem;">✕ Kirúg</button>` : '<span style="font-size:0.7rem;color:#FBBF24;">👑 Gazda</span>'}
+    </div>
+  `).join('');
+  box.querySelectorAll('.gm-kick-btn').forEach(b => {
+    b.onclick = () => emit('gm_action', { type: 'kick_player', playerId: b.dataset.pid });
+  });
+}
+
+gmBtn.onclick = () => { renderGmPlayersList(); gmModal.classList.remove('hidden'); };
 document.getElementById('ph-gm-close').onclick = () => gmModal.classList.add('hidden');
 document.getElementById('ph-gm-lobby').onclick = () => { emit('gm_action', { type: 'back_to_lobby' }); gmModal.classList.add('hidden'); };
 document.getElementById('ph-gm-next').onclick = () => { emit('gm_action', { type: 'force_next' }); gmModal.classList.add('hidden'); };
@@ -62,14 +92,40 @@ document.getElementById('ph-gm-mode').onclick = () => {
   emit('gm_action', { type: 'set_display_mode', mode: next });
   gmModal.classList.add('hidden');
 };
+document.getElementById('ph-gm-close-room')?.addEventListener('click', () => {
+  if (!confirm('Biztosan bezárod a szobát minden játékosnak?')) return;
+  if (joinedRoom) removeOwnedRoom(joinedRoom);
+  emit('gm_action', { type: 'close_room' });
+  gmModal.classList.add('hidden');
+});
 
-socket.on('joined_ok', ({ roomCode, token }) => {
+socket.on('joined_ok', ({ roomCode, token, isGM }) => {
   joinedRoom = roomCode;
   sessionStorage.setItem('szilveszter_token', token);
+  localStorage.setItem('szilveszter_token', token);
   sessionStorage.setItem('szilveszter_room', roomCode);
+  if (isGM) saveOwnedRoom(roomCode, token);
   roomBadge.textContent = `SZOBA: ${roomCode}`;
   roomBadge.classList.remove('hidden');
   leaveBtn.classList.remove('hidden');
+});
+
+socket.on('room_closed', ({ code, message }) => {
+  if (code) removeOwnedRoom(code);
+  sessionStorage.removeItem('szilveszter_room');
+  if (location.search.includes('room=') || location.search.includes('autojoin=')) {
+    history.replaceState({}, '', location.pathname);
+  }
+  joinedRoom = null;
+  latestState = null;
+  gmModal.classList.add('hidden');
+  roomBadge.classList.add('hidden');
+  backGamesBtn.classList.add('hidden');
+  gmBtn.classList.add('hidden');
+  muteBtn.classList.add('hidden');
+  leaveBtn.classList.add('hidden');
+  renderEntry();
+  if (message) alert(message);
 });
 
 socket.on('kicked', () => {
@@ -224,6 +280,7 @@ window.addEventListener('resize', () => {
 
 socket.on('state_update', (state) => {
   latestState = state;
+  if (!gmModal.classList.contains('hidden')) renderGmPlayersList();
   renderCurrentState(state);
 });
 
@@ -249,7 +306,10 @@ function renderPhoneLobby(state) {
       </div>
 
       <div class="glass-panel" style="padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;">
-        ${(lb.players || []).map(p => `<span class="hud-pill" style="border-color:${p.color || '#38BDF8'};font-size:0.8rem;">${p.isBot ? '🤖 ' : ''}${esc(p.name)}${p.id === me.id ? ' (Te)' : ''}</span>`).join('')}
+        ${(lb.players || []).map(p => `<span class="hud-pill" style="border-color:${p.color || '#38BDF8'};font-size:0.8rem;">
+          ${p.isBot ? '🤖 ' : ''}${esc(p.name)}${p.id === me.id ? ' (Te)' : ''}
+          ${me.isGM && p.id !== me.id ? `<button type="button" class="ph-kick-player" data-pid="${esc(p.id)}" title="Játékos törlése" style="margin-left:4px;background:#ef4444;color:#fff;border:none;border-radius:999px;width:18px;height:18px;font-size:0.68rem;font-weight:900;cursor:pointer;line-height:1;">✕</button>` : ''}
+        </span>`).join('')}
       </div>
 
       ${myTeam ? `<div class="glass-panel" style="padding:10px;border:2px solid ${myTeam.color};text-align:center;">
@@ -259,9 +319,11 @@ function renderPhoneLobby(state) {
 
       ${me.isGM && isPhoneOnly ? `<div style="display:flex;flex-direction:column;gap:10px;">
         ${preselectedGame ? `<button id="ph-start-preselected" type="button" class="btn btn-gold btn-lg" style="width:100%;font-size:1.05rem;">🚀 ${esc(preselectedGame.title)} INDÍTÁSA (${lb.players.length} fő)</button>` : ''}
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="ph-add-bot" type="button" class="btn btn-sm btn-cyan" style="flex:1;">🤖 +1 Bot</button>
-          <button id="ph-clear-bots" type="button" class="btn btn-sm btn-red" style="flex:1;">🗑️ Botok törlése</button>
+          <button id="ph-clear-bots" type="button" class="btn btn-sm" style="flex:1;">🧹 Botok törlése</button>
+          <button id="ph-lobby-mode" type="button" class="btn btn-sm btn-cyan" style="flex:1;">📺 Módváltás</button>
+          <button id="ph-lobby-close-room" type="button" class="btn btn-sm btn-red" style="flex:1;">🗑️ Szoba bezárása</button>
         </div>
         <div style="font-weight:900;color:#FBBF24;">👑 VAGY VÁLASSZ MÁSIK JÁTÉKOT:</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -281,6 +343,18 @@ function renderPhoneLobby(state) {
     navigator.clipboard?.writeText(joinLink).catch(() => {});
     const b = mainEl.querySelector('#ph-copy-link');
     if (b) { b.textContent = '✅ Másolva!'; setTimeout(() => { b.textContent = '📋 Link másolása'; }, 1500); }
+  });
+  mainEl.querySelectorAll('.ph-kick-player').forEach(b => {
+    b.onclick = () => emit('gm_action', { type: 'kick_player', playerId: b.dataset.pid });
+  });
+  mainEl.querySelector('#ph-lobby-mode')?.addEventListener('click', () => {
+    const next = lb.displayMode === 'PHONE_ONLY' ? 'TV_AND_PHONE' : 'PHONE_ONLY';
+    emit('gm_action', { type: 'set_display_mode', mode: next });
+  });
+  mainEl.querySelector('#ph-lobby-close-room')?.addEventListener('click', () => {
+    if (!confirm('Biztosan bezárod a szobát minden játékosnak?')) return;
+    removeOwnedRoom(lb.code);
+    emit('gm_action', { type: 'close_room' });
   });
   mainEl.querySelector('#ph-add-bot')?.addEventListener('click', () => emit('gm_action', { type: 'add_bot' }));
   mainEl.querySelector('#ph-clear-bots')?.addEventListener('click', () => emit('gm_action', { type: 'clear_bots' }));
@@ -382,7 +456,7 @@ async function renderEntry() {
       code: createPhoneOnly ? undefined : code,
       name,
       avatar: pad.toDataUrl(),
-      token: sessionStorage.getItem('szilveszter_token') || undefined,
+      token: sessionStorage.getItem('szilveszter_token') || localStorage.getItem('szilveszter_token') || undefined,
       createPhoneOnly,
       autoGameId: createPhoneOnly && selectedGame && mode !== 'room' ? selectedGame.id : undefined,
       withBots

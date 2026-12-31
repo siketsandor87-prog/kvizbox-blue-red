@@ -77,10 +77,32 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
           ? 'Admin / Játékmester'
           : (gmPlayer ? gmPlayer.name : (connectedHumans[0]?.name || 'Buli szoba')),
         inGame: Boolean(room.activeGameId),
+        players: players.map(p => ({ id: p.id, name: p.name, isBot: Boolean(p.isBot), isGM: p.id === room.gmPlayerId })),
         lastActivity: room.lastActivity
       });
     }
     return out.sort((a, b) => b.lastActivity - a.lastActivity);
+  }
+
+  function isRoomAuthorized(room, req) {
+    if (!room) return false;
+    const adminTok = req.headers['x-admin-token'];
+    if (typeof verifyAdminToken === 'function' && adminTok && verifyAdminToken(adminTok)) return true;
+    const roomTok = String(req.headers['x-room-token'] || '');
+    if (!roomTok) return false;
+    const gm = room.gmPlayerId ? room.players.get(room.gmPlayerId) : null;
+    return Boolean((gm && gm.token === roomTok) || (room.creatorToken && room.creatorToken === roomTok));
+  }
+
+  function closeRoom(room) {
+    if (!room) return;
+    nsp.to(room.code).emit('room_closed', { code: room.code, message: 'A szobagazda bezárta a szobát.' });
+    rooms.delete(room.code);
+    if (activeDefaultRoomCode === room.code) {
+      const next = Array.from(rooms.keys())[0] || null;
+      activeDefaultRoomCode = next;
+    }
+    broadcastPublicRooms(true);
   }
 
   let lastPublicRoomsSnap = '';
@@ -159,6 +181,44 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
     res.json({ ok: true, rooms: listPublicRooms() });
   });
 
+  app.delete('/api/szilveszter/rooms/:code', (req, res) => {
+    const code = String(req.params.code || '').toUpperCase().trim();
+    const room = rooms.get(code);
+    if (!room) return res.status(404).json({ ok: false, error: 'Szoba nem található.' });
+    if (!isRoomAuthorized(room, req)) return res.status(403).json({ ok: false, error: 'Nincs jogosultságod a szoba bezárásához.' });
+    closeRoom(room);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/szilveszter/rooms/:code/kick', (req, res) => {
+    const code = String(req.params.code || '').toUpperCase().trim();
+    const room = rooms.get(code);
+    if (!room) return res.status(404).json({ ok: false, error: 'Szoba nem található.' });
+    if (!isRoomAuthorized(room, req)) return res.status(403).json({ ok: false, error: 'Nincs jogosultságod.' });
+    const playerId = String(req.body?.playerId || '');
+    const target = room.players.get(playerId);
+    if (!target) return res.status(404).json({ ok: false, error: 'Játékos nem található.' });
+    if (target.socketId) nsp.to(target.socketId).emit('kicked');
+    room.removePlayer(playerId);
+    emitRoomState(room);
+    broadcastPublicRooms(true);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/szilveszter/rooms/:code/mode', (req, res) => {
+    const code = String(req.params.code || '').toUpperCase().trim();
+    const room = rooms.get(code);
+    if (!room) return res.status(404).json({ ok: false, error: 'Szoba nem található.' });
+    if (!isRoomAuthorized(room, req)) return res.status(403).json({ ok: false, error: 'Nincs jogosultságod.' });
+    const nextMode = req.body?.mode === 'PHONE_ONLY' || req.body?.mode === 'TV_AND_PHONE'
+      ? req.body.mode
+      : (room.displayMode === 'PHONE_ONLY' ? 'TV_AND_PHONE' : 'PHONE_ONLY');
+    room.displayMode = nextMode;
+    emitRoomState(room);
+    broadcastPublicRooms(true);
+    res.json({ ok: true, displayMode: nextMode });
+  });
+
   app.get('/api/szilveszter/join-info', async (req, res) => {
     try {
       const port = process.env.PORT || 3000;
@@ -202,6 +262,10 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
       const target = code || activeDefaultRoomCode || genRoomCode();
       const room = getOrCreateRoom(target, 'TV_AND_PHONE');
       room.adminSocketIds.add(socket.id);
+      if (room.gmPlayerId === player.id && !room.creatorToken) {
+        room.creatorToken = player.token;
+      }
+
       currentRoomCode = room.code;
       socket.join(room.code);
       emitRoomState(room);
@@ -211,6 +275,10 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
       const target = code || activeDefaultRoomCode || genRoomCode();
       const room = getOrCreateRoom(target, 'TV_AND_PHONE');
       room.hostSocketId = socket.id;
+      if (room.gmPlayerId === player.id && !room.creatorToken) {
+        room.creatorToken = player.token;
+      }
+
       currentRoomCode = room.code;
       socket.join(room.code);
       emitRoomState(room);
@@ -219,6 +287,10 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
     socket.on('host_create_room', ({ code, displayMode } = {}) => {
       const room = getOrCreateRoom(code || genRoomCode(), displayMode || 'TV_AND_PHONE');
       room.hostSocketId = socket.id;
+      if (room.gmPlayerId === player.id && !room.creatorToken) {
+        room.creatorToken = player.token;
+      }
+
       currentRoomCode = room.code;
       socket.join(room.code);
       emitRoomState(room);
@@ -243,6 +315,10 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
         name,
         avatarDataUrl: avatar
       });
+
+      if (room.gmPlayerId === player.id && !room.creatorToken) {
+        room.creatorToken = player.token;
+      }
 
       currentRoomCode = room.code;
       socket.join(room.code);
@@ -316,6 +392,12 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
         if (target?.socketId) nsp.to(target.socketId).emit('kicked');
         room.removePlayer(payload.playerId);
         emitRoomState(room);
+        broadcastPublicRooms(true);
+        return;
+      }
+
+      if (type === 'close_room') {
+        closeRoom(room);
         return;
       }
 
@@ -327,12 +409,6 @@ module.exports = function attachSzilveszter(app, io, verifyAdminToken) {
 
       if (type === 'clear_bots') {
         room.botsEnabled = false;
-        room.removeAllBots();
-        emitRoomState(room);
-        return;
-      }
-
-      if (type === 'clear_bots') {
         room.removeAllBots();
         emitRoomState(room);
         return;

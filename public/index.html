@@ -1658,8 +1658,20 @@
         kvizbox: '⚡ Kvízbox Káosz'
       };
       let latestLiveRooms = [];
+      let expandedManageRoom = null;
       function escRoom(s) {
         return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+      function getOwnedRoomsMap() {
+        try { return JSON.parse(localStorage.getItem('szilveszter_owned_rooms') || '{}'); } catch { return {}; }
+      }
+      function roomAuthHeaders(code) {
+        const h = { 'Content-Type': 'application/json' };
+        const owned = getOwnedRoomsMap();
+        if (owned[code]) h['x-room-token'] = owned[code];
+        const adm = localStorage.getItem('kvizbox_admin_token') || sessionStorage.getItem('kvizbox_admin_token');
+        if (adm) h['x-admin-token'] = adm;
+        return h;
       }
       function renderLiveRooms(list) {
         latestLiveRooms = Array.isArray(list) ? list : [];
@@ -1672,11 +1684,14 @@
           gridEl.innerHTML = '';
           return;
         }
+        const ownedRooms = getOwnedRoomsMap();
         bar.classList.remove('hidden');
         cntEl.textContent = `${latestLiveRooms.length} aktív szoba`;
         gridEl.innerHTML = latestLiveRooms.map(r => {
           const modeLabel = r.tvConnected ? '📺 TV + Telefon' : (r.displayMode === 'PHONE_ONLY' ? '📱 Telefonos' : '🎛️ Szoba');
           const statusLabel = r.inGame ? `🎮 ${SZ_GAME_LABELS[r.gameId] || r.gameId}` : '⏳ Váróterem';
+          const canManage = Boolean(isAdminMode || ownedRooms[r.code]);
+          const isOpen = canManage && expandedManageRoom === r.code;
           return `<div style="padding:12px;border-radius:16px;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
               <strong style="font-family:'Orbitron',sans-serif;color:#fbbf24;font-size:0.95rem;">SZOBA: ${escRoom(r.code)}</strong>
@@ -1686,13 +1701,63 @@
             <div style="font-size:0.78rem;color:#bef264;font-weight:700;">${escRoom(statusLabel)}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
               <a href="/szilveszter.html?room=${encodeURIComponent(r.code)}&autojoin=1" class="hero-cta hero-cta-primary" style="text-decoration:none;padding:8px 14px;font-size:0.8rem;justify-content:center;flex:1;">🚀 CSATLAKOZÁS →</a>
+              ${canManage ? `<button type="button" class="auth-btn live-manage-btn" data-code="${escRoom(r.code)}" style="border-color:rgba(245,158,11,0.55);color:#fde68a;">⚙️ Kezelés</button>
+              <button type="button" class="auth-btn live-close-btn" data-code="${escRoom(r.code)}" style="border-color:rgba(239,68,68,0.65);color:#fca5a5;">🗑️ Bezárás</button>` : ''}
               ${isAdminMode ? `<a href="/szilveszter/admin?room=${encodeURIComponent(r.code)}" class="auth-btn" style="text-decoration:none;border-color:rgba(245,158,11,0.55);color:#fde68a;">🎛️ Admin</a>
               <button type="button" class="auth-btn live-tv-btn" data-code="${escRoom(r.code)}" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc;">📺 TV</button>` : ''}
             </div>
+            ${isOpen ? `<div style="margin-top:4px;padding:8px;border-radius:10px;background:rgba(2,6,23,0.75);border:1px solid rgba(245,158,11,0.35);display:flex;flex-direction:column;gap:6px;">
+              <div style="font-size:0.74rem;font-weight:800;color:#fbbf24;">👥 Játékosok (${(r.players || []).length} fő):</div>
+              <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;">
+                ${(r.players || []).map(p => `<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.76rem;color:#e2e8f0;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,0.05);">
+                  <span>${p.isBot ? '🤖 ' : ''}${escRoom(p.name)}${p.isGM ? ' 👑' : ''}</span>
+                  ${!p.isGM ? `<button type="button" class="live-kick-btn" data-code="${escRoom(r.code)}" data-pid="${escRoom(p.id)}" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:2px 7px;font-size:0.7rem;font-weight:800;cursor:pointer;">✕ Törlés</button>` : ''}
+                </div>`).join('')}
+              </div>
+              <button type="button" class="auth-btn live-mode-btn" data-code="${escRoom(r.code)}" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc;font-size:0.76rem;width:100%;">📺 Módváltás (TV / Telefonos)</button>
+            </div>` : ''}
           </div>`;
         }).join('');
         gridEl.querySelectorAll('.live-tv-btn').forEach(btn => {
           btn.onclick = () => window.open(`/szilveszter/tv?room=${encodeURIComponent(btn.dataset.code)}`, 'szilveszter_tv');
+        });
+        gridEl.querySelectorAll('.live-manage-btn').forEach(btn => {
+          btn.onclick = () => {
+            expandedManageRoom = expandedManageRoom === btn.dataset.code ? null : btn.dataset.code;
+            renderLiveRooms(latestLiveRooms);
+          };
+        });
+        gridEl.querySelectorAll('.live-close-btn').forEach(btn => {
+          btn.onclick = async () => {
+            const code = btn.dataset.code;
+            if (!confirm(`Biztosan bezárod a(z) ${code} szobát?`)) return;
+            const res = await fetch(`/api/szilveszter/rooms/${encodeURIComponent(code)}`, { method: 'DELETE', headers: roomAuthHeaders(code) });
+            if (res.ok) {
+              const owned = getOwnedRoomsMap();
+              delete owned[code];
+              localStorage.setItem('szilveszter_owned_rooms', JSON.stringify(owned));
+            }
+          };
+        });
+        gridEl.querySelectorAll('.live-kick-btn').forEach(btn => {
+          btn.onclick = async () => {
+            const { code, pid } = btn.dataset;
+            await fetch(`/api/szilveszter/rooms/${encodeURIComponent(code)}/kick`, {
+              method: 'POST',
+              headers: roomAuthHeaders(code),
+              body: JSON.stringify({ playerId: pid })
+            });
+          };
+        });
+        gridEl.querySelectorAll('.live-mode-btn').forEach(btn => {
+          btn.onclick = async () => {
+            const { code } = btn.dataset;
+            await fetch(`/api/szilveszter/rooms/${encodeURIComponent(code)}/mode`, {
+              method: 'POST',
+              headers: roomAuthHeaders(code),
+              body: JSON.stringify({})
+            });
+          };
         });
       }
       if (typeof io === 'function') {
